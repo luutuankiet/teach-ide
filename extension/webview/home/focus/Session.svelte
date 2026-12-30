@@ -134,7 +134,7 @@
 
 <style>
   p { margin: 6px 0; }
-  .field.title { width: 100%; font-size: 14px; font-weight: 600; }
+  .session .field.title { width: 100%; font-size: 14px; font-weight: 600; }
   .dim { color: var(--dim); font-size: 12px; }
   .progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0; }
   progress { flex: 0 1 220px; height: 6px; appearance: none; border: 1px solid var(--line); background: var(--bg); }
