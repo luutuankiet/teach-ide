@@ -33,9 +33,8 @@
 </script>
 
 {#snippet folded(session: FocusSession)}
-  {@const items = itemsOf(session, exercises)}
   <details class="one" data-session={session.id}>
-    <summary><span class="name">{session.title}</span> <span class="dim">{passedOf(items)} of {items.length} passed</span></summary>
+    <summary><span class="name">{session.title}</span> <span class="dim">{passedOf(itemsOf(session, exercises))} of {session.items.length} passed</span></summary>
     <Session {session} {exercises} {send} isActive={false} />
   </details>
 {/snippet}
@@ -45,7 +44,7 @@
   {#if missing}<p class="notice">{missing}</p>{/if}
   {#if changes.problem}<p class="notice problem" role="alert">{changes.problem}</p>{/if}
   <p class="dim status" role="status">{changes.isLate ? 'The last change has no answer yet.' : changes.isBusy ? 'Saving...' : changes.note}</p>
-  {#if changes.isLate}<button class="button" onclick={() => changes.stopWaiting()}>Stop waiting</button>{/if}
+  {#if changes.isLate}<button class="button late" onclick={() => changes.stopWaiting()}>Stop waiting</button>{/if}
   {#each lost as [key, { base, text }] (key)}
     <div class="notice"><p>"{base.title}" is gone. This is what you typed:</p><pre>{text}</pre>
       <button class="button" onclick={() => { delete changes.drafts[key]; }}>Throw it away</button></div>
@@ -59,7 +58,7 @@
 
   <form onsubmit={create}>
     <input type="text" class="field" aria-label="Name of a new session" placeholder="Name of a new session" maxlength="300" bind:value={title} />
-    <button class="button" class:main={isEmpty}>New session</button>
+    <button class={['button', isEmpty && 'main']}>New session</button>
   </form>
 
   {#if sessions.open.length}<h3>Other open sessions</h3>{#each sessions.open as session (session.id)}{@render folded(session)}{/each}{/if}
@@ -75,6 +74,7 @@
   p { margin: 6px 0; }
   .dim { color: var(--dim); font-size: 12px; }
   .status { min-height: 18px; margin: 2px 0; }
+  .late { margin: 2px 0 10px; }
   .notice { margin: 8px 0; padding: 6px 10px; border: 1px solid var(--line); border-left: 3px solid var(--warm); }
   .problem { border-left-color: var(--vscode-errorForeground); }
   pre { max-height: 200px; overflow: auto; white-space: pre-wrap; font: inherit; }
@@ -82,7 +82,9 @@
   form { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
   form input { flex: 0 1 280px; }
   .page :global(.field) { box-sizing: border-box; min-width: 0; padding: 4px 6px; border: 1px solid var(--vscode-input-border, var(--edge)); border-radius: 2px; color: var(--vscode-input-foreground); background: var(--vscode-input-background); font: inherit; }
+  .page :global(.field::placeholder) { color: var(--vscode-input-placeholderForeground, var(--dim)); opacity: 1; }
   summary { padding: 4px 0; cursor: pointer; }
+  .name { margin-right: 6px; }
   .one { margin: 0 0 4px 4px; }
   .one[open] { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
   .one > :global(.session) { padding: 4px 0 0 14px; }

@@ -13,13 +13,16 @@
     { action: 'chat', label: 'Chat', hint: 'Chat about this exercise' },
     { action: 'reveal', label: 'Show in tree', hint: 'Show it in the Exercises view of the side bar' },
   ];
+  const id = $derived(itemIdOf(e));
+  // Not `bind:group`: that knows only the box of this row, so each new pick would throw away the others.
+  const pick = (isPicked: boolean) => { changes.picks = isPicked ? [...changes.picks, id] : changes.picks.filter((other) => other !== id); };
   const run = (action: ExerciseAction) => send({ type: 'exercise', action, dir: e.dir });
   const isMarked = $derived(e.coreState === 'marked');
   const shortDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 </script>
 
 <li data-dir={e.dir}>
-  <input type="checkbox" title="Pick it for a focus session" aria-label="Pick: {e.title}" value={itemIdOf(e)} bind:group={changes.picks} />
+  <input type="checkbox" title="Pick it for a focus session" aria-label="Pick: {e.title}" checked={changes.picks.includes(id)} onchange={(event) => pick(event.currentTarget.checked)} />
   <button class="title" data-stop title="Open {e.name}" onclick={() => run('open')}>{e.title}</button>
   <span class="state {e.coreState}"><span class="sign" aria-hidden="true">{SIGNS[e.coreState]}</span> {STATE_NAMES[e.coreState]}</span>
   <span class="facts">
@@ -52,6 +55,7 @@
   .tries { grid-column: 2; }
   .actions { display: flex; white-space: nowrap; }
   @media (max-width: 800px) {
+    input { top: 9px; }
     li { grid-template-columns: minmax(0, 1fr) auto; padding: 4px 12px 4px 26px; }
     .facts { display: flex; grid-column: 1 / -1; padding-left: 2px; }
     .actions { grid-column: 1 / -1; flex-wrap: wrap; margin-left: -4px; }

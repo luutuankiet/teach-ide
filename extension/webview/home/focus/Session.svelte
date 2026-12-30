@@ -64,8 +64,10 @@
   <div class="conflict">
     <p>Your text is not saved. {kind === 'title' ? 'The name' : 'The notes'} in the file now:</p>
     <blockquote>{now || '(empty)'}</blockquote>
-    <button class="button main" onclick={() => changes.replace(send, kind, session)}>Save my text instead</button>
-    <button class="button" onclick={() => { changes.problem = ''; changes.drop(kind, session.id); }}>Use the text from the file</button>
+    <div class="choices">
+      <button class="button main" onclick={() => changes.replace(send, kind, session)}>Save my text instead</button>
+      <button class="button" onclick={() => { changes.problem = ''; changes.drop(kind, session.id); }}>Use the text from the file</button>
+    </div>
   </div>
 {/snippet}
 
@@ -81,14 +83,14 @@
     <span class="dim">{passed} of {items.length} passed{away ? `, ${away} not on this computer` : ''}</span>
   </div>
   {#if session.endedAt === null}
-    {#if next}<p class="next"><span>Next: <strong>{nameOf(next)}</strong></span> <button class="button" class:main={isActive} onclick={() => open(next)}>Open next</button></p>
+    {#if next}<p class="next"><span>Next: <strong>{nameOf(next)}</strong></span> <button class={['button', isActive && 'main']} onclick={() => open(next)}>Open next</button></p>
     {:else if items.length}<p>{away ? 'Every exercise on this computer is passed.' : 'Every exercise is passed. You can finish this session.'}</p>{/if}
   {/if}
 
   <ol bind:this={list}>
     {#each items as item, n (item.id)}
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-      <li data-item={item.id} class:here={item === next} onkeydown={(event) => onKey(event, item.id)}>
+      <li data-item={item.id} class={[item === next && 'here']} onkeydown={(event) => onKey(event, item.id)}>
         <span class="what">
           {#if item.exercise}<button class="link" data-do="open" onclick={() => open(item)}>{item.exercise.title}</button>{:else}<span class="id">{item.id}</span>{/if}
           <span class="state {item.exercise?.coreState ?? ''}">{item.exercise ? STATE_NAMES[item.exercise.coreState] : 'not on this computer'}</span>
@@ -112,8 +114,10 @@
   {#if isAsking}
     <div class="conflict" role="group" aria-label="Delete this session?">
       <p>Delete "{session.title}" with its notes? The exercises and their results stay.</p>
-      <button class="button" onclick={() => { changes.change(send, changes.deleting, () => ({ do: 'delete' }), 'The session was deleted.'); changes.deleting = null; }}>Delete</button>
-      <button class="button" bind:this={keep} onclick={stay}>Keep it</button>
+      <div class="choices">
+        <button class="button" onclick={() => { changes.change(send, changes.deleting, () => ({ do: 'delete' }), 'The session was deleted.'); changes.deleting = null; }}>Delete</button>
+        <button class="button" bind:this={keep} onclick={stay}>Keep it</button>
+      </div>
     </div>
   {:else}
     <div class="actions">
@@ -130,7 +134,7 @@
 
 <style>
   p { margin: 6px 0; }
-  .title { width: 100%; font-size: 14px; font-weight: 600; }
+  .field.title { width: 100%; font-size: 14px; font-weight: 600; }
   .dim { color: var(--dim); font-size: 12px; }
   .progress { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 8px 0; }
   progress { flex: 0 1 220px; height: 6px; appearance: none; border: 1px solid var(--line); background: var(--bg); }
@@ -154,6 +158,7 @@
   label { display: block; margin-top: 10px; color: var(--dim); font-size: 12px; }
   textarea { display: block; width: 100%; margin-top: 2px; resize: vertical; }
   .conflict { margin: 8px 0; padding: 4px 10px 8px; border: 1px solid var(--line); border-left: 3px solid var(--warm); }
+  .choices { display: flex; flex-wrap: wrap; gap: 6px; }
   blockquote { max-height: 160px; margin: 6px 0; padding-left: 10px; border-left: 2px solid var(--line); overflow: auto; white-space: pre-wrap; }
   .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 </style>

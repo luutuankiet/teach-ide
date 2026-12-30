@@ -28,8 +28,8 @@
     {#if changes.problem}<span role="alert">{changes.problem}</span>{/if}
     {#if count}
       <span>{many(count)} picked</span>
-      {#if active}<button class="button main" onclick={add}>Add to "{active.title}"</button>{/if}
-      <button class="button" class:main={!active} onclick={start}>Start a new session</button>
+      {#if active}<button class="button main" title={active.title} onclick={add}>Add to "{active.title}"</button>{/if}
+      <button class={['button', !active && 'main']} onclick={start}>Start a new session</button>
       <button class="button" onclick={() => { changes.picks = []; }}>Clear picks</button>
     {:else}<span>{changes.isLate ? 'The last change has no answer yet.' : changes.isBusy ? 'Saving...' : changes.note}</span>{/if}
     {#if changes.isLate}<button class="button" onclick={() => changes.stopWaiting()}>Stop waiting</button>{/if}

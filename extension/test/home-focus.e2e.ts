@@ -162,6 +162,38 @@ await run('make active and finish and reopen, and picks go to the active session
   assert.deepEqual([home.read().active, home.read().sessions.s2.endedAt], ['s2', null]);
 });
 
+await run('several picks go together and each can be taken back', file({ s1: session('s1', { items: [] }) }), async (home) => {
+  await home.button('Exercises').click();
+  const boxes = home.page.getByRole('checkbox');
+  for (const n of [0, 1, 2]) await boxes.nth(n).check();
+  await home.page.getByText('3 exercises picked').waitFor();
+  await boxes.nth(1).uncheck();
+  assert.deepEqual([await boxes.nth(0).isChecked(), await boxes.nth(1).isChecked(), await boxes.nth(2).isChecked()], [true, false, true]);
+  await home.button('Add to "Loops first"').click();
+  await home.page.getByText('2 exercises added to "Loops first".').waitFor();
+  assert.equal(home.read().sessions.s1.items.length, 2);
+  assert.equal(await boxes.nth(0).isChecked(), false);
+});
+
+await run('the bar under the list can stop waiting and gives the picks back', file({ s1: session('s1', { items: [] }) }), async (home) => {
+  await home.button('Exercises').click();
+  await home.page.getByRole('checkbox').first().check();
+  await home.page.clock.install();
+  home.how.isSilent = true;
+  await home.button('Add to "Loops first"').click();
+  await home.page.clock.runFor(19_000);
+  assert.equal(await home.button('Stop waiting').count(), 0);
+  await home.page.clock.runFor(2_000);
+  home.how.isSilent = false;
+  await home.button('Stop waiting').click();
+  assert.match(await home.alert.innerText(), /may be saved or not/);
+  assert.equal(home.sent.at(-1).type, 'refresh');
+  await home.page.getByText('1 exercise picked').waitFor();
+  await home.button('Add to "Loops first"').click();
+  await home.page.getByText('1 exercise added to "Loops first".').waitFor();
+  assert.equal(home.read().sessions.s1.items.length, 1);
+});
+
 await run('an answer that never comes does not stop the page', file({ s1: session('s1') }), async (home) => {
   await home.page.clock.install();
   home.how.isSilent = true;
