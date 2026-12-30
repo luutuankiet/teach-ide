@@ -48,7 +48,10 @@ export class ExerciseTree implements vscode.TreeDataProvider<Node> {
       topic.exercises.push(exercise);
       topics.set(exercise.topicDir, topic);
     }
-    this.topics = [...topics.values()];
+    // Only a real change redraws: while the editor redraws, a click on a row's button arrives without its exercise.
+    const now = [...topics.values()];
+    if (JSON.stringify(now) === JSON.stringify(this.topics)) return;
+    this.topics = now;
     this.changed.fire();
   }
 
