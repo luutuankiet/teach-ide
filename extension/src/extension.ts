@@ -6,7 +6,7 @@ import { parseDecoded } from './links';
 import { openFile, Pane } from './pane';
 import { registerExercises } from './register-exercises';
 
-export async function activate(context: vscode.ExtensionContext) {
+export function activate(context: vscode.ExtensionContext) {
   const chats = new Chats(context);
   const pane = chats.screen = new Pane(context, chats);
 
@@ -35,5 +35,6 @@ export async function activate(context: vscode.ExtensionContext) {
     { dispose: () => clearInterval(timer) },
   );
   void chats.refresh();
-  await registerExercises(context, chats);
+  // Not awaited: the first run opens the chat view, and the editor only builds that view once activation is over.
+  void Promise.resolve(registerExercises(context, chats)).catch((e) => vscode.window.showErrorMessage(`teach-ide: ${String(e)}`));
 }
