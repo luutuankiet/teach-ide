@@ -64,11 +64,12 @@ One editor tab holds one Svelte app. The editor side sends the whole answer of `
 | the tab, its restore after a reload, refreshes, commands | `src/home/panel.ts`; `watch.ts` says which files cause a refresh |
 | messages both ways, and the check that refuses others | `src/home/messages.ts` |
 | types of the data | `src/home/data.ts`, written by hand: change it together with `home-data.mjs` |
-| writing the learner's files | `src/home/saves.ts`: marks by hand; map pins are not saved yet |
+| writing the learner's files | `src/home/saves.ts`: marks by hand, and focus sessions through `focus-writer.ts`; map pins are not saved yet |
 | navigation, loading, problems | `webview/home/Home.svelte` |
 | a page | `webview/home/<id>/Page.svelte`, one folder each; the map draws with the copied `MapCanvas` |
 | search field in the header | `webview/home/search/`; `/` goes to it |
 | the exercise list: filters, topics, activity | `webview/home/exercises/`; `list.ts` has the rules, without page code |
+| focus sessions, and the bar for picked exercises | `webview/home/focus/`; `changes.svelte.ts` sends the changes, `sessions.ts` has the rules, without page code |
 | steps, states and prompts of Roadmaps and Skills | `webview/home/roadmaps/`; the Skills page uses its outline and detail. The graph's places come from the copied `roadmap-graph.ts`, with one column in place of `dagre`; it scrolls and has no zoom |
 | parts that several pages use | `webview/home/shared/`; colours and buttons are in `webview/svelte-page.css` |
 
@@ -83,6 +84,13 @@ One editor tab holds one Svelte app. The editor side sends the whole answer of `
 | `skill` | `skills` | the id in the skill map, or the id of the whole map |
 
 The page is built again each time, also when it is already open. It reads `view.target` once at the start, saves its view without `target` at once (else a reload jumps there again), and calls `showItem()` from `shared/target.ts`, which scrolls to the item's `data-id` and focuses it. Steps must be inside `.steps`: a roadmap's button may have the same id as a step. An id that is not there changes nothing. An exercise has no target: it opens in the editor.
+
+**The Focus page saves through one queue** (`changes.svelte.ts`), which lives as long as the tab, not the page:
+
+- One change is under way at a time. It carries the id and times of the session as last read (`expect`), and the editor side answers it with `saved`.
+- `focus-writer.ts` compares them with the file. If the session was changed somewhere else, it saves nothing and says so. The page then shows the session as it is now and keeps what was typed until the reader picks one of the two texts.
+- After 20 seconds without an answer the reader can stop waiting. The change may be saved or not, so the file is read again.
+- Never write the list of `homeData()` back: it leaves out sessions that cannot be read. This page says how many are left out and leaves them in the file as they are. The web IDE refuses the whole file when one session in it is bad, and shows none.
 
 **To add a page**, make its folder, add its id to `PAGE_IDS` in `messages.ts` and one line to `webview/home/pages.ts`.
 
