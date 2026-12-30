@@ -31,11 +31,12 @@ let e: Editor;
 const shot = (name: string) => e.shot(path.join(shots, `${name}.png`));
 async function check(name: string, body: () => Promise<unknown>) {
   try { const note = await body(); console.log(`PASS ${name}${typeof note === 'string' ? `: ${note}` : ''}`); }
-  catch (error) { failed++; console.log(`FAIL ${name}: ${String(error).split('\n').filter((line, n) => !n || /intercepts|not visible/.test(line)).slice(0, 2).join(' ').slice(0, 400)}`); await shot(`fail-${name.replace(/\W+/g, '-')}`).catch(() => {}); }
+  catch (error) { failed++; console.log(`FAIL ${name}: ${String(error).split('\n').filter((line, n) => !n || /intercepts|not visible/.test(line)).slice(0, 2).join(' ').slice(0, 400)}`); await shot(`fail-${name.replace(/\W+/g, '-')}`).catch(() => {}); for (const page of await pages().catch(() => [])) await page.locator('#close').click({ timeout: 5000 }).catch(() => {}); }
 }
 const expect = (ok: unknown, what: string) => { if (!ok) throw new Error(what); };
 const row = (words: string) => e.page.locator('.part.sidebar .monaco-list-row', { hasText: words }).first();
-const press = async (name: string) => { await row(name).hover(); await row(name).getByRole('button', { name: 'Check solution' }).click(); };
+/** The mouse leaves the list first: the tooltip of the last row can lie over the next one. */
+const press = async (name: string) => { await e.page.mouse.move(700, 450); await e.page.locator('.hover-contents').first().waitFor({ state: 'hidden' }); await row(name).hover(); await row(name).getByRole('button', { name: 'Check solution' }).click(); };
 /** The button at the bottom right. After a restart the left side may show the Explorer, which has no button. */
 const checkButton = () => e.page.locator('.statusbar-item', { hasText: 'Check solution' });
 const toast = (words: string) => e.page.locator('.notification-toast', { hasText: words }).first();
