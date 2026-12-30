@@ -37,11 +37,30 @@ test('a project lists its own exercises and the shared ones made for it or below
   assert.deepEqual(await names(path.join(homeDir, 'link')), ['for-part', 'for-project', 'in-project']);
 });
 
-test('no open folder, the shared folder, one inside it or one around it lists all shared exercises once', async () => {
+test('an open exercise lists what its project lists', async () => {
+  const { homeDir, project, write, exercise } = place();
+  const [one, orphan] = [exercise('one', project), exercise('orphan')];
+  exercise('two', project);
+  exercise('for-neighbour', `${project}-two`);
+  const inProject = path.join(project, 'tmp/20260101/teaching-exercises/topic/in-project');
+  write(path.join(inProject, 'ex.py'), '');
+  const all = ['for-neighbour', 'one', 'orphan', 'two'];
+  assert.deepEqual(await names(one), ['in-project', 'one', 'two']);
+  assert.deepEqual(await names(inProject), ['in-project', 'one', 'two']);
+  assert.deepEqual(await names(orphan), all, 'made for no project');
+  const from = async (folder: string, cameFrom: string[]) => (await listExercises([folder], true, cameFrom)).map((e) => e.name);
+  assert.deepEqual(await from(one, [project]), (await listExercises([project])).map((e) => e.name), 'same order too');
+  assert.deepEqual((await from(one, [])).sort(), all, 'came from a window with no folder');
+  assert.deepEqual((await from(one, [orphan])).sort(), all);
+  assert.deepEqual((await from(one, [`${project}-two`])).sort(), ['for-neighbour', 'one'], 'the open one is always listed');
+  assert.deepEqual(await names(path.join(homeDir, 'dev/shop')), ['in-project', 'one', 'two']);
+});
+
+test('no open folder, the shared folder, a topic inside it or a folder around it lists all shared exercises once', async () => {
   const { homeDir, project, exercise } = place();
   const one = exercise('one', project);
   exercise('two');
-  for (const folders of [[], [path.join(homeDir, 'dev/exercises')], [one], [path.join(homeDir, 'dev')], [one, homeDir]]) assert.deepEqual(await names(...folders), ['one', 'two'], folders.join());
+  for (const folders of [[], [path.join(homeDir, 'dev/exercises')], [path.dirname(one)], [path.join(homeDir, 'dev')], [one, homeDir]]) assert.deepEqual(await names(...folders), ['one', 'two'], folders.join());
 });
 
 test('a linked worktree lists what was made for the main checkout', async () => {

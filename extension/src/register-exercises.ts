@@ -7,6 +7,7 @@ import { activeFile, checkButton } from './check-button';
 import { setting, signedIn } from './claude';
 import { exerciseOf, inside } from './exercise-file';
 import { exerciseHome, sharedFolder } from './exercise-home';
+import { ExerciseWindow } from './exercise-window';
 import { appendAttempt, readExercise, roadmapFolder, transcripts, type Exercise } from './exercises';
 import { grade, type GradeResult } from './grade';
 import { registerHelp } from './help';
@@ -22,7 +23,8 @@ const REFRESH_DELAY = 400;
 const exists = (file: string) => fs.stat(file).then(() => true, () => false);
 
 export const registerExercises: RegisterExercises = async (context, chats) => {
-  const tree = new ExerciseTree();
+  const tree: ExerciseTree = new ExerciseTree(() => own.cameFrom?.folders);
+  const own = new ExerciseWindow(context, chats, () => tree.exercises.some((e) => tree.isChecking(e.dir)));
   const roadmaps = new RoadmapTree();
   const setup = new Setup(context, chats, () => tree.exercises.length);
   const log = vscode.window.createOutputChannel('teach-ide');
@@ -37,7 +39,9 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
     await mark('hasExercises', tree.exercises.length > 0);
   };
 
-  async function open(exercise: Exercise): Promise<void> {
+  const open = async (exercise: Exercise) => { if (await own.open(exercise) === 'here') await openFile(exercise); };
+
+  async function openFile(exercise: Exercise): Promise<void> {
     const entry = (await readExercise(exercise.dir))?.entry;
     if (!entry || entry === 'README.md') return openReadme(exercise);
     await vscode.window.showTextDocument(vscode.Uri.file(path.join(exercise.dir, entry)), { viewColumn: vscode.ViewColumn.One, preview: false });
@@ -136,6 +140,7 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
   });
   context.subscriptions.push(
     onExercise('teachIde.open', 'Open exercise', open),
+    vscode.commands.registerCommand('teachIde.back', () => own.back()),
     onExercise('teachIde.openReadme', 'Open README', openReadme),
     onExercise('teachIde.check', 'Check solution', check),
     ...['teachIde.checkFile', 'teachIde.checkFileAgain'].map((id) => vscode.commands.registerCommand(id, (given?: vscode.Uri) => {
@@ -176,6 +181,12 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
   }
   context.subscriptions.push(exerciseHome(onFile, () => void refresh(true)), { dispose: () => clearTimeout(timer) });
 
+  const arrived = await own.arrive();
   void refresh().catch((error) => log.appendLine(String(error)));
+  if (arrived) {
+    await vscode.commands.executeCommand('teachIde.exercises.focus'); // a folder opened for the first time starts on the Explorer
+    const exercise = await readExercise(vscode.workspace.workspaceFolders![0].uri.fsPath);
+    if (exercise) await openFile(exercise);
+  }
   await setup.firstRun();
 };

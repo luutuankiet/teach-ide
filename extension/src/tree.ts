@@ -22,6 +22,9 @@ export class ExerciseTree implements vscode.TreeDataProvider<Node> {
   private loading: Promise<void> | null = null;
   private again: 'no' | 'yes' | 'fresh' = 'no';
   private readonly checking = new Set<string>();
+  private readonly cameFrom: () => string[] | undefined;
+  /** `cameFrom`: the folders that were open before the window moved to an exercise. */
+  constructor(cameFrom: () => string[] | undefined = () => undefined) { this.cameFrom = cameFrom; }
 
   /** Reads the folders again. Calls that arrive while one runs are joined into one more run. */
   refresh(fresh = false): Promise<void> {
@@ -43,7 +46,7 @@ export class ExerciseTree implements vscode.TreeDataProvider<Node> {
   private async load(fresh: boolean): Promise<void> {
     const folders = (vscode.workspace.workspaceFolders ?? []).filter((f) => f.uri.scheme === 'file').map((f) => f.uri.fsPath);
     const topics = new Map<string, Topic>();
-    for (const exercise of await listExercises(folders, fresh)) {
+    for (const exercise of await listExercises(folders, fresh, this.cameFrom())) {
       const topic = topics.get(exercise.topicDir) ?? { topicDir: exercise.topicDir, exercises: [] };
       topic.exercises.push(exercise);
       topics.set(exercise.topicDir, topic);

@@ -50,7 +50,15 @@
   },
   "contributes": {
     "configurationDefaults": {
-      "terminal.integrated.allowedLinkSchemes": ["file", "http", "https", "mailto", "vscode", "vscode-insiders", "vscodium"]
+      "terminal.integrated.allowedLinkSchemes": [
+        "file",
+        "http",
+        "https",
+        "mailto",
+        "vscode",
+        "vscode-insiders",
+        "vscodium"
+      ]
     },
     "viewsContainers": {
       "activitybar": [
@@ -192,6 +200,12 @@
         "title": "Chat about this exercise",
         "category": "teach-ide",
         "icon": "$(comment-discussion)"
+      },
+      {
+        "command": "teachIde.back",
+        "title": "Back to Your Project",
+        "category": "teach-ide",
+        "icon": "$(arrow-left)"
       }
     ],
     "menus": {
@@ -220,6 +234,11 @@
           "command": "teachIde.newChat",
           "when": "view == teachIde.chat",
           "group": "navigation"
+        },
+        {
+          "command": "teachIde.back",
+          "when": "view == teachIde.exercises && teachIde.canGoBack",
+          "group": "navigation@0"
         }
       ],
       "view/item/context": [
@@ -260,6 +279,10 @@
         {
           "command": "teachIde.checkFileRunning",
           "when": "false"
+        },
+        {
+          "command": "teachIde.back",
+          "when": "teachIde.canGoBack"
         }
       ],
       "editor/title": [
@@ -345,6 +368,11 @@
           "default": true,
           "scope": "machine",
           "description": "Keep chats running in tmux when it is installed, so they survive closing the window."
+        },
+        "teachIde.reopenWindow": {
+          "type": "boolean",
+          "default": true,
+          "description": "Clicking an exercise reopens this window on the exercise's own folder. Off: the exercise opens in the current window."
         }
       }
     },
