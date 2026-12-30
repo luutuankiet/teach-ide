@@ -250,7 +250,7 @@ const encode = (text) => encodeURIComponent(text).replace(/[()'*!]/g, (c) => `%$
 
 function link(label, path, line, endLine) {
   const lines = line ? `&line=${line}${endLine && Number(endLine) > Number(line) ? `&endLine=${endLine}` : ''}` : '';
-  return `[${label}](${BASE}?path=${encode(path)}${lines})`;
+  return `[${label.replace(/[[\]]/g, '\\$&')}](${BASE}?path=${encode(path)}${lines})`;
 }
 
 function linkFile(space, ref, line, endLine, label) {
@@ -278,10 +278,18 @@ function rewritePlain(space, text) {
   });
 }
 
+// A name with spaces is only recognisable when it fills the backticks and exists.
+const SPACED_PATH = /^(.{1,400}?)(?::(\d+)(?:-(\d+))?)?$/;
+
 function rewriteCode(space, whole, inner, symbols) {
   const path = WHOLE_PATH.exec(inner);
   if (path && looksLikePath(path[1])) {
     const got = linkFile(space, path[1], path[2], path[3], inner);
+    if (got) return got;
+  }
+  const spaced = inner.includes('/') && inner.includes(' ') && SPACED_PATH.exec(inner);
+  if (spaced) {
+    const got = linkFile(space, spaced[1], spaced[2], spaced[3], inner);
     if (got) return got;
   }
   const hit = looksLikeCode(inner) && symbols.get(SYMBOL.exec(inner)?.[1]);
