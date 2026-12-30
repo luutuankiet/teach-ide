@@ -53,11 +53,14 @@ async function followLink(target: Editor = e) {
   const box = (await link.boundingBox())!; // by position: a layer of the terminal lies over the text
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   const click = async () => {
-    await target.page.mouse.move(x - 2, y);
-    await target.page.mouse.move(x, y);
-    await target.page.waitForTimeout(700);
+    await target.page.mouse.move(x - 30, y + 40);
+    await target.page.mouse.move(x, y, { steps: 6 });
+    await target.page.locator('.terminal-hover-target').waitFor(); // the terminal knows the link now
     await target.page.keyboard.down('Control');
-    await target.page.mouse.click(x, y);
+    await target.page.waitForTimeout(300);
+    await target.page.mouse.move(x + 2, y, { steps: 2 });
+    await target.page.waitForTimeout(500);
+    await target.page.mouse.click(x + 2, y, { delay: 80 });
     await target.page.keyboard.up('Control');
   };
   await click();

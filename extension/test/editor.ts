@@ -126,8 +126,8 @@ export class Editor {
   }
   /** Active tab and cursor place, as the editor itself shows them. */
   async place() {
-    const tab = await this.page.locator('.tab.active .label-name').first().textContent().catch(() => '');
-    const cursor = await this.page.locator('#status\\.editor\\.selection').textContent().catch(() => '');
+    const tab = await this.page.locator('.tab.active .label-name').first().textContent({ timeout: 500 }).catch(() => '');
+    const cursor = await this.page.locator('#status\\.editor\\.selection').textContent({ timeout: 500 }).catch(() => '');
     return `${tab} ${cursor}`.trim();
   }
   /** The real clipboard, read by pasting into a new file. */
