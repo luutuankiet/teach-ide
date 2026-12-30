@@ -423,6 +423,7 @@
     "build": "node build.mjs",
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --no-warnings --test test/*.test.ts",
+    "ui:shot": "node --experimental-strip-types --no-warnings test/ui-shot.ts",
     "package": "npm run build && vsce package --no-dependencies --out teach-ide.vsix"
   },
   "devDependencies": {
