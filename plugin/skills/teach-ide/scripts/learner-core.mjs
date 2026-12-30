@@ -158,22 +158,26 @@ export function nodeStates(roadmap, exercises, progress = {}) {
 
 // ---------- skills ----------
 
+// Only read when no file is named: a cjs bundle has no import.meta.url, so the extension names the file.
+const defaultStarter = () => new URL('./skill-map.json', import.meta.url);
+const KIND_AT = ['milestone', 'topic', 'skill'];
+
 /** The skills as a roadmap, ids `skills.<skill>`: the learner's own list from gh-md-editor, or the starter. */
-export function skillMap() {
+export function skillMap(starterFile) {
   const own = readObject(path.join(configHome(), 'roadmaps', 'skill-map.json'));
   if (Array.isArray(own?.nodes) && own.nodes.every((n) => isObject(n) && typeof n.id === 'string')) return own;
-  const starter = JSON.parse(readFileSync(new URL('./skill-map.json', import.meta.url), 'utf8'));
-  const flat = (list, parent) => list.flatMap((s, order) => {
+  const starter = JSON.parse(readFileSync(starterFile ?? defaultStarter(), 'utf8'));
+  const flat = (list, parent, depth = 0) => list.flatMap((s, order) => {
     const id = `skills.${s.id}`;
-    const node = { id, title: s.title, blurb: s.blurb, order, parent, aliases: [s.id], prereqs: (s.prereqs ?? []).map((p) => `skills.${p}`) };
-    return [node, ...flat(s.children ?? [], id)];
+    const node = { id, title: s.title, kind: KIND_AT[Math.min(depth, 2)], blurb: s.blurb, about: s.about, order, parent, aliases: [s.id], prereqs: (s.prereqs ?? []).map((p) => `skills.${p}`) };
+    return [node, ...flat(s.children ?? [], id, depth + 1)];
   });
   return { id: 'skills', title: 'Skills', version: 0, nodes: flat(starter.nodes) };
 }
 
 /** Each skill with its state and how many of its exercises are passed, in progress and waiting. */
-export function skillCounts(exercises) {
-  const map = skillMap();
+export function skillCounts(exercises, starterFile) {
+  const map = skillMap(starterFile);
   const parents = new Set(map.nodes.map((n) => n.parent));
   return nodeStates(map, exercises).map((node) => {
     const count = (state) => exercisesFor(node, exercises).filter((e) => e.state === state).length;
