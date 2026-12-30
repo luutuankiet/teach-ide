@@ -39,6 +39,14 @@ async function until(cond) {
   assert.ok(cond(), 'helper did not catch up within 5s');
 }
 
+/** Every note given while the server catches up. A quick server answers within the
+ * very call that sent it the file, so that call's own output counts too. */
+async function notesUntil(cond) {
+  const first = fire('PreToolUse', { tool_name: 'Read' });
+  await until(cond);
+  return first + fire('PreToolUse', { tool_name: 'Read' });
+}
+
 sh('git init -q -b main && git config user.email t@t && git config user.name t');
 writeFileSync(file('app.py'), 'a = 1\nb = 2\n');
 writeFileSync(file('lib.py'), 'x = 1\n');
@@ -76,9 +84,7 @@ test("a user's new error arrives with file:line at a later note", async () => {
 
 test('an edit that only moves the error to another line is not re-reported', async () => {
   writeFileSync(file('app.py'), '# top\na = 1\nb = BAD\n');
-  fire('PreToolUse', { tool_name: 'Read' });
-  await until(() => JSON.parse(readFileSync(stateFile, 'utf8')).diags[file('app.py')]?.[0]?.line === 3);
-  assert.doesNotMatch(fire('PreToolUse', { tool_name: 'Read' }), /type errors/);
+  assert.doesNotMatch(await notesUntil(() => JSON.parse(readFileSync(stateFile, 'utf8')).diags[file('app.py')]?.[0]?.line === 3), /type errors/);
 });
 
 test('a subagent gets its own note, starting with the errors open now', () => {
@@ -105,9 +111,7 @@ test("a subagent's edit is checked; files outside --ext are not", async () => {
 
 test('a note lists at most 20 errors', async () => {
   writeFileSync(file('app.py'), 'BAD\n'.repeat(25));
-  fire('PreToolUse', { tool_name: 'Read' });
-  await until(() => errorsIn('app.py') === 25);
-  const out = fire('PreToolUse', { tool_name: 'Read' });
+  const out = await notesUntil(() => errorsIn('app.py') === 25);
   assert.match(out, /… 5 more not shown/);
   assert.match(out, /26 errors open/);
 });
@@ -123,20 +127,16 @@ test('a closed then resumed session restarts its server, and lists open errors a
   const next = JSON.parse(readFileSync(stateFile, 'utf8'));
   assert.ok(next.pid !== pid && isAlive(next.pid));
   writeFileSync(file('app.py'), 'BAD\n'.repeat(25) + '\n'); // touch it so the new server sees it
-  fire('PreToolUse', { tool_name: 'Read' });
-  await until(() => errorsIn('app.py') === 25);
-  assert.match(fire('PreToolUse', { tool_name: 'Read' }), /\+ app\.py:1:1 error/);
+  assert.match(await notesUntil(() => errorsIn('app.py') === 25), /\+ app\.py:1:1 error/);
 });
 
 test('two servers at once, each told only about its own files', async () => {
   const md = join(config, 'fake-md.mjs');
   writeFileSync(md, readFileSync(FAKE));
-  assert.match(bash(`: teach-ide pair-programming lsp --ext md node ${md}`), /type errors are on.*files: md.*beside 1 other server/);
   writeFileSync(file('notes.md'), 'ok\nBAD\n');
-  fire('PreToolUse', { tool_name: 'Read' });
+  assert.match(bash(`: teach-ide pair-programming lsp --ext md node ${md}`), /type errors are on.*files: md.*beside 1 other server/);
   const mdState = join(config, 'teach-ide', 'pair-programming', 'lsp', 's2', 'fake-md', 'state.json');
-  await until(() => (readJson(mdState)?.diags?.[file('notes.md')] || []).length === 1);
-  const out = fire('PreToolUse', { tool_name: 'Read' });
+  const out = await notesUntil(() => (readJson(mdState)?.diags?.[file('notes.md')] || []).length === 1);
   assert.match(out, /\+ notes\.md:2:1 error bad thing \[bad\] \(fake-md\)/);
   assert.ok(!readJson(stateFile).diags[file('notes.md')], 'the py server never saw the md file');
 });
