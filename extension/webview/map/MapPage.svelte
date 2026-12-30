@@ -24,6 +24,7 @@
     if (message.input) input = message.input;
     if (message.pins) pins = message.pins;
     if (message.picked) picked = new Set(message.picked);
+    if (message.opened) opened = message.opened;
     selecting = message.selecting ?? selecting;
     legendOpen = message.legendOpen ?? legendOpen;
   }

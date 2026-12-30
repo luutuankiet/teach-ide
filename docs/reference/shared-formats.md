@@ -12,6 +12,13 @@ teach-ide and [gh-md-editor](https://github.com/luutuankiet/gh-md-editor) read t
 
 `extension/src/lib/exercise-scan.mjs` and `extension/src/lib/exercise-attempts.mjs` are byte-for-byte copies of the files with those names in gh-md-editor's `server/`. **Never edit them here.** Change them there, then copy them again. No test compares them, so an edit here would go unnoticed until the two products list different exercises.
 
+## The copied map code
+
+`extension/src/lib/web/` holds files copied from gh-md-editor, in the folder layout they have there. `copies.json` in that folder records the commit of each file, its checksum and, for a file changed here, what was changed and why. `npm test` fails when a copy was edited without being recorded.
+
+- Copy or update: `node web-copies.mjs copy <gh-md-editor folder> <ref> <path>...`. A file changed here is not overwritten: the command shows what is new in gh-md-editor, to bring over by hand.
+- After an edit here: `node web-copies.mjs record <path> "<reason>"`.
+
 ## In an exercise, `teaching-exercises/<topic>/<exercise>/`
 
 | file | meaning |

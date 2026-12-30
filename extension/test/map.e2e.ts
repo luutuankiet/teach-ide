@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { mapPage } from '../src/map-page.ts';
-import { mapInput } from './map-fixture.ts';
+import { mapInput, TOPIC_IDS } from './map-fixture.ts';
 import { openPage } from './webview-harness.ts';
 
 const pictures = process.argv[2];
@@ -12,22 +12,20 @@ type Opened = Awaited<ReturnType<typeof open>>;
 const settle = (map: Opened) => map.page.waitForTimeout(1500);
 const last = (map: Opened, key: string) => map.sent.findLast((message) => key in message)?.[key];
 
-/** Items are drawn on a canvas: the pointer's shape tells where one is. */
-async function findItems(map: Opened, wanted: number) {
-  const found: { x: number; y: number }[] = [];
-  for (let y = 60; y < 640 && found.length < wanted; y += 12) for (let x = 340; x < 980 && found.length < wanted; x += 12) {
+/** Items are drawn on a canvas: the pointer's shape tells where one is. From the bottom up: a fold mark sits above its item. */
+async function findItem(map: Opened) {
+  for (let y = 640; y > 60; y -= 6) for (let x = 340; x < 980; x += 12) {
     await map.page.mouse.move(x, y);
-    const cursor = await map.page.evaluate(() => document.querySelector('canvas')!.style.cursor);
-    if (cursor === 'pointer' && found.every((at) => Math.hypot(at.x - x, at.y - y) > 60)) found.push({ x, y });
+    if (await map.page.evaluate(() => document.querySelector('canvas')!.style.cursor) === 'pointer') return { x, y };
   }
-  assert.equal(found.length, wanted, 'not enough items under the pointer');
-  return found;
+  throw new Error('no item under the pointer');
 }
 const background = (map: Opened) => map.page.evaluate(() => [...document.querySelector('canvas')!.getContext('2d')!.getImageData(3, 3, 1, 1).data].slice(0, 3));
 
 /** Time between frames while the reader drags the whole map around. */
 async function frameTimes(count: number) {
   const map = await open(count);
+  await map.send({ opened: TOPIC_IDS });
   await settle(map);
   await map.page.evaluate(() => {
     const times: number[] = (window as any).frames_ = [];
@@ -53,8 +51,8 @@ try {
   console.log('ok: opens with no errors and no content rule violations');
   if (pictures) await map.page.screenshot({ path: path.join(pictures, 'map-dark.png') });
 
-  const [first] = await findItems(map, 1);
-  await map.page.mouse.click(first.x, first.y);
+  const item = await findItem(map);
+  await map.page.mouse.click(item.x, item.y);
   await map.page.waitForTimeout(800);
   assert.ok(last(map, 'selected'), 'a click selects an item');
   console.log('ok: a click selects', last(map, 'selected'));
@@ -64,10 +62,10 @@ try {
   assert.ok(last(map, 'picked')?.length, 'x picks');
   console.log('ok: x picks', last(map, 'picked').length, 'exercises');
 
-  const [from] = await findItems(map, 1);
+  const from = await findItem(map);
   await map.page.mouse.move(from.x, from.y);
   await map.page.mouse.down();
-  await map.page.mouse.move(from.x + 70, from.y + 50, { steps: 8 });
+  await map.page.mouse.move(from.x + 70, from.y - 50, { steps: 8 });
   await map.page.mouse.up();
   await map.page.waitForTimeout(200);
   assert.ok(Object.keys(last(map, 'pins') ?? {}).length, 'a drag sends pins');
