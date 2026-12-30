@@ -186,13 +186,16 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
   context.subscriptions.push(exerciseHome(onFile, () => void refresh(true)), { dispose: () => clearTimeout(timer) });
 
   const arrived = await own.arrive();
-  void refresh().catch((error) => log.appendLine(String(error)));
+  const listed = refresh().catch((error) => log.appendLine(String(error)));
   if (arrived) {
     context.subscriptions.push(closeWelcome());
     panel.arrived(vscode.workspace.workspaceFolders![0].uri.fsPath);
-    if (setting<boolean>('showPanel')) await vscode.commands.executeCommand('teachIde.exercises.focus'); // a folder opened for the first time starts on the Explorer
     const exercise = await readExercise(vscode.workspace.workspaceFolders![0].uri.fsPath);
-    if (exercise) await openFile(exercise);
+    if (exercise) {
+      await openFile(exercise);
+      await listed;
+      await panel.show(exercise); // never the view's focus command: a list still being drawn takes the keyboard back later
+    }
   }
   await setup.firstRun();
 };
