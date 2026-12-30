@@ -9,7 +9,7 @@ export function homeFixture(count: number, changes: Partial<HomeData> = {}): Hom
   const exercises = input.exercises.map((e, n): HomeExercise => {
     const topicPath = `/learner/exercises/project/teaching-exercises/${e.topic}`;
     return { ...e, dir: `${topicPath}/${e.name}`, path: `${topicPath}/${e.name}`, topicPath, title: `Exercise ${n}`, coreState: CORE[e.state as keyof typeof CORE],
-      level: null, tags: [], tries: 0, firstTry: null, last: null, byDay: {}, project: null };
+      ...(e.state === 'done' ? { byHand: false } : {}), level: null, tags: [], tries: 0, firstTry: null, last: null, byDay: {}, project: null };
   });
   return { ...input, exercises, missing: [], activity: [], roadmapStatus: { status: 'none', message: 'There is no roadmap on this computer yet.' },
     skillSource: 'starter', skillCounts: {}, focus: { version: 1, sessions: {}, active: null }, mapState: null, problems: [], ...changes };

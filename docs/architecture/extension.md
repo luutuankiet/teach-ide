@@ -64,9 +64,11 @@ One editor tab holds one Svelte app. The editor side sends the whole answer of `
 | the tab, its restore after a reload, refreshes, commands | `src/home/panel.ts`; `watch.ts` says which files cause a refresh |
 | messages both ways, and the check that refuses others | `src/home/messages.ts` |
 | types of the data | `src/home/data.ts`, written by hand: change it together with `home-data.mjs` |
-| writing the learner's files | `src/home/saves.ts`: marks by hand, and focus sessions through `focus-writer.ts`; map pins are not saved yet |
+| writing the learner's files | `src/home/saves.ts`: marks by hand, focus sessions through `focus-writer.ts`, and map pins through `map-writer.ts`, into `map/state.json` |
 | navigation, loading, problems | `webview/home/Home.svelte` |
 | a page | `webview/home/<id>/Page.svelte`, one folder each; the map draws with the copied `MapCanvas` |
+| the map's item card, and what lies on top of the graph | `webview/home/map/Card.svelte`; `marks.ts` has the rules for moves, the focus session and "You are here", without page code |
+| practice colours of the map | the copied `map-practice.ts`, fed from each exercise's `byDay` |
 | search field in the header | `webview/home/search/`; `/` goes to it |
 | the exercise list: filters, topics, activity | `webview/home/exercises/`; `list.ts` has the rules, without page code |
 | focus sessions, and the bar for picked exercises | `webview/home/focus/`; `changes.svelte.ts` sends the changes, `sessions.ts` has the rules, without page code |
@@ -102,6 +104,14 @@ The page is built again each time, also when it is already open. It reads `view.
 - In a test, set `HOME` as well as `GH_MD_EDITOR_HOME` (`test/learner-folder.ts` does). Otherwise the shared exercise folder of the computer is read too.
 - A step's state comes from the plugin, and `test/home-roadmaps.e2e.ts` compares every one with `teach brief --node`. One difference is meant: a skill marked by hand counts on the page, not in `teach brief`.
 - The tab keeps running while hidden, but messages to it are lost then. `panel.ts` sends the data again when it is shown.
+
+### The map
+
+- **Marks.** Flags show the exercises of the active focus session, and on a branch how many of them are cleared. The orange ring is "You are here": the exercise with the latest `last`, or the closed branch around it.
+- **Practice colours** are off until the reader turns them on; the switch is kept in the page's `view`. Only the last 12 weeks count, newer work more. The four strengths compare an item with the busiest one of its kind.
+- **Pins.** A drag sends only the items that changed, `null` for one put back, and saves run one after another. The page keeps a move on top of the saved pins until the file has it, so new data never undoes a drag.
+- **`pinsRefused`** answers a save that failed, with its pins and the reason. The page takes back those moves, but not a later move of the same item, and shows the reason.
+- **The legend** lists only what this page draws. When the page starts to pass `light` to the canvas (a lit path or route), add its colours back.
 
 ## Easy to miss
 

@@ -67,7 +67,7 @@
         <h4>Recent practice, last 12 weeks</h4>
         {#if !any}<p>No practice in the last 12 weeks</p>
         {:else}
-          <ul class="two">{#each [0, 1, 2, 3, 4] as step (step)}{@render row(HEAT_WORDS[step], { kind: 'area', step, mark: mark({ proven: 0.5, charted: 0.5, leaf: false }) })}{/each}</ul>
+          <ul class="two bands">{#each [0, 1, 2, 3, 4] as step (step)}{@render row(HEAT_WORDS[step], { kind: 'area', step, mark: mark({ proven: 0.5, charted: 0.5, leaf: false }) })}{/each}</ul>
           <p>The wider and stronger the band around an item, the more you practised it and what is inside it. Newer work counts more. Compared with the busiest item of the same kind.</p>
         {/if}
       {/if}
@@ -95,6 +95,7 @@
   p { margin: 0; color: var(--dim, #a0a0a0); }
   ul { margin: 0; padding: 0; list-style: none; }
   .two { display: grid; grid-template-columns: 1fr 1fr; }
+  .bands { grid-auto-rows: 30px; }
   li { display: flex; align-items: center; gap: 4px; min-height: 21px; }
   .line { flex: none; width: 20px; margin: 0 4px; border-top: 1.5px solid var(--dim, #a0a0a0); }
   li svg { flex: none; box-sizing: content-box; width: 16px; padding: 0 6px; }

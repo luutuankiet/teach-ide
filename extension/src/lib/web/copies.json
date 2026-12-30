@@ -26,8 +26,8 @@
   },
   "src/components/server/learn/MapLegend.svelte": {
     "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
-    "sha256": "60d6934f12af35faeadc0e7cff6afab5f6e7b42d8971737ba42f4d85de22bcde",
-    "changed": "open or closed is a prop, no localStorage; no loading text for practice; no rule line entry; SVG in place of the icon font; only shapes, rings and colours this page draws; says what the practice band means; attachments in place of actions"
+    "sha256": "1cf637c970c049ffc09ab8d15380f901a581408d7b9ddbb181c23f2b14b9d5b2",
+    "changed": "open or closed is a prop, no localStorage; no loading text for practice; no rule line entry; SVG in place of the icon font; only shapes, rings and colours this page draws; says what the practice band means and gives it more room; attachments in place of actions"
   },
   "src/lib/hide-done.ts": {
     "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
