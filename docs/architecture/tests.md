@@ -1,6 +1,6 @@
 ---
 title: Tests and the editor harness
-covers: how to run or write a test that clicks in a real editor, and which tests CI does not run
+covers: how to run or write a test that clicks in a real editor or in a page of the exercise home, and which tests CI does not run
 verified: 2026-12-30
 ---
 
@@ -12,9 +12,28 @@ verified: 2026-12-30
 | `plugin/tests/`, `teach.test.mjs` | `node --test plugin/tests/*.test.mjs plugin/skills/teach-ide/scripts/*.test.mjs` | yes |
 | `extension/test/*.e2e.ts` | by hand, see below | **no** |
 
+## The browser tests of the exercise home
+
+They open the built page in headless Chromium, with its real HTML and content rule and a stand-in for the editor (`webview-harness.ts`). They need no editor and no port, so they can run side by side.
+
+```sh
+cd extension && npm run build
+CHROMIUM_PATH=<chromium> node --experimental-strip-types --no-warnings test/home-search.e2e.ts <screenshot folder>
+```
+
+`CHROMIUM_PATH` is only needed when Playwright's own Chromium is not installed. Build again after each change in `webview/`: the tests open `dist/`.
+
+| file | covers |
+|---|---|
+| `home.e2e.ts` | the frame: navigation, loading, problems, the saved view |
+| `map.e2e.ts` | the Map page |
+| `home-exercises.e2e.ts` | the exercise list, compared with `teach` |
+| `home-roadmaps.e2e.ts` | the Roadmaps and Skills pages, compared with `teach` |
+| `home-search.e2e.ts` | the search field, the jump to a result, searching again after new data |
+
 ## The end-to-end tests
 
-They install the packaged `.vsix` in an empty profile and drive the editor with Playwright. They need Linux, `xvfb-run` and an unpacked VS Code or VSCodium. `stub-claude.mjs` stands in for `claude`, so no account is used.
+These are the other `*.e2e.ts` files. They install the packaged `.vsix` in an empty profile and drive the editor with Playwright. They need Linux, `xvfb-run` and an unpacked VS Code or VSCodium. `stub-claude.mjs` stands in for `claude`, so no account is used.
 
 ```sh
 cd extension && npm run package

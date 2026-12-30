@@ -88,6 +88,20 @@ test('only known actions on listed exercises run', async () => {
   assert.deepEqual(stored.get('homeView'), { page: 'focus', pages: {} });
 });
 
+test('a search is answered with its own id; one that fails is said and logged', async () => {
+  const { fake } = await start();
+  fake.commands['teachIde.home']();
+  const { say } = fake.panels[0], found = { hits: [], total: 0, isExact: true };
+  fake.home.search = async (query: string) => { if (query === 'bad') throw new Error('no index'); return { ...found, query }; };
+  await say({ type: 'search', id: 7, query: 'cache' });
+  assert.deepEqual(fake.posted.at(-1), { type: 'found', id: 7, found: { ...found, query: 'cache' } });
+  assert.equal(fake.logged.length, 0);
+  await say({ type: 'search', id: 8, query: 'bad' });
+  assert.deepEqual(fake.posted.at(-1), { type: 'found', id: 8, found: null });
+  assert.equal(fake.logged.length, 1);
+  assert.match(fake.logged[0], /search: Error: no index/);
+});
+
 test('many file changes are one refresh; a hidden tab waits until it is shown', async (t) => {
   const { fake, home } = await start();
   fake.commands['teachIde.home']();

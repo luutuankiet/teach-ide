@@ -8,7 +8,7 @@
   let query = $state(''), isOpen = $state(false), isFailed = $state(false), at = $state(0);
   let found = $state.raw<Found | null>(null);
   let field: HTMLInputElement, box: HTMLElement;
-  let asked = 0, timer: ReturnType<typeof setTimeout> | undefined;
+  let asked = 0, isNew = false, timer: ReturnType<typeof setTimeout> | undefined;
 
   const hits = $derived(found?.hits ?? []);
   const isShown = $derived(isOpen && query.trim() !== '' && (found !== null || isFailed));
@@ -18,14 +18,21 @@
   /** The answer to an older question is not used. */
   export function receive(id: number, answer: Found | null) {
     if (id !== asked) return;
-    found = answer; isFailed = !answer; at = 0;
+    const old = isNew ? undefined : hits[at];
+    found = answer; isFailed = !answer; isNew = false;
+    at = Math.max(0, hits.findIndex(({ kind, id }) => kind === old?.kind && id === old.id));
   }
+  /** New data came: ask once more for the same words. A question that still waits for the last key asks by itself. */
+  export function again() { if (query.trim() && !timer) ask(++asked); }
+  function ask(id: number) { timer = undefined; send({ type: 'search', id, query: query.slice(0, MAX_QUERY) }); }
   function typed() {
     clearTimeout(timer);
+    timer = undefined;
+    isNew = true;
     const id = ++asked;
     isOpen = true;
     if (!query.trim()) { found = null; isFailed = false; return; }
-    timer = setTimeout(() => send({ type: 'search', id, query: query.slice(0, MAX_QUERY) }), WAIT);
+    timer = setTimeout(() => ask(id), WAIT);
   }
   function choose(hit: Hit | undefined, isReveal = false) {
     if (!hit) return;

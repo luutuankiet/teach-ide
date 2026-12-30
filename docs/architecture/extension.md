@@ -48,6 +48,7 @@ verified: 2026-12-30
 | tables, damage, several windows | `database.ts` |
 | keyword search | `search.ts`, run by the worker; the order comes from the web's `learner-search-rank.mjs`, copied unchanged |
 
+- When new data arrives, the search field asks the same words once more and keeps the chosen result if it is still there.
 - Search ranks every item of the last answer, with or without a database file. A full-text table could not narrow them first: a score depends on how many items hold a word, and typing slips and other names are not found there. README text and code are not searched.
 - Any change means one full read. A search asked meanwhile waits for it: about 0.4 s with 1000 exercises.
 - Each set of open folders has its own answer, kept by `scope`.
@@ -81,7 +82,7 @@ One editor tab holds one Svelte app. The editor side sends the whole answer of `
 | `milestone`, `topic` | `roadmaps` | the id of the item in the roadmap |
 | `skill` | `skills` | the id in the skill map, or the id of the whole map |
 
-The page is built again each time, also when it is already open. It reads `view.target` once at the start, shows that item, and leaves `target` out of its next `setView`; else a reload jumps there again. An exercise has no target: it opens in the editor.
+The page is built again each time, also when it is already open. It reads `view.target` once at the start, saves its view without `target` at once (else a reload jumps there again), and calls `showItem()` from `shared/target.ts`, which scrolls to the item's `data-id` and focuses it. Steps must be inside `.steps`: a roadmap's button may have the same id as a step. An id that is not there changes nothing. An exercise has no target: it opens in the editor.
 
 **To add a page**, make its folder, add its id to `PAGE_IDS` in `messages.ts` and one line to `webview/home/pages.ts`.
 

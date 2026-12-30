@@ -19,7 +19,7 @@
   const page = $derived(PAGES.find(({ id }) => id === now.page)!);
 
   export function receive(message: ToHome) {
-    if (message.type === 'data') { data = message.data; failed = ''; }
+    if (message.type === 'data') { data = message.data; failed = ''; field.again(); }
     if (message.type === 'busy') busy = message.busy;
     if (message.type === 'failed') failed = message.message;
     if (message.type === 'found') field.receive(message.id, message.found);
