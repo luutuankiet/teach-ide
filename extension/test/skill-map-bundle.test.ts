@@ -38,3 +38,10 @@ test('the bundled extension counts skills from the same file', async () => {
   assert.ok(counts.length > 10);
   assert.ok(counts.every((s: { state: string }) => s.state === 'new'));
 });
+
+test('the bundled extension reads the data of the home page, starter skills included', async () => {
+  const data = await runBundled("import { homeData } from './home-data.mjs';\nconsole.log(JSON.stringify(homeData([], { starterFile: process.argv[2] })))");
+  assert.deepEqual(data.problems, []);
+  assert.equal(data.skillSource, 'starter');
+  assert.equal(data.roadmapStatus.status, 'none');
+});

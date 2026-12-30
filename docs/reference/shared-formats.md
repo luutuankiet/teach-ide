@@ -22,7 +22,7 @@ teach-ide and [gh-md-editor](https://github.com/luutuankiet/gh-md-editor) read t
 
 ## In `~/.config/gh-md-editor/`
 
-`settings.json` (with the shared exercise folder), `exercises/`, `exercise-moves/moved.json` and `roadmaps/`. `XDG_CONFIG_HOME` moves this folder. `GH_MD_EDITOR_HOME` replaces it with `$GH_MD_EDITOR_HOME/config`. The extension only reads roadmaps.
+`settings.json` (with the shared exercise folder), `exercises/`, `exercise-moves/moved.json`, `roadmaps/` and `map/`. `XDG_CONFIG_HOME` moves this folder. `GH_MD_EDITOR_HOME` replaces it with `$GH_MD_EDITOR_HOME/config`. The extension only reads roadmaps. In `map/`, `focus.json` holds focus sessions, `state.json` holds pins, view settings and the learner's corrections, and `guesses.json` holds guessed links; teach-ide only reads them, with the checks in `plugin/skills/teach-ide/scripts/map-files.mjs`, which must match those of gh-md-editor.
 
 ## Hooks of both products
 
