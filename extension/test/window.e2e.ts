@@ -253,7 +253,7 @@ await e.close();
 
 const newDir = path.join(scratch, 'new-profile');
 cpSync(path.join(dir, 'home'), path.join(newDir, 'home'), { recursive: true });
-e = await start(workspace, base, newDir, true);
+e = await start(workspace, { ...base, 'workbench.editor.useModal': 'off' }, newDir, true); // Settings as a tab, not a pop-up
 await check('a new user: the editor\'s Welcome tab does not open beside the exercise', async () => {
   await until('a Welcome tab in the project', async () => await tabs());
   const before = await tabs();
@@ -266,10 +266,14 @@ await check('a new user: the editor\'s Welcome tab does not open beside the exer
 await check('control: a Settings tab opened right after arriving stays open', async () => {
   await goBack();
   await click('01-missing-key', one);
+  const arrived = Date.now();
+  await e.page.locator('.editor-group-container .view-lines').first().click();
   await e.command('Preferences: Open Settings (UI)');
   await until('a Settings tab', async () => (await tabs()).includes('Settings'));
+  const after = Date.now() - arrived;
   await pause(11_000);
   expect((await tabs()).split('|').sort().join('|') === 'Settings|ex.py', `open: ${await tabs()}`);
+  return `opened ${after} ms after arriving`;
 });
 await e.close();
 
