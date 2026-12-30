@@ -19,7 +19,7 @@ Tell the human about any step nobody did. Without subagents, or if you are that 
 Read each file when you reach its step, not before.
 
 1. `teach new --project <project> --new <topic>/<NN-slug>` makes the folder,
-   copies the grader's prompt and prints the date and repo for the lesson card.
+   copies the grader's prompt, records the project and prints the date and repo for the lesson card.
 2. `build-story.md`: the story and `README.md`.
 3. `type-checks.md`, then `build-code.md`: `ex.*` and `snapshot/`.
 4. `build-card.md`: the `.grade/` files.
@@ -42,6 +42,7 @@ keep the names exact:
   .grade/check.py  optional facts script; exit 0 = facts pass
   .grade/solution.py   your reference solution, grader-only
   .grade/prompt.md     copied by `teach new`; never change it
+  .grade/root.json     the project it is for, written by `teach new`; never change it
   .grade/starter/  the untouched starting files, made by `teach finish`
 ```
 
@@ -50,8 +51,8 @@ keep the names exact:
 
       teach where --project <project>
 
-  It prints the folder, as `teach new` does, and says so when git would pick up the exercises. In
-  that case ask the human before you touch their `.gitignore`.
+  It prints the folder, as `teach new` does. All projects share one, outside
+  the repo: `~/dev/exercises`, or the one the human chose.
 - **In a session inside an exercise**, the project is not the current folder.
   `teach where` run there prints the project the exercise came from; read the
   real code there.

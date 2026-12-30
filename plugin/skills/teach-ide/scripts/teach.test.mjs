@@ -104,14 +104,10 @@ test('brief counts grader passes only', () => {
 
 test('where names the folder, taken names and the project of an exercise', () => {
   const dir = exercise('names/01-a');
-  assert.match(teach(['where', '--project', project]).out, /folder: .*\/shop\/tmp\/\d{8}\/teaching-exercises\n/);
+  assert.match(teach(['where', '--project', project]).out, /folder: .*\/dev\/exercises\/_home\/shop\/\d{8}\/teaching-exercises\n/);
   assert.match(teach(['where', '--project', project, '--new', 'names/01-a']).out, /taken: /);
   assert.match(teach(['where', '--project', project, '--new', 'names/02-b']).out, /free: /);
   assert.match(teach(['where', '--project', dir]).out, /project: .*\/shop\n/);
-  spawnSync('git', ['init', '-q', project]);
-  assert.match(teach(['where', '--project', project]).out, /NOT ignored/);
-  put(path.join(project, '.gitignore'), 'tmp/\n');
-  assert.doesNotMatch(teach(['where', '--project', project]).out, /NOT ignored/);
 });
 
 test('check passes a good folder and lists what is wrong in a bad one', () => {

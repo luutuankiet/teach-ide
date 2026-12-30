@@ -2,12 +2,15 @@
 // exits, so the command line and a later screen can share it.
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, linkSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import path from 'node:path';
+import { configHome } from '../../../hooks/exercise-root.mjs';
+import { SET, SKIP, homeFolder, ignoredFolders, readSettings, under } from './exercise-place.mjs';
 
-export const SET = 'teaching-exercises';
+export { SET, configHome };
 export const LEVELS = ['intro', 'core', 'stretch'];
-const SKIP = new Set(['node_modules', '.git', '.venv', 'venv', '__pycache__', 'dist', 'build', 'target', '.cache']);
+// The shared folder repeats each project's path, so it is read deeper than a project.
+const PROJECT_DEPTH = 8;
+const HOME_DEPTH = 13;
 
 export const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 export const isDir = (p) => { try { return statSync(p).isDirectory(); } catch { return false; } };
@@ -18,20 +21,15 @@ const readObject = (file) => {
   try { const value = JSON.parse(readText(file)); return isObject(value) ? value : null; } catch { return null; }
 };
 
-/** The config folder shared with gh-md-editor. */
-export const configHome = () => process.env.GH_MD_EDITOR_HOME
-  ? path.join(process.env.GH_MD_EDITOR_HOME, 'config')
-  : path.join(process.env.XDG_CONFIG_HOME || path.join(homedir(), '.config'), 'gh-md-editor');
-
 // ---------- where the exercises are ----------
 
 /** Every teaching-exercises folder below `start`. */
-function setsBelow(start, depth = 8) {
+function setsBelow(start, depth) {
   if (path.basename(start) === SET) return [start];
   if (depth === 0) return [];
   return entries(start).filter((e) => e.isDirectory() && !SKIP.has(e.name)).flatMap((e) => setsBelow(path.join(start, e.name), depth - 1));
 }
-const exercisesBelow = (start) => setsBelow(start).flatMap((set) => entries(set).filter((t) => t.isDirectory())
+const exercisesBelow = (start, depth) => setsBelow(start, depth).flatMap((set) => entries(set).filter((t) => t.isDirectory())
   .flatMap((topic) => entries(path.join(set, topic.name)).filter((e) => e.isDirectory()).map((e) => path.join(set, topic.name, e.name))));
 
 // One record per exercise, in gh-md-editor's format: its name comes from the exercise's real path.
@@ -73,10 +71,14 @@ function rememberedExercises() {
     .filter((p) => typeof p === 'string' && path.isAbsolute(p)).map(nowAt);
 }
 
-/** Every exercise of the learner: this project's, the shared folder's and the remembered ones. */
+/** Every exercise of the learner: this project's, the shared folder's and the remembered ones, without the ignored folders. */
 export function allExercises(project) {
-  const realOf = (dirs) => dirs.filter((d) => isDir(path.join(d, '.grade'))).map((d) => realpathSync(d));
-  const found = realOf([project, path.join(homedir(), 'dev', 'exercises')].flatMap(exercisesBelow));
+  const { settings } = readSettings();
+  const home = homeFolder(settings);
+  const ignored = ignoredFolders(settings);
+  const realOf = (dirs) => dirs.filter((d) => isDir(path.join(d, '.grade'))).map((d) => realpathSync(d))
+    .filter((d) => !ignored.some((folder) => under(d, folder)));
+  const found = realOf([...exercisesBelow(project, PROJECT_DEPTH), ...(home ? exercisesBelow(home, HOME_DEPTH) : [])]);
   found.forEach(remember); // also catches those made or graded outside this command
   return [...new Set([...found, ...realOf(rememberedExercises())])].map(readExercise);
 }

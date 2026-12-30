@@ -1,14 +1,16 @@
 // teach: what the learner has proven, where exercises go, and the roadmap files.
 // The roadmap files and exercise folders are shared with gh-md-editor, so fields
 // this script does not know are kept, and every rewrite is a temp file + rename.
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   LEVELS, SET, allExercises, configHome, entries, exercisesFor, isDir, isObject, nodeStates, pace, readText, remember, skillCounts, skillMap,
 } from './learner-core.mjs';
+import { readRoot } from '../../../hooks/exercise-root.mjs';
+import { folderForNew, homeFolder, madeFor, realish, today, under, writeRoot } from './exercise-place.mjs';
 
 const USAGE = `teach brief [--topic WORDS] [--roadmap ID] [--limit N] [--project DIR]
 teach brief --skills [--topic WORDS]
@@ -59,11 +61,7 @@ function projectOf(start) {
   const real = realpathSync(start);
   const exercise = exerciseAt(real);
   if (!exercise) return real;
-  const root = readJson(path.join(exercise, '.grade', 'root.json'), null);
-  if (root?.root && path.isAbsolute(root.root)) return path.join(root.root, root.within || '');
-  const holder = path.resolve(exercise, '../../..');
-  const tmp = path.dirname(holder);
-  return /^\d{8}$/.test(path.basename(holder)) && path.basename(tmp) === 'tmp' ? path.dirname(tmp) : holder;
+  return madeFor(exercise) ?? homeFolder();
 }
 
 // ---------- roadmaps ----------
@@ -250,19 +248,23 @@ function search(opt, args) {
   return EXIT.nothing;
 }
 
-function where(opt) {
+/** Prints where a new exercise goes. `dir` is null when no name was asked for or the name is taken. */
+async function place(opt) {
   const project = projectOf(path.resolve(opt.project ?? '.'));
-  const now = new Date();
-  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('');
-  const folder = path.join(project, 'tmp', day, SET);
+  const { folder, warning } = await folderForNew(project);
   say(`project: ${project}`);
   say(`folder: ${folder}`);
-  const git = (...args) => { try { return execFileSync('git', ['-C', project, ...args], { stdio: ['ignore', 'pipe', 'ignore'] }) || true; } catch { return null; } };
-  if (git('rev-parse', '--git-dir') && !git('check-ignore', '-q', path.join(folder, 'x'))) say('git: NOT ignored, a commit could pick the exercises up. Ask before adding tmp/ to .gitignore.');
-  if (opt.new === undefined) return 0;
+  if (warning) say(`note: ${warning}. Tell the human.`);
+  if (opt.new === undefined) return { project, dir: null };
   if (!/^[a-z0-9][a-z0-9-]*\/\d\d-[a-z0-9-]+$/.test(opt.new)) stop('--new must look like topic/01-short-name');
   const taken = allExercises(project).find((e) => e.name === opt.new);
-  say(taken ? `taken: ${taken.dir}` : `free: ${path.join(folder, opt.new)}`);
+  const dir = path.join(folder, opt.new);
+  say(taken ? `taken: ${taken.dir}` : `free: ${dir}`);
+  return { project, dir: taken ? null : dir };
+}
+
+async function where(opt) {
+  await place(opt);
   return 0;
 }
 
@@ -302,6 +304,8 @@ function check(args) {
   for (const file of ['README.md', '.grade/task.md', '.grade/prompt.md', '.grade/lesson.json']) if (!readText(at(file))?.trim()) out.push(`${file} is missing or empty`);
   if (existsSync(at('.grade/lesson.json'))) out.push(...cardProblems(at('.grade/lesson.json')));
   if (existsSync(at('.grade/attempts.jsonl'))) out.push('.grade/attempts.jsonl exists before the first try');
+  const home = homeFolder();
+  if (home && under(realish(dir), home) && !readRoot(dir)) out.push('.grade/root.json is missing or not valid: `teach new` writes it, for the project the exercise is for');
 
   const readme = readText(at('README.md')) ?? '';
   const entry = /^\W*Entrypoint\W*:\W*([^\s`*]+)/m.exec(readme)?.[1] ?? /^\W*Entrypoint\W*:\W*([^\s`*]+)/m.exec(readText(at('.grade/task.md')) ?? '')?.[1];
@@ -325,25 +329,20 @@ function check(args) {
   return 1;
 }
 
-function create(opt) {
-  const project = projectOf(path.resolve(opt.project ?? '.'));
+async function create(opt) {
   if (!opt.new) stop('new needs --new topic/01-short-name');
-  const code = where(opt);
-  if (allExercises(project).some((e) => e.name === opt.new)) return 1;
-  const now = new Date();
-  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0'));
-  const dir = path.join(project, 'tmp', day.join(''), SET, opt.new);
+  const { project, dir } = await place(opt);
+  if (!dir) return 1;
   if (existsSync(dir)) stop(`${dir} exists already`);
   mkdirSync(path.join(dir, '.grade'), { recursive: true });
   cpSync(path.join(import.meta.dirname, '..', 'grader-prompt.md'), path.join(dir, '.grade', 'prompt.md'));
+  const { remote = '' } = await writeRoot(dir, project);
   remember(dir);
   say(`made: ${dir}`);
-  say(`createdAt: ${day.join('-')}`);
-  let remote = '';
-  try { remote = execFileSync('git', ['-C', project, 'remote', 'get-url', 'origin'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { /* no remote */ }
+  say(`createdAt: ${today().replace(/^(....)(..)/, '$1-$2-')}`);
   const repo = /[/:]([^/:]+\/[^/]+?)(?:\.git)?\/?$/.exec(remote)?.[1];
   say(repo ? `repo: ${repo}` : 'repo: none, leave it out of the card');
-  return code;
+  return 0;
 }
 
 const LEFT_OUT = new Set(['.grade', 'out.txt', '__pycache__', '.venv', 'node_modules']);
@@ -451,7 +450,7 @@ function main([command, ...rest]) {
   return { brief, search, where, new: create, check: (_, a) => check(a), finish: (_, a) => finish(a), verdict, roadmap }[command](opt, args);
 }
 
-try { process.exitCode = main(process.argv.slice(2)); } catch (e) {
+try { process.exitCode = await main(process.argv.slice(2)); } catch (e) {
   console.error(`teach: ${e.message}`);
   process.exitCode = e instanceof Stop ? e.code : 1;
 }

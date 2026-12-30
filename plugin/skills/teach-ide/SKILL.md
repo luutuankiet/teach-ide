@@ -45,5 +45,6 @@ Then read only the file for your path, in `${CLAUDE_SKILL_DIR}`:
   your impression.
 - Never build from memory: the editor and the grader read exact file names.
 - If `teach` says there is no Node.js, tell the human once and carry on: use
-  `<repo>/tmp/<YYYYMMDD>/teaching-exercises`, copy `grader-prompt.md` to
-  `.grade/prompt.md` yourself, skip the roadmap and check the exercise by hand.
+  `~/dev/exercises/<repo name>/<YYYYMMDD>/teaching-exercises`, copy `grader-prompt.md` to
+  `.grade/prompt.md` and write `.grade/root.json`
+  (`{"version":1,"root":"<full repo path>","within":""}`) yourself, skip the roadmap and check the exercise by hand.
