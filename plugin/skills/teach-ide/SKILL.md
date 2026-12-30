@@ -197,7 +197,8 @@ them instead of ending on the JSON line. Then record the result:
   it, or the human gets an extra permission question.
 - When the chat was started to grade and its instructions ask for a final JSON
   line, give that line and do not run this command: the attempt would count
-  twice.
+  twice. Once the human talks to you about that check, it is over: save a new
+  verdict with this command.
 
 ## 5. After a pass
 

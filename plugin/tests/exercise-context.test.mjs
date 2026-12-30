@@ -105,11 +105,12 @@ test('long instructions stay under the cap, and what was cut is named', () => {
   assert.match(text.split('\n').at(-1), /^Cut for length.*AGENTS\.md/);
 });
 
-test('the note comes first, in a new chat only, with or without an exercise', () => {
+test('the note comes first, in a new or resumed chat, with or without an exercise', () => {
   const text = start(exercise, { note: 'MARK_FIRST' });
   assert.equal(text, `MARK_FIRST\n\n${start(exercise)}`);
   assert.equal(start(null, { note: 'MARK_FIRST' }), 'MARK_FIRST');
-  for (const source of ['resume', 'clear', 'compact']) {
+  assert.equal(start(exercise, { note: 'MARK_FIRST', source: 'resume' }), text);
+  for (const source of ['clear', 'compact']) {
     assert.equal(start(exercise, { note: 'MARK_FIRST', source }), start(exercise), source);
   }
 });

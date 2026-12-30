@@ -124,12 +124,12 @@ test('check passes a good folder and lists what is wrong in a bad one', () => {
   for (const problem of [/shows a line of the solution/, /difficulty/, /py\.ghost/, /introduces must be/, /README\.md differs/]) assert.match(out, problem);
 });
 
-test('verdict adds one line, also after a torn one, and stays out of grading chats', () => {
+test('verdict adds one line, also after a torn one, and is refused during a check but not in a chat about it', () => {
   const dir = exercise('names/01-a');
   const log = put(path.join(dir, '.grade', 'attempts.jsonl'), '{"torn');
   const args = ['verdict', 'pass', '--exercise', dir, '--message', 'Nice "work"'];
   assert.equal(teach(args, { TEACH_IDE_GRADER: '1' }).code, 2);
-  assert.equal(teach(args).code, 0);
+  assert.equal(teach(args, { TEACH_IDE_GRADER: '1', TEACH_IDE_CHAT: '1' }).code, 0);
   const lines = readFileSync(log, 'utf8').trim().split('\n');
   assert.equal(lines.length, 2);
   assert.equal(JSON.parse(lines[1]).message, 'Nice "work"');
