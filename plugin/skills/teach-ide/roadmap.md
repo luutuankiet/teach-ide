@@ -11,11 +11,12 @@ shape and point at the next step.
 
 ## 1. Start with the brief, never the raw files
 
-    teach brief [--roadmap <id>] [--topic <word>] [--node <id>] [--limit N]
+    teach brief [--roadmap <id>] [--topic <words>] [--limit N]
 
 It prints a header, `PACE` with `aim:` (the level for the next exercise), then
-`SUGGEST`, `GAPS`, `SOLID`, `PRACTICING`, `STRUGGLES`, `NEAR` and `IDS`. Signs:
-`+` done, `~` learning, `.` new, `-` skip, `?` claimed. Exit codes: `0` ok, `2`
+`SUGGEST`, `GAPS`, `SOLID`, `PRACTICING`, `STRUGGLES`, `PASSED`, `NEAR` and
+`IDS`. Each node shows its state: `solid`, `passed`, `learning`, `new`,
+`claimed` or `skip`. Exit codes: `0` ok, `2`
 wrong use, `3` nothing yet (offer to draft a roadmap, section 3).
 
 Never read or edit a roadmap file by hand. Another program on this computer may
@@ -29,11 +30,9 @@ overwrite a newer version.
   hand has no pass.
 - **You never mark a node done** on your own judgement, however well the
   session went.
-- **Claiming is the human's act.** Only when they tell you in so many words
-  ("mark caching as known") run `teach claim <node id>`. It shows as *claimed*
-  (`?`) and still appears in `GAPS`. Say that.
-- When they say a node does not apply, use a `tailor` change (section 3) so the
-  reason is kept.
+- `claimed` means the human marked it known in another program. It is no proof:
+  it still appears in `GAPS`. Say that.
+- When they say a node does not apply, offer to remove it (section 3).
 
 ## 3. Create and edit
 
@@ -60,7 +59,6 @@ An edit is a list of 1 to 100 changes; one that fails means nothing is stored:
 |---|---|---|
 | `add {node}` | id absent | new node: `id`, `title`, `kind`, `order`; optional `parent`, `blurb` (own words, 280 characters), `prereqs`, `aliases` |
 | `set {id, ...}` | id present | sets `title`, `kind`, `blurb`, `prereqs`, `aliases`, `order`, `parent`; `prereqs+` / `prereqs-` (same for `aliases`) add or remove items |
-| `tailor {id, priority, note?}` | id present | `core`, `optional`, `skip`, or `null` to clear; replacing one the human made needs `"force": true`, so ask first |
 | `move {id, parent?, order?}` | id present | new parent (`null` makes it top level) or new order |
 | `remove {id}` | id present | drops the node; its progress stays, so adding it again restores it |
 
@@ -84,33 +82,13 @@ rebuild the changes, try once more, then stop and say so.
 1. Pick 2 to 4 nodes: `GAPS` first (a missing foundation comes before what
    needs it), then the top of `SUGGEST`. Use `aim:` as the level.
 2. Skip anything `NEAR` already covers.
-3. Go on to section 1b of `SKILL.md` with, per exercise: `nodes` (ids copied
-   from `IDS`, never invented), `buildsOn` (something with a recorded pass, plus
-   the idea reused) and `introduces` (the one new idea, one sentence).
+3. Go on to section 1b of `SKILL.md`. The card takes node ids copied from
+   `IDS`, never invented: `nodes`, `buildsOn` (ids with a recorded pass) and
+   `introduces` (the new one).
 4. A topic missing from the roadmap: offer to add the node first, then build,
    so the exercise has an id to land on.
 
-## 5. Put existing exercises under a topic
-
-    teach unplaced
-    teach place <exercise folder> <node id> [<node id>]
-
-`unplaced` lists exercises whose card names no node on a roadmap, with the
-idea each one teaches. Match by that idea, not by the folder name. Show the
-human the list of matches and wait for a yes before you run `place`. Name each
-exercise that fits nowhere, with the topic you would add for it. Placing never
-changes progress by itself: only passes do.
-
-## 6. Daily check-in
-
-    teach checkin [<YYYY-MM-DD>]
-    teach checkin <YYYY-MM-DD> --energy 3 --planned 40 [--done 30] [--note "..."] [--plan <node id>,<node id>]
-
-Without options it prints the day. Write only when the human asks ("plan
-caching for today", "log 40 minutes"). Only the fields you name change. Never
-invent `energy`; ask.
-
-## 7. Other people's roadmaps
+## 5. Other people's roadmaps
 
 Do not copy titles, descriptions, resource lists or a whole tree from a
 published roadmap such as roadmap.sh. Write titles and blurbs in your own words.

@@ -1,0 +1,136 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, test } from 'node:test';
+
+const TEACH = path.join(import.meta.dirname, 'teach');
+let home, project, roadmaps;
+
+beforeEach(() => {
+  home = mkdtempSync(path.join(tmpdir(), 'teach-test-'));
+  project = path.join(home, 'shop');
+  roadmaps = path.join(home, '.config', 'gh-md-editor', 'roadmaps');
+  mkdirSync(project);
+});
+afterEach(() => rmSync(home, { recursive: true, force: true }));
+
+function teach(args, env = {}) {
+  const run = spawnSync('/bin/sh', [TEACH, ...args], { cwd: project, encoding: 'utf8', env: { PATH: process.env.PATH, HOME: home, ...env } });
+  return { code: run.status, out: run.stdout, err: run.stderr };
+}
+function put(file, value) {
+  mkdirSync(path.dirname(file), { recursive: true });
+  writeFileSync(file, typeof value === 'string' ? value : JSON.stringify(value));
+  return file;
+}
+const node = (id, more = {}) => ({ id, title: id, kind: 'skill', order: 1, ...more });
+const plan = { id: 'py', title: 'Python', version: 0, nodes: [node('py.names'), node('py.loops', { prereqs: ['py.names'] })] };
+const createPlan = () => teach(['roadmap', 'create', '--file', put(path.join(home, 'new.json'), plan)]);
+const edit = (version, ops) => teach(['roadmap', 'edit', 'py', '--version', String(version), '--file', put(path.join(home, 'ops.json'), ops)]);
+const stored = () => JSON.parse(readFileSync(path.join(roadmaps, 'roadmap-py.json'), 'utf8'));
+
+function exercise(name, { card = {}, rows = [], date = '20260105' } = {}) {
+  const dir = path.join(project, 'tmp', date, 'teaching-exercises', name);
+  put(path.join(dir, 'README.md'), 'Entrypoint: ex.py\n\nA friendly story.\n');
+  put(path.join(dir, 'ex.py'), 'def total(prices):\n    ...\n');
+  put(path.join(dir, '.grade', 'solution.py'), 'def total(prices):\n    return sum(prices.values())\n');
+  put(path.join(dir, '.grade', 'task.md'), 'Task');
+  put(path.join(dir, '.grade', 'prompt.md'), 'Prompt');
+  put(path.join(dir, '.grade', 'lesson.json'), { principle: 'One total', pattern: 'sum', difficulty: 'intro', minutes: 5, ...card });
+  cpSync(path.join(dir, 'ex.py'), path.join(dir, '.grade', 'starter', 'ex.py'));
+  cpSync(path.join(dir, 'README.md'), path.join(dir, '.grade', 'starter', 'README.md'));
+  if (rows.length) put(path.join(dir, '.grade', 'attempts.jsonl'), rows.map((r) => JSON.stringify({ event: 'graded', ...r })).join('\n'));
+  return dir;
+}
+
+test('no node gives one clear line; the runtime of VS Code is used when it is there', () => {
+  const bare = put(path.join(home, 'bin', 'keep'), '') && path.join(home, 'bin');
+  for (const tool of ['dirname']) writeFileSync(path.join(bare, tool), `#!/bin/sh\nexec /usr/bin/${tool} "$@"\n`, { mode: 0o755 });
+  const without = teach(['help'], { PATH: bare });
+  assert.equal(without.code, 127);
+  assert.match(without.err, /^teach: Node\.js was not found\.[^\n]*\n$/);
+  assert.equal(teach(['help'], { PATH: bare, TEACH_IDE_NODE: process.execPath }).code, 0);
+});
+
+test('an empty computer says so', () => {
+  assert.equal(teach(['brief']).code, 3);
+  assert.equal(teach(['search', 'loops']).code, 3);
+  assert.equal(teach(['nonsense']).code, 2);
+  assert.equal(teach(['brief', '--nope', 'x']).code, 2);
+});
+
+test('a roadmap edit keeps unknown fields, leaves no temp file and refuses a stale version', () => {
+  assert.equal(createPlan().code, 0);
+  const file = path.join(roadmaps, 'roadmap-py.json');
+  const other = stored();
+  put(file, { ...other, future: { a: 1 }, nodes: other.nodes.map((n) => ({ ...n, colour: 'green' })) });
+  assert.equal(edit(1, [{ op: 'set', id: 'py.names', title: 'Names' }, { op: 'add', node: node('py.sum') }, { op: 'set', id: 'py.sum', 'prereqs+': ['py.loops'] }]).code, 0);
+  assert.deepEqual(stored().future, { a: 1 });
+  assert.equal(stored().nodes[0].colour, 'green');
+  assert.deepEqual(stored().nodes[2].prereqs, ['py.loops']);
+  assert.equal(stored().version, 2);
+  assert.equal(edit(1, [{ op: 'remove', id: 'py.sum' }]).code, 4);
+  assert.deepEqual(readdirSync(roadmaps), ['roadmap-py.json']);
+});
+
+test('a bad edit stores nothing', () => {
+  createPlan();
+  const before = stored();
+  for (const ops of [
+    [{ op: 'remove', id: 'py.names' }],
+    [{ op: 'set', id: 'py.names', prereqs: ['py.loops'] }],
+    [{ op: 'move', id: 'py.names', parent: 'py.names' }],
+    [{ op: 'set', id: 'py.names', title: 'Changed' }, { op: 'add', node: node('py.names') }],
+    [{ op: 'add', node: node('js.names') }],
+    [{ op: 'tailor', id: 'py.names' }],
+  ]) assert.equal(edit(1, ops).code, 2, JSON.stringify(ops));
+  assert.deepEqual(stored(), before);
+});
+
+test('brief counts grader passes only', () => {
+  createPlan();
+  exercise('names/01-a', { card: { nodes: ['py.names'] }, rows: [{ ts: '2026-01-05T10:00:00Z', verdict: 'pass' }] });
+  exercise('names/02-b', { card: { nodes: ['py.names'], difficulty: 'core' }, rows: [{ ts: '2026-01-06T10:00:00Z', verdict: 'retry' }, { ts: '2026-01-06T11:00:00Z', verdict: 'pass' }] });
+  exercise('loops/01-c', { card: { nodes: ['py.loops'] }, rows: [{ ts: '2026-01-07T10:00:00Z', event: 'manual-complete', verdict: 'pass' }] });
+  const { code, out } = teach(['brief']);
+  assert.equal(code, 0);
+  assert.match(out, /3 exercises, 2 passed/);
+  assert.match(out, /first try 50% over the last 2/);
+  assert.match(out, /SOLID\n {2}py\.names/);
+  assert.match(out, /SUGGEST\n {2}py\.loops \[new\]/);
+});
+
+test('where names the folder, taken names and the project of an exercise', () => {
+  const dir = exercise('names/01-a');
+  assert.match(teach(['where', '--project', project]).out, /folder: .*\/shop\/tmp\/\d{8}\/teaching-exercises\n/);
+  assert.match(teach(['where', '--project', project, '--new', 'names/01-a']).out, /taken: /);
+  assert.match(teach(['where', '--project', project, '--new', 'names/02-b']).out, /free: /);
+  assert.match(teach(['where', '--project', dir]).out, /project: .*\/shop\n/);
+  spawnSync('git', ['init', '-q', project]);
+  assert.match(teach(['where', '--project', project]).out, /NOT ignored/);
+  put(path.join(project, '.gitignore'), 'tmp/\n');
+  assert.doesNotMatch(teach(['where', '--project', project]).out, /NOT ignored/);
+});
+
+test('check passes a good folder and lists what is wrong in a bad one', () => {
+  const dir = exercise('names/01-a');
+  assert.deepEqual(teach(['check', dir]), { code: 0, out: 'ok\n', err: '' });
+  put(path.join(dir, 'README.md'), 'Entrypoint: ex.py\n\n    return sum(prices.values())\n');
+  put(path.join(dir, '.grade', 'lesson.json'), { principle: 'p', pattern: 'q', difficulty: 'easy', minutes: 5, nodes: ['py.ghost'], introduces: 'a sentence' });
+  const { code, out } = teach(['check', dir]);
+  assert.equal(code, 1);
+  for (const problem of [/shows a line of the solution/, /difficulty/, /py\.ghost/, /introduces must be/, /README\.md differs/]) assert.match(out, problem);
+});
+
+test('verdict adds one line, also after a torn one, and stays out of grading chats', () => {
+  const dir = exercise('names/01-a');
+  const log = put(path.join(dir, '.grade', 'attempts.jsonl'), '{"torn');
+  const args = ['verdict', 'pass', '--exercise', dir, '--message', 'Nice "work"'];
+  assert.equal(teach(args, { TEACH_IDE_GRADER: '1' }).code, 2);
+  assert.equal(teach(args).code, 0);
+  const lines = readFileSync(log, 'utf8').trim().split('\n');
+  assert.equal(lines.length, 2);
+  assert.equal(JSON.parse(lines[1]).message, 'Nice "work"');
+});

@@ -1,6 +1,6 @@
 # Naming shapes and checking them, per language
 
-The rules are in `SKILL.md` under "Shapes". This page says how each language
+The rules are in `build.md` under "Shapes". This page says how each language
 does them. Run every command from the exercise folder.
 
 | language | name a shape with | catch-all types to replace | handover check |
@@ -72,7 +72,7 @@ Work down this list, and mark each edit `Replaced:`:
 
 ## The calls section, per language
 
-The rules are in `SKILL.md` under "The calls". The two marker lines keep their
+The rules are in `build.md` under "The calls". The two marker lines keep their
 words in every language, behind that language's comment sign.
 
 Python, TypeScript and JavaScript calls are live. Go, Rust and Java stop
