@@ -1,6 +1,8 @@
 <!-- The roadmaps: a list with progress, and the chosen one as an outline or a graph. Read only. -->
 <script lang="ts">
+  import { onMount, tick } from 'svelte';
   import type { PageProps } from '../page-props';
+  import { showItem, targetOf } from '../shared/target';
   import Graph from './Graph.svelte';
   import Outline from './Outline.svelte';
   import StepDetail from './StepDetail.svelte';
@@ -13,6 +15,24 @@
   let chosen = $state(text(start.roadmap)), open = $state(text(start.open));
   let mode = $state(start.mode === 'graph' || start.mode === 'outline' ? start.mode : null);
   let width = $state(0);   // 0 until the page is measured, so that the graph is drawn once, at its real size
+
+  let box: HTMLElement;
+
+  // A search result: its roadmap, preferably the one chosen last, and the step in it.
+  const target = targetOf(start);
+  // svelte-ignore state_referenced_locally
+  const holders = target ? data.roadmaps.filter(({ id, nodes }) => (target.kind === 'roadmap' ? id === target.id : nodes.some((node) => node.id === target.id))) : [];
+  // svelte-ignore state_referenced_locally
+  const holder = holders.find(({ id }) => id === chosen) ?? holders[0];
+  let jump = holder ? target!.id : null;
+  if (holder) { chosen = holder.id; open = target!.kind === 'roadmap' ? null : target!.id; }
+  onMount(() => { if (start.target !== undefined) keep(); });
+  $effect(() => {
+    if (!width || jump === null) return;
+    const id = jump;
+    jump = null;
+    void tick().then(() => showItem(box, id, target!.kind !== 'roadmap'));
+  });
 
   const narrow = $derived(width < 700);
   const shown = $derived(mode ?? (narrow ? 'outline' : 'graph'));
@@ -28,13 +48,13 @@
   {#if step && roadmap}<StepDetail {step} {steps} {roadmap} exercises={data.exercises} {send} onopen={show} onclose={() => toggle(step.id)} />{/if}
 {/snippet}
 
-<div class="page" bind:clientWidth={width}>
+<div class="page" bind:this={box} bind:clientWidth={width}>
   <h2>Roadmaps</h2>
   {#if roadmap}
     <ul class="roadmaps" aria-label="Your roadmaps">
       {#each data.roadmaps as one (one.id)}
         {const { done, all } = $derived(progressOf(stepsOf(one)))}
-        <li><button class="button" aria-pressed={one === roadmap} onclick={() => { chosen = one.id; open = null; keep(); }}>
+        <li><button class="button" aria-pressed={one === roadmap} data-id={one.id} onclick={() => { chosen = one.id; open = null; keep(); }}>
           <strong>{one.title}</strong> <span>{done} of {all} steps passed</span> <progress value={done} max={all || 1} aria-hidden="true"></progress>
         </button></li>
       {/each}

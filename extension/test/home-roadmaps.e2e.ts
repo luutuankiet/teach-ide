@@ -36,7 +36,7 @@ async function open({ data = small, page = 'roadmaps', own = {}, theme, width = 
   await home.send({ type: 'data', data });
   await home.page.locator('main h2').waitFor();
   await home.page.waitForTimeout(100);
-  const step = (id: string) => home.page.locator(`[data-id="${id}"]`);
+  const step = (id: string) => home.page.locator(`.steps [data-id="${id}"]`);
   const focused = () => home.page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.id);
   const shot = async (name: string) => { if (pictures) await home.page.screenshot({ path: path.join(pictures, `${name}.png`) }); };
   const saved = () => home.page.evaluate((id) => (window as any).savedState.pages[id], page);
@@ -52,7 +52,7 @@ type Open = Awaited<ReturnType<typeof open>>;
 const ok = (what: string) => console.log(`ok: ${what}`);
 
 /** What the page says about each step, by its id. */
-const shownStates = (home: Open) => home.page.locator('main [data-id]').evaluateAll((all) => Object.fromEntries(all.map((one) =>
+const shownStates = (home: Open) => home.page.locator('.steps [data-id]').evaluateAll((all) => Object.fromEntries(all.map((one) =>
   [(one as HTMLElement).dataset.id, (one.querySelector('.hidden, small')!.textContent ?? '').split(',')[0].trim()])));
 /** What `teach` says, asked for one step at a time. */
 function reported(ids: string[]) {
@@ -85,9 +85,9 @@ const bakery = small.roadmaps[0].nodes.map(({ id }) => id);
   assert.equal(await home.button(/^Bakery/).getAttribute('aria-pressed'), 'true');
   assert.match(await home.button(/^Bakery/).innerText(), /2 of 5 steps passed/);
   await home.button(/^Mill/).click();
-  assert.equal(await home.page.locator('[data-id]').count(), 150);
+  assert.equal(await home.page.locator('.steps [data-id]').count(), 150);
   await home.button('Outline').click();
-  assert.equal(await home.page.locator('[data-id]').count(), 150);
+  assert.equal(await home.page.locator('.steps [data-id]').count(), 150);
   await home.step('mill.p9.t3.s2').click();
   assert.deepEqual(await home.saved(), { roadmap: 'mill', open: 'mill.p9.t3.s2', mode: 'outline' });
   const kept = await home.saved();

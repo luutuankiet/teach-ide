@@ -1,6 +1,8 @@
 <!-- The skill map as groups with skills, their states and counts. Read only. -->
 <script lang="ts">
+  import { onMount, tick } from 'svelte';
   import type { PageProps } from '../page-props';
+  import { showItem, targetOf } from '../shared/target';
   import Outline from '../roadmaps/Outline.svelte';
   import StepDetail from '../roadmaps/StepDetail.svelte';
   import { stepsOf, treeOf, type Step } from '../roadmaps/steps';
@@ -9,6 +11,16 @@
   // svelte-ignore state_referenced_locally
   let open = $state(typeof view.open === 'string' ? view.open : null);
   let width = $state(1000);
+  let box: HTMLElement;
+  // svelte-ignore state_referenced_locally
+  const start = view;
+  onMount(() => {
+    if (start.target === undefined) return;
+    const id = targetOf(start)?.id;
+    const isMap = id === data.skillMap?.id, isStep = steps.some((one) => one.id === id);
+    show(isStep ? id! : isMap ? null : open);
+    if (isStep || isMap) void tick().then(() => showItem(box, id!, isStep));
+  });
   const narrow = $derived(width < 700);
   const steps = $derived(data.skillMap ? stepsOf(data.skillMap, data.skillCounts) : []);
   const step = $derived(steps.find(({ id }) => id === open));
@@ -26,8 +38,8 @@
   {#if step}<StepDetail {step} {steps} roadmap={null} exercises={data.exercises} {send} onopen={show} onclose={() => show(null)} />{/if}
 {/snippet}
 
-<div class="page" bind:clientWidth={width}>
-  <h2>Skills</h2>
+<div class="page" bind:this={box} bind:clientWidth={width}>
+  <h2 tabindex="-1" data-id={data.skillMap?.id}>Skills</h2>
   {#if steps.length}
     <p>{skills.filter(({ passed }) => passed).length} of {skills.length} skills have a passed exercise.
       {#if data.skillSource === 'starter'}This is the skill map that comes with teach-ide.{/if}</p>

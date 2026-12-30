@@ -20,7 +20,7 @@
     const page = section.closest('main');
     change();
     await tick();
-    page?.querySelector<HTMLElement>(`[data-id="${CSS.escape(to)}"]`)?.focus();
+    page?.querySelector<HTMLElement>(`.steps [data-id="${CSS.escape(to)}"]`)?.focus();
   }
 </script>
 
