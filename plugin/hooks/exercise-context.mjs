@@ -1,5 +1,5 @@
 // SessionStart hook. Gives an exercise chat the instructions of the repository
-// the exercise was made for, and the note the extension left for the first turn.
+// the exercise was made for, and the note the extension left for it.
 //
 // An exercise kept outside its repository has none of the repository's CLAUDE.md
 // files above it, so Claude Code loads none. When the exercise names its
@@ -191,10 +191,12 @@ function repoContext(folder, cwd, limit) {
   return head + intro + fit(files, repo, limit - CUT_ROOM - head.length - intro.length);
 }
 
-/** The extension's note, for the first turn of a new chat only. */
+/** The extension's note, for a chat that starts or resumes. The extension sets it only when
+ *  the learner opens the chat about an exercise, so a plain resume later brings no note.
+ *  After a resume it lands below the old conversation, where it overrides older instructions. */
 function chatNote(source) {
   const note = (process.env.TEACH_IDE_CHAT_NOTE || '').trim();
-  if (!note || source !== 'startup') return '';
+  if (!note || !['startup', 'resume'].includes(source)) return '';
   return note.length <= LIMIT ? note : `${clip(note, LIMIT - CUT_LINE.length - 1)}\n${CUT_LINE}`;
 }
 

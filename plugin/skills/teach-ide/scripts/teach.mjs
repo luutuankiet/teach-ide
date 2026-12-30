@@ -362,7 +362,8 @@ function verdict(opt, args) {
   const dir = path.resolve(opt.exercise ?? stop('verdict needs --exercise'));
   if (!isDir(path.join(dir, '.grade'))) stop(`${dir} is not an exercise`);
   if (!opt.message?.trim()) stop('verdict needs --message');
-  if (process.env.TEACH_IDE_GRADER) stop('this chat was started to grade: end with the JSON line instead');
+  // The check itself ends with a JSON line. A chat opened about it later has TEACH_IDE_CHAT too, and may save.
+  if (process.env.TEACH_IDE_GRADER && !process.env.TEACH_IDE_CHAT) stop('this session was started to grade: end with the JSON line instead');
   const file = path.join(dir, '.grade', 'attempts.jsonl');
   const torn = readText(file)?.match(/[^\n]$/) ? '\n' : '';
   const row = { ts: new Date().toISOString(), eid: randomUUID(), event: 'graded', verdict: args[0], message: opt.message, session_id: null };

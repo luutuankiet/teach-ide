@@ -30,7 +30,8 @@ stay silent. Tested on Linux; macOS and WSL are expected to work but are unteste
   editor. Nothing changes in other terminals.
 - **Exercise context.** A chat about an exercise starts with the instructions of the repository the exercise was made for:
   its `CLAUDE.md` files and rules, cut at about 9,900 characters.
-- **Pair programming.** On from the start in exercise chats, off in grading chats. Everywhere else it waits for you:
+  A chat opened to talk about a check resumes that check, and is told that the check is over and how to save a new verdict.
+- **Pair programming.** On from the start in exercise chats, off during a check and in a chat about it. Everywhere else it waits for you:
   while it is off, a tool call costs a few milliseconds, because Node.js is not started.
 
 ## Turn things off
