@@ -248,9 +248,12 @@ const looksLikeCode = (text) => text.endsWith('()') || /[_A-Z0-9]/.test(text);
 /** Percent-encodes brackets too: a `)` would end the markdown link early. */
 const encode = (text) => encodeURIComponent(text).replace(/[()'*!]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 
+// Brackets end a label early, and `__init__.py` would show as a bold "init.py".
+const MARKUP = /[[\]*]|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu;
+
 function link(label, path, line, endLine) {
   const lines = line ? `&line=${line}${endLine && Number(endLine) > Number(line) ? `&endLine=${endLine}` : ''}` : '';
-  return `[${label.replace(/[[\]]/g, '\\$&')}](${BASE}?path=${encode(path)}${lines})`;
+  return `[${label.replace(MARKUP, '\\$&')}](${BASE}?path=${encode(path)}${lines})`;
 }
 
 function linkFile(space, ref, line, endLine, label) {

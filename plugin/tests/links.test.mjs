@@ -84,6 +84,13 @@ test('spaces, brackets and accented letters survive the trip', () => {
   assert.ok(!/[ ()[\]]/.test(/\]\((\S+)\)$/.exec(shown)[1]), 'nothing in the address can end the link early');
 });
 
+test('underscores at the edge of a name are escaped, so they do not turn it bold', () => {
+  write(join(repo, 'pkg/__init__.py'), '');
+  write(join(repo, 'pkg/my_file.py'), '');
+  assert.ok(batch('See `pkg/__init__.py`.').includes('[pkg/\\_\\_init\\_\\_.py]('));
+  assert.ok(batch('See `pkg/my_file.py`.').includes('[pkg/my_file.py]('));
+});
+
 test('a code block stays plain, also when it runs over two batches', () => {
   assert.equal(batch('```\nsrc/app.py\n```'), null);
   const first = batch('a\n```\nsrc/app.py\n', { message: 'two', final: false });
