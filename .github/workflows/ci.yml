@@ -28,6 +28,8 @@ jobs:
         working-directory: extension
       - name: Plugin tests
         run: node --test plugin/tests/*.test.mjs plugin/skills/teach-ide/scripts/*.test.mjs
+      - name: Docs index is current
+        run: bash scripts/gen-docs-index.sh --check
       - name: Package
         run: npm run package
         working-directory: extension
