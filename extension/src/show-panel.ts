@@ -9,6 +9,8 @@ import type { ExerciseTree } from './tree';
 
 export class ShowPanel implements vscode.Disposable {
   private readonly shown = new Set<string>();
+  /** Opened, and not yet in front: the editor reports that a moment later, as a change. */
+  private readonly waiting = new Set<vscode.Tab>();
   private readonly parts: vscode.Disposable;
   private readonly tree: ExerciseTree;
   private readonly view: vscode.TreeView<unknown>;
@@ -16,9 +18,12 @@ export class ShowPanel implements vscode.Disposable {
   constructor(tree: ExerciseTree, view: vscode.TreeView<unknown>, isVisible: () => boolean) {
     this.tree = tree; this.view = view; this.isVisible = isVisible;
     this.parts = vscode.Disposable.from(
-      vscode.window.tabGroups.onDidChangeTabs(({ opened }) => {
+      vscode.window.tabGroups.onDidChangeTabs(({ opened, changed, closed }) => {
         const previewsOn = vscode.workspace.getConfiguration('workbench.editor').get('enablePreview', true);
-        for (const tab of opened) {
+        for (const tab of closed) this.waiting.delete(tab);
+        for (const tab of opened) this.waiting.add(tab);
+        for (const tab of new Set([...opened, ...changed])) {
+          if (!tab.isActive || !this.waiting.delete(tab)) continue;
           const exercise = this.of(tabFile(tab));
           if (exercise && opensPanel(tab, previewsOn, this.shown.has(exercise.dir))) void this.show(exercise);
         }

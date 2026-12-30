@@ -32,6 +32,7 @@ verified: 2026-12-30
 
 - Opened from the list or the command palette, or the window just reopened on the exercise: always.
 - Opened any other way: only for a kept tab in front, and once per exercise per window. An extension cannot ask which view the side bar shows. A single click in Explorer or Search opens a preview tab, so a preview never counts, and neither does any tab when `workbench.editor.enablePreview` is off. A file link in a chat also opens a preview. Making a file in an exercise with Explorer uses up its one time.
+- The editor first reports a new tab as opened but not in front, and a moment later as changed and in front. The rule is applied at that second moment, once per opened tab, so keeping a preview tab later (a double click in Explorer) does not count.
 - `reveal` with `focus: false` shows it, so the keyboard stays in the editor. `teachIde.showPanel` turns all of this off.
 
 ## Easy to miss
