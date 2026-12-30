@@ -28,7 +28,7 @@ const topic = path.join(workspace, 'tmp/20261230/teaching-exercises/python-dicti
 const attempts = (name: string) => { const file = path.join(topic, name, '.grade/attempts.jsonl'); return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []; };
 const events = () => readFileSync(stubLog, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
 const setMode = (word: string) => writeFileSync(mode, word);
-const settings = { 'security.workspace.trust.enabled': false, 'git.enabled': false, 'chat.disableAIFeatures': true, 'window.menuStyle': 'custom', 'files.simpleDialog.enable': true };
+const settings = { 'security.workspace.trust.enabled': false, 'git.enabled': false, 'chat.disableAIFeatures': true, 'window.menuStyle': 'custom', 'files.simpleDialog.enable': true, 'window.dialogStyle': 'custom' };
 const start = (folder: string) => openEditor({ app, vsix, dir, workspace: folder, settings, scale: 2, env: { PATH: `${bin}:${process.env.PATH}`, TEACH_IDE_TMUX_SOCKET: socket, STUB_LOG: stubLog, STUB_MODE: mode } });
 
 let failed = 0;
@@ -294,6 +294,17 @@ const sharedOne = (home: string, date: string, name: string, project = '') => {
   writeFileSync(path.join(at, '.grade/root.json'), JSON.stringify({ version: 1, root: project, within: '' }));
   return at;
 };
+const homeSettings = path.join(dir, 'home/.config/gh-md-editor/settings.json');
+const savedHome = () => (existsSync(homeSettings) ? JSON.parse(readFileSync(homeSettings, 'utf8'))['exercises.home'] : undefined);
+/** Picks a folder in the editor's own dialog. */
+const chooseFolder = async (folder: string) => {
+  await choose('Choose a folder');
+  const input = e.page.locator('.quick-input-widget input.input');
+  await until('the folder dialog', async () => /\//.test(await input.inputValue()));
+  await input.fill(`${folder}/`);
+  await e.page.waitForTimeout(800);
+  await e.page.locator('.quick-input-widget .monaco-button', { hasText: 'Use this folder' }).click();
+};
 const gone = (words: string) => until(`${words} is gone`, async () => await row(words).count() === 0);
 const choose = async (label: string) => {
   await e.command('teach-ide: Choose Exercise Folder');
@@ -332,23 +343,45 @@ await check('an attempt saved by another program shows up by itself', async () =
 await check('choosing another folder lists what is there, and the default brings the first back', async () => {
   sharedOne(otherHome, '20260104', '93-other-folder', workspace);
   await clear();
-  await choose('Choose a folder');
-  const input = e.page.locator('.quick-input-widget input.input');
-  await until('the folder dialog', async () => /\//.test(await input.inputValue()));
-  await input.fill(`${otherHome}/`);
-  await e.page.waitForTimeout(800);
-  await e.page.locator('.quick-input-widget .monaco-button', { hasText: 'Use this folder' }).click();
+  await chooseFolder(otherHome);
+  // The scratch folder is under /tmp, so the choice comes with a warning.
+  const warning = e.page.locator('.monaco-dialog-box', { hasText: 'inside a folder named tmp' });
+  await warning.waitFor();
+  expect(savedHome() === undefined, 'saved before the warning was answered');
+  await warning.getByRole('button', { name: 'Use it' }).click();
+  await until('the setting is saved', () => savedHome() === otherHome);
   await rowSays('93-other-folder', 'not started', 30_000);
   await gone('90-shared');
   await shot('other-folder');
   await clear();
   await choose('Use the default folder');
+  await warning.getByRole('button', { name: 'Use it' }).click(); // the default is under the scratch folder too
   await rowSays('90-shared', 'passed', 30_000);
   await gone('93-other-folder');
 });
+await check('a folder that cannot be used says why and is not saved', async () => {
+  const before = savedHome();
+  await clear();
+  await chooseFolder('/proc');
+  await toast('The exercise folder was not changed: cannot write to /proc').waitFor();
+  expect(savedHome() === before, `saved ${savedHome()}`);
+  await clear();
+});
 await check('the setting changed by another program is followed', async () => {
-  writeFileSync(path.join(dir, 'home/.config/gh-md-editor/settings.json'), JSON.stringify({ 'exercises.home': otherHome }));
+  writeFileSync(homeSettings, JSON.stringify({ 'exercises.home': otherHome }));
   await rowSays('93-other-folder', 'not started', 30_000);
+});
+await e.close();
+
+e = await start('--new-window');
+await check('a first exercise with no folder open starts in the shared folder', async () => {
+  await e.page.waitForTimeout(3000);
+  await e.command('teach-ide: Make a first exercise');
+  const box = e.page.locator('.quick-input-widget', { hasText: 'What do you want to learn?' });
+  await box.waitFor();
+  await box.locator('input.input').fill('sorting');
+  await e.page.keyboard.press('Enter');
+  await until('a chat in the shared folder', () => events().filter((x) => x.event === 'start').at(-1)?.cwd === otherHome);
 });
 await e.close();
 try { execFileSync('tmux', ['-L', socket, 'kill-server'], { stdio: 'ignore' }); } catch { /* none left */ }
