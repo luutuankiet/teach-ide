@@ -1,6 +1,6 @@
 // The exercise home in a real editor: the database thread, the files on disk, the file watchers and the reload.
 // Usage: node --experimental-strip-types test/home-editor.e2e.ts <editor folder> <vsix> <scratch folder> <screenshot folder>
-import { appendFileSync, cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Frame } from 'playwright-core';
 import { openEditor, openList, until, type Editor } from './editor.ts';
@@ -65,10 +65,12 @@ const showHome = async () => { await e.command('Teach: Open Exercise Home'); awa
 const row = async (name: string) => (await home()).locator('main').locator(':is(li, tr, [role=row], [data-id])', { hasText: name }).last();
 
 function hostErrors(at: Learner): string[] {
-  const root = path.join(at.dir, 'data/logs');
-  const files = readdirSync(root, { recursive: true }).map(String).filter((file) => /exthost\.log$|teach-ide/i.test(file) && file.endsWith('.log'));
+  // VSCodium keeps its logs in the state folder of the person, not in the profile.
+  const roots = ['data/logs', 'home/.local/state'].map((one) => path.join(at.dir, one)).filter(existsSync);
+  const files = roots.flatMap((root) => readdirSync(root, { recursive: true }).map((file) => path.join(root, String(file))))
+    .filter((file) => /(exthost|teach-ide)\.log$/i.test(file));
   expect(files.some((file) => file.endsWith('exthost.log')), 'no extension host log was found');
-  const lines = files.flatMap((file) => readFileSync(path.join(root, file), 'utf8').split('\n'));
+  const lines = files.flatMap((file) => readFileSync(file, 'utf8').split('\n'));
   return lines.filter((line) => /\[error\]|Exercise home/i.test(line) && /teach|home|worker|sqlite/i.test(line));
 }
 
@@ -142,11 +144,14 @@ try {
     const frame = await go('Exercises');
     await frame.getByRole('combobox', { name: /^Search/ }).fill('metaclasses');
     await frame.getByRole('option', { name: /metaclasses/i }).first().waitFor();
+    const top = async () => (await frame.locator('nav[aria-label=Pages]').boundingBox())!.y;
+    const before = await top();
     await shot('search');
     await e.page.keyboard.press('Enter');
     await until('Roadmaps', async () => await openPage() === 'Roadmaps');
     await until('the focus on the item', () => frame.evaluate(() => /metaclasses/i.test(document.activeElement?.closest('[data-id]')?.textContent ?? '')));
     await shot('jumped');
+    expect(await top() === before, `the whole page moved by ${await top() - before}px`);
   });
   await check('4 a moved map item reaches the file', async () => {
     const frame = await go('Map');
