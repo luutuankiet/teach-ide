@@ -51,7 +51,7 @@ const icon = (name: string) => `<svg viewBox="0 0 16 16" aria-hidden="true">${IC
 
 export function helpPage({ script, style, source, nonce }: PageFiles): string {
   const phrases = PHRASES.map(({ when, say }, n) => `<li><span id="when${n}">${escape(when)}</span><div><q>${escape(say)}</q><button data-copy="${n}" aria-describedby="when${n}">Copy</button></div></li>`).join('');
-  const buttons = BUTTONS.map(([picture, name, where, what]) => `<li>${icon(picture)}<div><b>${name}</b> <small>${escape(where)}</small><br>${escape(what)}</div></li>`).join('');
+  const buttons = BUTTONS.map(([picture, name, where, what]) => `<li>${icon(picture)}<div><b>${name}</b><br>${escape(what)}<br><small>${escape(where)}</small></div></li>`).join('');
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>How exercises work</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-${nonce}'; style-src ${source}">
 <meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="${style}"></head>
