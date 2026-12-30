@@ -9,7 +9,8 @@ import { chromium, type Browser, type Frame, type Page } from 'playwright-core';
 export interface Options {
   /** Unpacked editor folder. */
   app: string;
-  vsix: string;
+  /** Left out: the profile starts without the extension; install() adds it later. */
+  vsix?: string;
   /** Scratch folder for the profile. Reuse it to open the same profile again. */
   dir: string;
   workspace: string;
@@ -44,6 +45,23 @@ export class Editor {
     await allow.waitFor({ timeout: 30_000 });
     await allow.click();
     if (sent.exitCode === null) await Promise.race([new Promise((done) => sent.once('exit', done)), sleep(10_000)]);
+  }
+
+  /** Installs the extension from the command line while the editor runs. */
+  install(vsix: string) {
+    const bin = path.join(path.dirname(this.launch.binary), 'bin');
+    const cli = path.join(bin, readdirSync(bin).find((n) => /^(code|codium)$/.test(n))!);
+    execFileSync(cli, [...this.launch.flags, '--install-extension', vsix], { env: this.launch.env, stdio: 'pipe' });
+  }
+  /** Opens a folder in a second window of the same editor. */
+  async secondWindow(folder: string) {
+    const { binary, flags, env } = this.launch;
+    const known = this.browser.contexts()[0].pages();
+    const sent = spawn('xvfb-run', ['-a', binary, '--no-sandbox', '--disable-gpu', ...flags, '--new-window', folder], { env, stdio: 'ignore' });
+    const page = await until('the second window', () => this.browser.contexts()[0].pages().find((p) => !known.includes(p) && p.url().includes('workbench')), 60_000);
+    await page.locator('.monaco-workbench').waitFor({ timeout: 60_000 });
+    if (sent.exitCode === null) await Promise.race([new Promise((done) => sent.once('exit', done)), sleep(10_000)]);
+    return new Editor(page, this.browser, this.child, this.launch);
   }
 
   /** The chat page, once its terminal code has run. */
@@ -145,7 +163,7 @@ export async function openEditor(o: Options): Promise<Editor> {
     for (const folder of [`${data}/User`, extensions, home]) mkdirSync(folder, { recursive: true });
     if (o.settings) writeFileSync(`${data}/User/settings.json`, JSON.stringify(o.settings));
     const cli = path.join(o.app, 'bin', readdirSync(path.join(o.app, 'bin')).find((n) => /^(code|codium)$/.test(n))!);
-    execFileSync(cli, ['--user-data-dir', data, '--extensions-dir', extensions, '--install-extension', o.vsix], { env, stdio: 'pipe' });
+    if (o.vsix) execFileSync(cli, ['--user-data-dir', data, '--extensions-dir', extensions, '--install-extension', o.vsix], { env, stdio: 'pipe' });
   }
   const binary = ['code', 'codium'].map((n) => path.join(o.app, n)).find(existsSync)!;
   const port = await freePort();

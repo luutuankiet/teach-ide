@@ -28,7 +28,7 @@ const topic = path.join(workspace, 'tmp/20261230/teaching-exercises/python-dicti
 const attempts = (name: string) => { const file = path.join(topic, name, '.grade/attempts.jsonl'); return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []; };
 const events = () => readFileSync(stubLog, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
 const setMode = (word: string) => writeFileSync(mode, word);
-const settings = { 'security.workspace.trust.enabled': false, 'git.enabled': false, 'chat.disableAIFeatures': true };
+const settings = { 'security.workspace.trust.enabled': false, 'git.enabled': false, 'chat.disableAIFeatures': true, 'window.menuStyle': 'custom' };
 const start = (folder: string) => openEditor({ app, vsix, dir, workspace: folder, settings, scale: 2, env: { PATH: `${bin}:${process.env.PATH}`, TEACH_IDE_TMUX_SOCKET: socket, STUB_LOG: stubLog, STUB_MODE: mode } });
 
 let failed = 0;
@@ -45,6 +45,27 @@ const rowSays = (name: string, words: string, ms = 15_000) => until(`row ${name}
 const press = async (name: string, button: string) => { await row(name).hover(); await row(name).getByRole('button', { name: button }).click(); };
 const toast = (words: string) => e.page.locator('.notification-toast', { hasText: words }).first();
 const question = () => e.page.locator('.quick-input-widget', { hasText: 'Install the teach-ide plugin' });
+const tabs = async () => (await e.page.locator('.tab .label-name').allInnerTexts()).join('|');
+const group = (n: number) => e.page.locator('.editor-group-container').nth(n);
+/** What the check button says in an editor's title bar and at the bottom right; '' where there is none. */
+const button = async (n = 0) => {
+  const [title, status] = [group(n).locator('.editor-actions .action-item', { hasText: /Check/ }), e.page.locator('.statusbar-item', { hasText: /Check/ })];
+  const say = async (place: typeof title) => ((await place.allInnerTexts())[0] ?? '').trim(); // innerText() would wait for one that just went away
+  return { title: await say(title), status: await say(status) };
+};
+const buttonSays = (words: string, n = 0) => until(`the button says "${words}"`, async () => { const b = await button(n); return b.title === words && b.status === words; }).catch(async (error) => { throw new Error(`${error.message}, got ${JSON.stringify(await button(n))}`); });
+const openByName = async (file: string) => {
+  await e.page.keyboard.press('Control+P');
+  await e.page.locator('.quick-input-widget input.input').fill(file);
+  await e.page.locator('.quick-input-list .monaco-list-row', { hasText: file }).first().waitFor();
+  await e.page.keyboard.press('Enter');
+};
+/** Closes the tab in front with its own button; the command palette may pick a command that closes more. */
+const closeTab = async (n = 0) => {
+  const front = group(n).locator('.tab.active');
+  await front.hover();
+  await front.locator('.tab-actions .action-label').first().click();
+};
 const clear = () => e.command('Notifications: Clear All Notifications');
 
 writeFileSync(stubLog, '');
@@ -87,26 +108,61 @@ await check('roadmaps are listed with their saved marks', async () => {
   await rowSays('Metaclasses', 'skipped');
   await shot('roadmap');
 });
-await check('open shows the README preview and the starter file', async () => {
+await check('opening an exercise opens its file alone, with the check button', async () => {
   await row('01-missing-key').click();
-  await until('two tabs', async () => { const tabs = (await e.page.locator('.tab .label-name').allInnerTexts()).join('|'); return /README/.test(tabs) && tabs.includes('ex.py') && tabs; });
-  await until('rendered README', async () => { for (const f of e.page.frames()) if (await f.locator('.markdown-body h1, h1.code-line').count().catch(() => 0)) return true; });
+  await until('ex.py', async () => (await tabs()).includes('ex.py'));
+  await buttonSays('Check solution');
+  await e.page.waitForTimeout(1500); // a second tab would come later
+  expect(await tabs() === 'ex.py' && await e.page.locator('.editor-group-container').count() === 1, await tabs());
   await shot('open');
+});
+await check('the README is in the right-click menu, and keeps the button', async () => {
+  await row('01-missing-key').click({ button: 'right' });
+  const item = e.page.locator('.monaco-menu').getByText('Open README');
+  await item.waitFor();
+  await e.page.waitForTimeout(600); // the editor ignores a click right after the menu opens
+  await item.click();
+  await until('rendered README', async () => { for (const f of e.page.frames()) if (await f.locator('.markdown-body h1, h1.code-line').count().catch(() => 0)) return true; });
+  await buttonSays('Check solution');
+  await shot('readme');
+  await closeTab();
+  await until('ex.py alone', async () => await tabs() === 'ex.py');
+});
+await check('the button hides on another file, and each split answers for its own file', async () => {
+  writeFileSync(path.join(workspace, 'plain-notes.py'), 'print("not an exercise")\n');
+  await openByName('plain-notes.py');
+  await buttonSays('');
+  await shot('other-file');
+  await closeTab();
+  await buttonSays('Check solution');
+  await e.command('View: Split Editor Right');
+  await until('two groups', async () => await e.page.locator('.editor-group-container').count() === 2);
+  await openByName('plain-notes.py');
+  await until('no button on the right', async () => { const [left, right] = [await button(0), await button(1)]; return left.title === 'Check solution' && !right.title && !right.status; });
+  await shot('split');
+  await closeTab(1);
+  await until('one tab on the right', async () => await group(1).locator('.tab').count() === 1);
+  await closeTab(1);
+  await until('one group', async () => await e.page.locator('.editor-group-container').count() === 1);
+  await buttonSays('Check solution');
 });
 await check('check can be cancelled and records nothing', async () => {
   setMode('slow');
-  await press('01-missing-key', 'Check solution');
+  await group(0).locator('.editor-actions .action-item', { hasText: 'Check solution' }).click();
   await rowSays('01-missing-key', 'checking');
+  await buttonSays('Checking...');
   await toast('Checking').getByText('running python3').waitFor();
   await shot('checking');
   await toast('Checking').getByRole('button', { name: 'Cancel' }).click();
   await rowSays('01-missing-key', 'not started');
+  await buttonSays('Check solution');
   expect(attempts('01-missing-key').length === 0, 'an attempt was written');
 });
 await check('needs work: verdict shown, saved, and marked', async () => {
   setMode('retry');
-  await press('01-missing-key', 'Check solution');
+  await e.page.locator('.statusbar-item', { hasText: 'Check solution' }).click();
   await toast('Almost there').waitFor();
+  await buttonSays('Check again');
   await rowSays('01-missing-key', 'almost there');
   const [saved] = attempts('01-missing-key');
   expect(saved.event === 'graded' && saved.verdict === 'retry' && saved.session_id && saved.message, JSON.stringify(saved));
@@ -131,8 +187,9 @@ await check('chat before any check: exercise environment, no repo instructions a
 });
 await check('pass: verdict shown, saved, and marked', async () => {
   setMode('pass');
-  await press('01-missing-key', 'Check solution');
+  await group(0).locator('.editor-actions .action-item', { hasText: 'Check again' }).click();
   await toast('Passed').waitFor();
+  await buttonSays('Check solution');
   await rowSays('01-missing-key', 'passed, 2 checks');
   await rowSays('python-dictionaries', '1 of 3 passed');
   await shot('verdict-pass');
