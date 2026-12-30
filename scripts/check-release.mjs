@@ -16,9 +16,18 @@ const notes = `releases/${tag}.md`;
 if (!read(notes)) problems.push(`${notes} is missing or empty`);
 if (!read('extension/CHANGELOG.md').includes(`## ${tag.slice(1)}\n`)) problems.push(`extension/CHANGELOG.md has no entry for ${tag.slice(1)}`);
 
+const imagesIn = (file) => new Set([...read(file).matchAll(/docs\/images\/[\w.-]+/g)].map((match) => match[0]));
+
+// Every release shows its highlights in pictures: see docs/reference/releasing.md.
+const highlights = imagesIn(notes);
+if (!highlights.size) problems.push(`${notes} has no screenshot`);
+for (const file of ['README.md', 'extension/README.md']) {
+  if (highlights.size && ![...imagesIn(file)].some((image) => highlights.has(image))) problems.push(`${file} shows none of the screenshots in ${notes}`);
+}
+
 for (const file of ['README.md', 'extension/README.md', notes]) {
   const text = read(file);
-  const images = new Set([...text.matchAll(/docs\/images\/[\w.-]+/g)].map((match) => match[0]));
+  const images = imagesIn(file);
   for (const image of images) if (!existsSync(new URL(image, root))) problems.push(`${file} shows ${image}, which does not exist`);
   const pins = new Set([...text.matchAll(/raw\.githubusercontent\.com\/luutuankiet\/teach-ide\/([^/]+)\//g)].map((match) => match[1]));
   for (const pin of pins) if (pin !== tag) problems.push(`${file} has image links for ${pin}, not ${tag}`);
