@@ -353,6 +353,8 @@ await check('a shared exercise outside the workspace opens, is checked, and has 
   await row('90-shared').click();
   await buttonSays('Check solution');
   await group(0).locator('.editor-actions .action-item', { hasText: 'Check solution' }).click();
+  await (await result('Passed')).locator('#close').click(); // it covers the list
+  await noResult();
   await rowSays('90-shared', 'passed', 30_000);
   expect(/"verdict":"pass"/.test(readFileSync(path.join(sharedHome, 'corner-bakery/20260102/teaching-exercises/shared-topic/90-shared/.grade/attempts.jsonl'), 'utf8')), 'nothing saved');
   await shot('shared-exercise');
