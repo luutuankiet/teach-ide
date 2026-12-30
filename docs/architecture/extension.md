@@ -47,12 +47,11 @@ verified: 2026-12-30
 | did anything change | `sources.ts` notes each path `homeData()` looks at, with its time and size |
 | tables, damage, several windows | `database.ts` |
 | keyword search | `search.ts`, run by the worker; the order comes from the web's `learner-search-rank.mjs`, copied unchanged |
-| the table `item_text`, which nothing reads now | `itemsOf` in `read.ts` |
 
-- Search ranks every item of the last answer, with or without a database file. `item_text` cannot narrow them first: a score depends on how many items hold a word, and typing slips and other names are not found there. README text and code are not searched.
-- Any change means one full read; only rows that differ are written.
-- Each set of open folders has its own answer: filter `item_text` by `scope`.
-- Raise `SCHEMA` when a table or the shape of the answer changes. A damaged file is never repaired or replaced: the next number in `home-<schema>-<number>.db` takes over.
+- Search ranks every item of the last answer, with or without a database file. A full-text table could not narrow them first: a score depends on how many items hold a word, and typing slips and other names are not found there. README text and code are not searched.
+- Any change means one full read. A search asked meanwhile waits for it: about 0.4 s with 1000 exercises.
+- Each set of open folders has its own answer, kept by `scope`.
+- Raise `SCHEMA` when a table or the shape of the answer changes. A damaged file is never repaired or replaced: the next number in `home-<schema>-<number>.db` takes over. Files with another number are not read, and are removed when nobody wrote to them for a month.
 - `plugin/` must not import `node:sqlite`: it also runs on older Node.
 
 ## The pages of the exercise home

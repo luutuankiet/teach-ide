@@ -24,4 +24,4 @@ export function searchFixture(count: number): HomeData {
 
 export const QUERIES = ['generator', 'gen', 'genrator', 'yield', 'rate limit', 'throttle', 'throtle calls', 'window function', 'partition by', 'row_number', 'scd', 'slowly changing dimension', 'undo',
   'roll back write', 'fk', 'pk', 'cte', 'k8s', 'kubernetes', 'memoise', 'regexp', 'a11y', 'idempotent', 'idempotnet loads', 'safe retry', 'how do I test the parser', 'the', 'python cache', 'retry queue 5', 'reliable', 'topic', 'lodaing', 'zzzz', 'stub network', 'primary key twice', 'Code'];
-export const ODD = ['', '   ', '"', '"open', '*', 'gen*', 'AND', 'a AND', 'NEAR(', 'NEAR(a b, 2)', '-', '--', "'; DROP TABLE item_text; --", 'title:cache', '^', '(', '🙂', 'cache 🙂', '\0', '\\', '[.*+?', 'ı', 'x'.repeat(5000), 'cache '.repeat(1000)];
+export const ODD = ['', '   ', '"', '"open', '*', 'gen*', 'AND', 'a AND', 'NEAR(', 'NEAR(a b, 2)', '-', '--', "'; DROP TABLE answer; --", 'title:cache', '^', '(', '🙂', 'cache 🙂', '\0', '\\', '[.*+?', 'ı', 'x'.repeat(5000), 'cache '.repeat(1000)];

@@ -39,16 +39,11 @@ function place() {
   };
   return { at, root, folder, open, truth: () => JSON.parse(JSON.stringify(homeData([at.oven], { starterFile: STARTER }))) };
 }
-type Row = Record<string, unknown>;
 const databases = (folder: string) => fs.readdirSync(folder).filter((name) => name.endsWith('.db')).sort();
-function searchRows(folder: string): string[] {
-  const db = new DatabaseSync(path.join(folder, databases(folder).at(-1)!));
-  try { return (db.prepare('SELECT * FROM item_text').all() as Row[]).map((r) => JSON.stringify(r)).sort(); } finally { db.close(); }
-}
 const settle = () => new Promise((done) => setTimeout(done, 80)); // files just written are read twice
 
 test('edits, additions and removals: a gradual refresh equals a rebuild from nothing', async () => {
-  const { at, root, folder, open, truth } = place();
+  const { at, root, open, truth } = place();
   const home = await open();
   assert.equal(home.current(), null);
   let heard = 0;
@@ -74,8 +69,6 @@ test('edits, additions and removals: a gradual refresh equals a rebuild from not
   }
   const fresh = path.join(root, 'fresh');
   assert.deepEqual(await (await open(fresh)).refresh(), home.current());
-  assert.deepEqual(searchRows(folder), searchRows(fresh));
-  assert.ok(searchRows(folder).some((row) => row.includes('Cut deep.')));
 });
 
 test('an unchanged learner is not read again, and a new window has the saved answer at once', async () => {
@@ -135,28 +128,41 @@ test('two programs that refresh while files change end with the same right answe
   }
   const home = await open();
   assert.deepEqual(home.current(), truth());
-  assert.deepEqual(databases(folder), ['home-1-1.db']);
-  assert.equal(new Set(searchRows(folder)).size, searchRows(folder).length);
+  assert.deepEqual(databases(folder), ['home-2-1.db']);
 });
 
 test('a damaged file is left where it is and a new one takes over', async () => {
   const { folder, open, truth } = place();
   await (await open()).refresh();
   await Promise.all(opened.splice(0).map((h) => h.close()));
-  const first = path.join(folder, 'home-1-1.db');
+  const first = path.join(folder, 'home-2-1.db');
   fs.writeFileSync(first, Buffer.alloc(20_000, 'x'));
   assert.deepEqual(await (await open()).refresh(), truth());
-  assert.deepEqual(databases(folder), ['home-1-1.db', 'home-1-2.db']);
+  assert.deepEqual(databases(folder), ['home-2-1.db', 'home-2-2.db']);
 
   // Damage that a check of the file does not see: the saved answer is another text.
-  const db = new DatabaseSync(path.join(folder, 'home-1-2.db'));
+  const db = new DatabaseSync(path.join(folder, 'home-2-2.db'));
   db.exec("UPDATE answer SET body = '{}'");
   db.close();
   const home = await open();
   assert.equal(home.current(), null);
   assert.deepEqual(await home.refresh(), truth());
   assert.equal(home.status.storage, 'file');
-  assert.deepEqual(databases(folder), ['home-1-1.db', 'home-1-2.db', 'home-1-3.db']);
+  assert.deepEqual(databases(folder), ['home-2-1.db', 'home-2-2.db', 'home-2-3.db']);
+});
+
+test('files of an older version are not read; ours go after a month, all others stay', async () => {
+  const { folder, open, truth } = place();
+  const old = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+  const ours = ['home-1-1.db', 'home-1-1.db-wal', 'home-1-1.db-shm'];
+  const others = ['home-1.db', 'my-home-1-1.db', 'home-1-1.db.bak', 'home-1-x.db', 'notes.txt'];
+  for (const name of [...ours, ...others]) { put(path.join(folder, name), 'x'); fs.utimesSync(path.join(folder, name), old, old); }
+  put(path.join(folder, 'home-1-2.db'), 'x');
+  const home = await open();
+  assert.equal(home.current(), null);
+  assert.deepEqual(await home.refresh(), truth());
+  const left = fs.readdirSync(folder).filter((name) => !name.startsWith('home-2-'));
+  assert.deepEqual(left.sort(), [...others, 'home-1-2.db'].sort());
 });
 
 test('a deleted database is made again with the same answer', async () => {
@@ -167,7 +173,7 @@ test('a deleted database is made again with the same answer', async () => {
   const home = await open();
   assert.equal(home.current(), null);
   assert.deepEqual(await home.refresh(), before);
-  assert.deepEqual(databases(folder), ['home-1-1.db']);
+  assert.deepEqual(databases(folder), ['home-2-1.db']);
 });
 
 test('without a usable file the answers come from memory and are the same', async () => {

@@ -3,15 +3,14 @@
 import { mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
-import { digestOf, type Item, type Reading } from './read.ts';
+import { digestOf, type Reading } from './read.ts';
 import { isUnchanged, type Sources } from './sources.ts';
 
 /** Raise it when a table or the shape of the answer changes. Each number has its own files. */
-export const SCHEMA = 1;
+export const SCHEMA = 2;
 const TABLES = `
 CREATE TABLE IF NOT EXISTS answer (scope TEXT PRIMARY KEY, body TEXT NOT NULL, digest TEXT NOT NULL, used INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS source (scope TEXT, path TEXT, stamp TEXT NOT NULL, PRIMARY KEY (scope, path)) WITHOUT ROWID;
-CREATE VIRTUAL TABLE IF NOT EXISTS item_text USING fts5(scope UNINDEXED, kind UNINDEXED, id UNINDEXED, title, aliases, body, tokenize = 'porter unicode61');
 `;
 const KEPT_SCOPES = 12;
 const OLD_MS = 30 * 24 * 60 * 60 * 1000;
@@ -48,8 +47,6 @@ const CORRUPT = 11;
 const NOT_A_DATABASE = 26;
 class Damaged extends Error {}
 export const isDamage = (e: unknown) => e instanceof Damaged || [CORRUPT, NOT_A_DATABASE].includes(((e as { errcode?: number }).errcode ?? 0) & 0xff);
-
-const itemKey = (i: Item) => JSON.stringify([i.kind, i.id, i.title, i.aliases, i.body]);
 
 class SqliteStore implements Store {
   readonly kind = 'file';
@@ -92,7 +89,6 @@ class SqliteStore implements Store {
       if (!isStillTrue(reading.sources)) return false;
       this.db.prepare('INSERT OR REPLACE INTO answer VALUES (?, ?, ?, ?)').run(scope, reading.body, reading.digest, Date.now());
       this.saveSources(scope, reading.sources);
-      this.saveItems(scope, reading.items);
       this.forgetOldScopes();
       return true;
     });
@@ -106,20 +102,9 @@ class SqliteStore implements Store {
     for (const [file, stamp] of wanted) if (had.get(file) !== stamp) put.run(scope, file, stamp);
   }
 
-  /** Only the rows that differ are written. */
-  private saveItems(scope: string, items: Item[]) {
-    const wanted = new Map(items.map((item) => [itemKey(item), item]));
-    const remove = this.db.prepare('DELETE FROM item_text WHERE rowid = ?');
-    for (const row of this.rows('SELECT rowid, * FROM item_text WHERE scope = ?', scope)) {
-      if (!wanted.delete(itemKey(row as unknown as Item))) remove.run(row.rowid);
-    }
-    const add = this.db.prepare('INSERT INTO item_text (scope, kind, id, title, aliases, body) VALUES (?, ?, ?, ?, ?, ?)');
-    for (const i of wanted.values()) add.run(scope, i.kind, i.id, i.title, i.aliases, i.body);
-  }
-
   private forgetOldScopes() {
     for (const { scope } of this.rows('SELECT scope FROM answer ORDER BY used DESC LIMIT -1 OFFSET ?', KEPT_SCOPES)) {
-      for (const table of ['answer', 'source', 'item_text']) this.db.prepare(`DELETE FROM ${table} WHERE scope = ?`).run(scope);
+      for (const table of ['answer', 'source']) this.db.prepare(`DELETE FROM ${table} WHERE scope = ?`).run(scope);
     }
   }
 
