@@ -47,6 +47,7 @@ export function inventLearner(home) {
   put(path.join(at.config, 'roadmaps', 'roadmap-bakery.json'), { id: 'bakery', title: 'Bakery', version: 1, nodes: [
     node('basics', 0, { kind: 'milestone' }), node('dough', 0, { parent: 'bakery.basics' }), node('heat', 1, { parent: 'bakery.basics', prereqs: ['bakery.dough'] }),
     node('crust', 2, { parent: 'bakery.basics' }), node('till', 3, { parent: 'bakery.basics' }), node('sales', 4, { parent: 'bakery.basics' }),
+    node('taste', 5, { parent: 'bakery.dough', kind: 'skill', aliases: ['se.testing.unit-tests'] }),
   ] });
   put(path.join(at.config, 'roadmaps', 'progress-bakery.json'), {
     'bakery.till': { state: 'done', source: 'manual', at: TIME }, 'bakery.sales': { state: 'skip', source: 'manual', at: TIME },

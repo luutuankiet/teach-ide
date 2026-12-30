@@ -75,6 +75,11 @@
     "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
     "sha256": "a13ebf9f85efcbcb4f0ca73259aa93dd1cf181d6ed4782fe7024966d69b02362"
   },
+  "src/lib/roadmap-graph.ts": {
+    "commit": "854bcd634d830525e29822ee8440166f286ec9ce",
+    "sha256": "f5a48cc069c7062ff83c99621db03037fd434736da8d95ee319a9f6757044010",
+    "changed": "the spine is stacked here, without dagre: it is one chain, so each row holds one box"
+  },
   "src/lib/roadmap.ts": {
     "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
     "sha256": "14ce2da6729e7bd38560b0cfb7fe96d3281347777046dd5c52b86159d09e523d"
