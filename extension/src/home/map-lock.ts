@@ -120,6 +120,20 @@ async function readRaw(file: string, problemOf: (value: Json) => string | null):
   return value as Json;
 }
 
+// The name of each file in the sync record.
+const SYNC_NAMES: Record<string, string> = { 'state.json': 'map-state', 'focus.json': 'focus' };
+
+// True when the web IDE's sync record still lists entries for a file that is gone. The server puts
+// such a file back at its next look. A save before that would make a file without those entries,
+// and sync would then delete them on every computer. The record is only read, never written.
+async function awaitsRestore(name: string): Promise<boolean> {
+  let record: { docs?: Record<string, { entries?: Record<string, { gone?: boolean }> }> } | null;
+  try { record = JSON.parse(await fs.readFile(path.join(configHome(), 'map', 'sync.json'), 'utf8')); } catch { return false; }
+  const entries = record?.docs?.[SYNC_NAMES[name]]?.entries;
+  // 'active' names the session in use; it is no session, so it is nothing to lose.
+  return isObject(entries) && Object.entries(entries!).some(([key, entry]) => key !== 'active' && entry?.gone !== true);
+}
+
 // This process's own saves wait for each other here, not on the lock file.
 const queues = new Map<string, Promise<unknown>>();
 
@@ -130,7 +144,11 @@ const queues = new Map<string, Promise<unknown>>();
 export function changeMapFile<T extends Json>(name: string, empty: T, problemOf: (value: Json) => string | null, change: (now: T) => T): Promise<T> {
   const file = path.join(configHome(), 'map', name);
   const run = (queues.get(file) ?? Promise.resolve()).then(() => locked(file, async (save) => {
-    const now = ((await readRaw(file, problemOf)) ?? empty) as T;
+    const found = await readRaw(file, problemOf);
+    if (!found && await awaitsRestore(name)) {
+      throw new MapWriteError('refused', `${name} is missing, and gh-md-editor still has to put it back from its sync. Nothing was saved. Open gh-md-editor with sync on, wait a minute and try again.`);
+    }
+    const now = (found ?? empty) as T;
     const next = change(now);
     if (JSON.stringify(next) !== JSON.stringify(now)) await save(JSON.stringify(next, null, 2) + '\n');
     return next;

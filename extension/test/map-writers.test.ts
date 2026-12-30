@@ -105,3 +105,21 @@ test('the lock of a dead process is taken over after 3 seconds, and its leftover
   assert.ok(waited >= 2900 && waited < 6000, `waited ${waited} ms`);
   assert.deepEqual(await fs.readdir(folder), ['state.json']);
 });
+
+test('a missing file that sync still has to put back is not made new', async () => {
+  const saved = { t: 1, v: { id: 's1' } };
+  await write('sync.json', { version: 1, docs: { focus: { entries: { 'session|s1': saved } }, 'map-state': { entries: { 'pin|a': saved } } } });
+  const before = await fs.readFile(at('sync.json'), 'utf8');
+  await assert.rejects(focus.createSession({ items }), fails('refused', /put it back/));
+  await assert.rejects(changeMap({ settings: { hold: 1 } }), fails('refused', /put it back/));
+  assert.deepEqual(await fs.readdir(folder), ['sync.json']);
+  assert.equal(await fs.readFile(at('sync.json'), 'utf8'), before);
+});
+
+test('with sync on and nothing saved yet, the first session and pin can be made', async () => {
+  const gone = { t: 1, gone: true };
+  await write('sync.json', { version: 1, docs: { focus: { entries: { active: { t: 1, v: null }, 'session|old': gone } } } });
+  await focus.createSession({ items });
+  await changeMap({ settings: { hold: 1 } });
+  assert.deepEqual((await fs.readdir(folder)).sort(), ['focus.json', 'state.json', 'sync.json']);
+});
