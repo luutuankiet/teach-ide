@@ -36,7 +36,7 @@ test('an entrypoint outside the exercise is ignored', async () => {
 test('attempts decide the state', () => {
   assert.equal(summarise('').state, 'new');
   const retry = summarise(log({ event: 'graded', verdict: 'retry', message: 'Almost', session_id: 'session-1' }));
-  assert.deepEqual(retry, { state: 'attempted', tries: 1, message: 'Almost', lastSession: 'session-1' });
+  assert.deepEqual(retry, { state: 'attempted', tries: 1, message: 'Almost', lastSession: 'session-1', missed: true });
   const pass = summarise(`${log({ event: 'graded', verdict: 'retry' }, { event: 'graded', verdict: 'pass', session_id: 'session-2' }, { event: 'chat-deleted', session_id: 'session-2' })}\n{"torn`);
   assert.deepEqual([pass.state, pass.tries, pass.lastSession], ['done', 2, undefined]);
   assert.equal(summarise(log({ event: 'manual-complete', verdict: 'pass' }, { event: 'reopened' })).state, 'new');

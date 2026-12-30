@@ -146,6 +146,27 @@
         "icon": "$(go-to-file)"
       },
       {
+        "command": "teachIde.openReadme",
+        "title": "Open README",
+        "category": "teach-ide"
+      },
+      {
+        "command": "teachIde.checkFile",
+        "title": "Check solution",
+        "category": "teach-ide"
+      },
+      {
+        "command": "teachIde.checkFileAgain",
+        "title": "Check again",
+        "category": "teach-ide"
+      },
+      {
+        "command": "teachIde.checkFileRunning",
+        "title": "Checking...",
+        "category": "teach-ide",
+        "enablement": "false"
+      },
+      {
         "command": "teachIde.check",
         "title": "Check solution",
         "category": "teach-ide",
@@ -186,12 +207,46 @@
           "command": "teachIde.chatAbout",
           "when": "viewItem == exercise",
           "group": "inline@3"
+        },
+        {
+          "command": "teachIde.openReadme",
+          "when": "viewItem =~ /^exercise/",
+          "group": "1_open"
         }
       ],
       "commandPalette": [
         {
           "command": "teachIde.open",
           "when": "false"
+        },
+        {
+          "command": "teachIde.checkFile",
+          "when": "false"
+        },
+        {
+          "command": "teachIde.checkFileAgain",
+          "when": "false"
+        },
+        {
+          "command": "teachIde.checkFileRunning",
+          "when": "false"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "teachIde.checkFile",
+          "when": "resourcePath in teachIde.files.ready",
+          "group": "navigation@-10"
+        },
+        {
+          "command": "teachIde.checkFileAgain",
+          "when": "resourcePath in teachIde.files.again",
+          "group": "navigation@-10"
+        },
+        {
+          "command": "teachIde.checkFileRunning",
+          "when": "resourcePath in teachIde.files.checking",
+          "group": "navigation@-10"
         }
       ]
     },

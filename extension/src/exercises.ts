@@ -7,10 +7,10 @@ import { createScanner, pool, withinScope } from './lib/exercise-scan.mjs';
 // @ts-ignore: plain JS shared with gh-md-editor
 import { byTime, newEid, parseAttempts } from './lib/exercise-attempts.mjs';
 
-export interface Exercise { dir: string; topic: string; topicDir: string; name: string; entry: string | null; state: 'new' | 'attempted' | 'done'; tries: number; message?: string; lastSession?: string }
+export interface Exercise { dir: string; topic: string; topicDir: string; name: string; entry: string | null; state: 'new' | 'attempted' | 'done'; tries: number; message?: string; lastSession?: string; /** The last check did not pass. */ missed: boolean }
 interface Row { event?: string; verdict?: string; message?: string; session_id?: string | null }
 
-export function summarise(log: string): Pick<Exercise, 'state' | 'tries' | 'message' | 'lastSession'> {
+export function summarise(log: string): Pick<Exercise, 'state' | 'tries' | 'message' | 'lastSession' | 'missed'> {
   const all: Row[] = byTime(parseAttempts(log));
   const undo = all.findLastIndex((r) => r.event === 'reopened');
   const rows = all.filter((r, i) => r.event !== 'reopened' && !(i < undo && r.event === 'manual-complete'));
@@ -19,7 +19,7 @@ export function summarise(log: string): Pick<Exercise, 'state' | 'tries' | 'mess
   const last = graded.at(-1);
   const done = rows.some((r) => r.event === 'manual-complete' || r.verdict === 'pass');
   return {
-    state: rows.length === 0 ? 'new' : done ? 'done' : 'attempted', tries: graded.length, message: last?.message,
+    state: rows.length === 0 ? 'new' : done ? 'done' : 'attempted', tries: graded.length, message: last?.message, missed: last?.verdict === 'retry',
     lastSession: last?.session_id && !gone.has(last.session_id) ? last.session_id : undefined,
   };
 }

@@ -3,7 +3,9 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import * as vscode from 'vscode';
 import type { RegisterExercises } from './chat-api';
+import { activeFile, checkButton } from './check-button';
 import { setting, signedIn } from './claude';
+import { exerciseOf, inside } from './exercise-file';
 import { appendAttempt, readExercise, roadmapFolder, transcripts, type Exercise } from './exercises';
 import { grade, type GradeResult } from './grade';
 import { mark } from './marks';
@@ -13,7 +15,6 @@ import { requireTrust } from './trust';
 
 const REFRESH_DELAY = 400;
 const exists = (file: string) => fs.stat(file).then(() => true, () => false);
-const inside = (file: string, dir: string) => file.startsWith(dir + path.sep);
 
 export const registerExercises: RegisterExercises = async (context, chats) => {
   const tree = new ExerciseTree();
@@ -21,7 +22,7 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
   const setup = new Setup(context, chats, () => tree.exercises.length);
   const log = vscode.window.createOutputChannel('teach-ide');
   const view = vscode.window.createTreeView('teachIde.exercises', { treeDataProvider: tree });
-  context.subscriptions.push(log, view, vscode.window.registerTreeDataProvider('teachIde.roadmaps', roadmaps));
+  context.subscriptions.push(log, view, checkButton(tree), vscode.window.registerTreeDataProvider('teachIde.roadmaps', roadmaps));
 
   const refresh = async (fresh = false) => {
     await tree.refresh(fresh);
@@ -29,18 +30,20 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
   };
 
   async function open(exercise: Exercise): Promise<void> {
-    const readme = path.join(exercise.dir, 'README.md');
-    const hasReadme = await exists(readme);
-    if (hasReadme) await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(readme), 'vscode.markdown.preview.editor', { viewColumn: vscode.ViewColumn.One, preview: false });
-    const now = await readExercise(exercise.dir);
-    if (now?.entry && now.entry !== 'README.md') {
-      await vscode.window.showTextDocument(vscode.Uri.file(path.join(exercise.dir, now.entry)), { viewColumn: hasReadme ? vscode.ViewColumn.Two : vscode.ViewColumn.One, preview: false });
-    }
+    const entry = (await readExercise(exercise.dir))?.entry;
+    if (!entry || entry === 'README.md') return openReadme(exercise);
+    await vscode.window.showTextDocument(vscode.Uri.file(path.join(exercise.dir, entry)), { viewColumn: vscode.ViewColumn.One, preview: false });
+  }
+
+  async function openReadme({ dir, name }: Exercise): Promise<void> {
+    const readme = path.join(dir, 'README.md');
+    if (!await exists(readme)) return void vscode.window.showInformationMessage(`${name} has no README.`);
+    await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(readme), 'vscode.markdown.preview.editor', { viewColumn: vscode.ViewColumn.One, preview: false });
   }
 
   async function check(exercise: Exercise): Promise<void> {
     const { dir, name } = exercise;
-    if (tree.isChecking(dir) || !await requireTrust()) return;
+    if (tree.isChecking(dir) || !await requireTrust() || tree.isChecking(dir)) return;
     const cancelled = new AbortController();
     context.subscriptions.push({ dispose: () => cancelled.abort() });
     tree.setChecking(dir, true);
@@ -68,8 +71,7 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
     } catch (error) {
       return void showProblem(`Something went wrong while checking ${name}: ${(error as Error).message}`);
     } finally {
-      tree.setChecking(dir, false);
-      await refresh();
+      await refresh().finally(() => tree.setChecking(dir, false)); // read first, so the button never shows the old result
     }
     void showVerdict(exercise, result);
   }
@@ -114,16 +116,24 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
     if (topic?.trim()) await chats.start({ kind: 'general', cwd: folder.uri.fsPath, title: 'First exercise', prompt: `Use the teach-ide skill to build one small exercise about: ${topic.trim()}` });
   }
 
-  // From the list a command gets the exercise; from the command palette it asks for one.
-  const onExercise = (id: string, title: string, action: (exercise: Exercise) => Promise<void>) => vscode.commands.registerCommand(id, async (given?: Exercise) => {
-    if (given?.dir) return action(given);
+  // From the list a command gets the exercise, from a title bar the file; from the command palette it asks for one.
+  const onExercise = (id: string, title: string, action: (exercise: Exercise) => Promise<void>) => vscode.commands.registerCommand(id, async (given?: Exercise | vscode.Uri) => {
+    const known = given instanceof vscode.Uri ? exerciseOf(given.fsPath, tree.exercises) : given?.dir ? given : undefined;
+    if (known) return action(known);
     await refresh();
     const picked = await vscode.window.showQuickPick(tree.exercises.map((exercise) => ({ label: exercise.name, description: exercise.topic, exercise })), { title });
     if (picked) await action(picked.exercise);
   });
   context.subscriptions.push(
     onExercise('teachIde.open', 'Open exercise', open),
+    onExercise('teachIde.openReadme', 'Open README', openReadme),
     onExercise('teachIde.check', 'Check solution', check),
+    ...['teachIde.checkFile', 'teachIde.checkFileAgain'].map((id) => vscode.commands.registerCommand(id, (given?: vscode.Uri) => {
+      const file = given instanceof vscode.Uri ? given.fsPath : activeFile();
+      const exercise = file && exerciseOf(file, tree.exercises);
+      if (exercise) return check(exercise);
+    })),
+    vscode.commands.registerCommand('teachIde.checkFileRunning', () => {}),
     onExercise('teachIde.chatAbout', 'Chat about this exercise', chatAbout),
     vscode.commands.registerCommand('teachIde.refresh', async () => { roadmaps.refresh(); await refresh(true); }),
     vscode.commands.registerCommand('teachIde.firstExercise', firstExercise),
