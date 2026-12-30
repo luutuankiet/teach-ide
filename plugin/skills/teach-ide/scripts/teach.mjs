@@ -1,16 +1,18 @@
 // teach: what the learner has proven, where exercises go, and the roadmap files.
 // The roadmap files and exercise folders are shared with gh-md-editor, so fields
 // this script does not know are kept, and every rewrite is a temp file + rename.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 
 const USAGE = `teach brief [--topic WORDS] [--roadmap ID] [--limit N] [--project DIR]
 teach search WORDS [--project DIR]
 teach where --project DIR [--new TOPIC/NN-SLUG]
+teach new --project DIR --new TOPIC/NN-SLUG
 teach check EXERCISE
+teach finish EXERCISE
 teach verdict pass|retry --exercise DIR --message TEXT
 teach roadmap list | show ID | create --file F | edit ID --version N --file OPS`;
 const SKIP = new Set(['node_modules', '.git', '.venv', 'venv', '__pycache__', 'dist', 'build', 'target', '.cache', '.grade']);
@@ -357,6 +359,74 @@ function check(args) {
   return 1;
 }
 
+function create(opt) {
+  const project = projectOf(path.resolve(opt.project ?? '.'));
+  if (!opt.new) stop('new needs --new topic/01-short-name');
+  const code = where(opt);
+  if (allExercises(project).some((e) => e.name === opt.new)) return 1;
+  const now = new Date();
+  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0'));
+  const dir = path.join(project, 'tmp', day.join(''), SET, opt.new);
+  if (existsSync(dir)) stop(`${dir} exists already`);
+  mkdirSync(path.join(dir, '.grade'), { recursive: true });
+  cpSync(path.join(import.meta.dirname, '..', 'grader-prompt.md'), path.join(dir, '.grade', 'prompt.md'));
+  say(`made: ${dir}`);
+  say(`createdAt: ${day.join('-')}`);
+  let remote = '';
+  try { remote = execFileSync('git', ['-C', project, 'remote', 'get-url', 'origin'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { /* no remote */ }
+  const repo = /[/:]([^/:]+\/[^/]+?)(?:\.git)?\/?$/.exec(remote)?.[1];
+  say(repo ? `repo: ${repo}` : 'repo: none, leave it out of the card');
+  return code;
+}
+
+const LEFT_OUT = new Set(['.grade', 'out.txt', '__pycache__', '.venv', 'node_modules']);
+// Entry by entry: cpSync refuses to copy a folder into itself, and the starter sits inside the exercise.
+function copyVisible(from, to) {
+  mkdirSync(to, { recursive: true });
+  const filter = (file) => !LEFT_OUT.has(path.basename(file));
+  for (const name of readdirSync(from)) cpSync(path.join(from, name), path.join(to, name), { recursive: true, filter });
+}
+
+// Runs .grade/check.py in a throwaway copy, with the solution in place when asked.
+function runCheck(dir, solved) {
+  const home = mkdtempSync(path.join(tmpdir(), 'teach-finish-'));
+  try {
+    const copy = path.join(home, path.basename(dir));
+    copyVisible(dir, copy);
+    cpSync(path.join(dir, '.grade'), path.join(copy, '.grade'), { recursive: true });
+    if (solved) {
+      const entry = /^\W*Entrypoint\W*:\W*([^\s`*]+)/m.exec(readText(path.join(dir, 'README.md')) ?? '')?.[1] ?? 'ex.py';
+      const tree = path.join(copy, '.grade', 'solution');
+      if (isDir(tree)) cpSync(tree, copy, { recursive: true });
+      else cpSync(path.join(copy, '.grade', `solution${path.extname(entry)}`), path.join(copy, entry));
+    }
+    const args = ['.grade/check.py'];
+    let run = spawnSync('uv', ['run', '--quiet', ...args], { cwd: copy, encoding: 'utf8', timeout: 180000 });
+    if (run.error?.code === 'ENOENT') run = spawnSync('python3', args, { cwd: copy, encoding: 'utf8', timeout: 180000 });
+    if (run.error) stop(`check.py did not run: ${run.error.message}`);
+    return { ok: run.status === 0, out: `${run.stdout}${run.stderr}`.trim().split('\n').slice(-15).join('\n') };
+  } finally { rmSync(home, { recursive: true, force: true }); }
+}
+
+function finish(args) {
+  const dir = path.resolve(args[0] ?? stop('finish needs an exercise folder'));
+  if (!isDir(path.join(dir, '.grade'))) stop(`${dir} is not an exercise folder`);
+  if (existsSync(path.join(dir, '.grade', 'attempts.jsonl'))) stop('the learner has already tried this one; its starting files stay as they are');
+  const starter = path.join(dir, '.grade', 'starter');
+  rmSync(starter, { recursive: true, force: true });
+  copyVisible(dir, starter);
+  let bad = false;
+  if (existsSync(path.join(dir, '.grade', 'check.py')) && entries(path.join(dir, '.grade')).some((e) => /^solution(\.|$)/.test(e.name))) {
+    const before = runCheck(dir, false);
+    if (before.ok) { bad = true; say('- the starting files already pass check.py, so there is nothing to learn'); }
+    else say(`the starting files fail; is this the reason the challenge names?\n${before.out}`);
+    const after = runCheck(dir, true);
+    if (!after.ok) { bad = true; say(`- your solution does not pass check.py:\n${after.out}`); }
+  } else say('no check.py: run the starting files (must fail) and your solution (must pass) yourself');
+  const code = check([dir]);
+  return bad ? 1 : code;
+}
+
 function verdict(opt, args) {
   if (!['pass', 'retry'].includes(args[0])) stop('verdict needs pass or retry');
   const dir = path.resolve(opt.exercise ?? stop('verdict needs --exercise'));
@@ -394,7 +464,7 @@ function roadmap(opt, [action, id]) {
 
 const OPTIONS = {
   brief: ['topic', 'roadmap', 'limit', 'project'], search: ['project'], where: ['project', 'new'],
-  check: [], verdict: ['exercise', 'message'], roadmap: ['file', 'version'],
+  new: ['project', 'new'], check: [], finish: [], verdict: ['exercise', 'message'], roadmap: ['file', 'version'],
 };
 function main([command, ...rest]) {
   if (['help', '--help', undefined].includes(command)) { say(USAGE); return command ? 0 : EXIT.usage; }
@@ -408,7 +478,7 @@ function main([command, ...rest]) {
     if (rest[++i] === undefined) stop(`--${key} needs a value`);
     opt[key] = rest[i];
   }
-  return { brief, search, where, check: (_, a) => check(a), verdict, roadmap }[command](opt, args);
+  return { brief, search, where, new: create, check: (_, a) => check(a), finish: (_, a) => finish(a), verdict, roadmap }[command](opt, args);
 }
 
 try { process.exitCode = main(process.argv.slice(2)); } catch (e) {

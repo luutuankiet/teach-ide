@@ -134,3 +134,32 @@ test('verdict adds one line, also after a torn one, and is refused during a chec
   assert.equal(lines.length, 2);
   assert.equal(JSON.parse(lines[1]).message, 'Nice "work"');
 });
+
+test('new makes the folder with the grader prompt, and refuses a taken name', () => {
+  const made = teach(['new', '--project', project, '--new', 'sql/01-keys']);
+  assert.equal(made.code, 0, made.err);
+  const dir = /^made: (.+)$/m.exec(made.out)[1];
+  assert.equal(readFileSync(path.join(dir, '.grade', 'prompt.md'), 'utf8'), readFileSync(path.join(import.meta.dirname, '..', 'grader-prompt.md'), 'utf8'));
+  assert.match(made.out, /^createdAt: \d{4}-\d\d-\d\d$/m);
+  assert.notEqual(teach(['new', '--project', project, '--new', 'sql/01-keys']).code, 0);
+});
+
+test('finish keeps the starting files, and wants them to fail and the solution to pass', () => {
+  const dir = exercise('sql/01-sum');
+  const checker = (word) => put(path.join(dir, '.grade', 'check.py'), `import sys\nsys.exit(0 if "${word}" in open("ex.py").read() else 1)\n`);
+  checker('sum(');
+  put(path.join(dir, 'snapshot', 'bank.py'), 'ROWS = [1, 2]\n');
+  put(path.join(dir, 'snapshot', '__pycache__', 'bank.pyc'), 'x');
+  put(path.join(dir, 'out.txt'), 'old run\n');
+  const good = teach(['finish', dir]);
+  assert.equal(good.code, 0, good.out + good.err);
+  assert.equal(readFileSync(path.join(dir, '.grade', 'starter', 'ex.py'), 'utf8'), readFileSync(path.join(dir, 'ex.py'), 'utf8'));
+  assert.deepEqual(readdirSync(path.join(dir, '.grade', 'starter')).sort(), ['README.md', 'ex.py', 'snapshot']);
+  assert.deepEqual(readdirSync(path.join(dir, '.grade', 'starter', 'snapshot')), ['bank.py']);
+  checker('def ');
+  assert.match(teach(['finish', dir]).out, /already pass/);
+  checker('never there');
+  assert.match(teach(['finish', dir]).out, /solution does not pass/);
+  put(path.join(dir, '.grade', 'attempts.jsonl'), '{}\n');
+  assert.equal(teach(['finish', dir]).code, 2);
+});
