@@ -26,7 +26,8 @@ verified: 2026-12-30
 | running a check | `grade.ts`: one `claude -p` run in the exercise folder; `parseVerdict` in `claude-args.ts` reads the last JSON line with a verdict |
 | showing the result | `result.ts` opens it, `result-page.ts` and `webview/result.ts` draw it |
 | the help page | `help.ts` opens it; its words and the commands it may run are in `help-page.ts`; `webview/help.ts` runs in it |
-| the data of the exercise home | `home/home.ts` is the only file to import: `openHome`, `current`, `refresh`, `onChange`, `close`. No page uses it yet |
+| the data of the exercise home | `home/home.ts` is the only file to import: `openHome`, `current`, `refresh`, `onChange`, `close`. |
+| the tab and pages of the exercise home | `home/panel.ts` and `webview/home/`, see below |
 | first run and walkthrough | `setup.ts`, `marks.ts` |
 
 ## When the side bar opens by itself
@@ -51,6 +52,29 @@ verified: 2026-12-30
 - Each set of open folders has its own answer: filter `item_text` by `scope`.
 - Raise `SCHEMA` when a table or the shape of the answer changes. A damaged file is never repaired or replaced: the next number in `home-<schema>-<number>.db` takes over.
 - `plugin/` must not import `node:sqlite`: it also runs on older Node.
+
+## The pages of the exercise home
+
+One editor tab holds one Svelte app. The editor side sends the whole answer of `homeData()`; a page only draws it.
+
+| looking for | file in `extension/` |
+|---|---|
+| the tab, its restore after a reload, refreshes, commands | `src/home/panel.ts`; `watch.ts` says which files cause a refresh |
+| messages both ways, and the check that refuses others | `src/home/messages.ts` |
+| types of the data | `src/home/data.ts`, written by hand: change it together with `home-data.mjs` |
+| writing the learner's files | `src/home/saves.ts`, which does nothing yet |
+| navigation, loading, problems | `webview/home/Home.svelte` |
+| a page | `webview/home/<id>/Page.svelte`, one folder each; the map draws with the copied `MapCanvas` |
+| search field in the header | `webview/home/search/`, a disabled field for now |
+| parts that several pages use | `webview/home/shared/`; colours and buttons are in `webview/svelte-page.css` |
+
+**To fill a page**, work in its folder. It gets `data`, `view`, `setView` and `send` (`page-props.ts`). `view` is any small JSON object the page wants back after a reload or in a new tab. It may come from an older version, so check each field. Read it once at the start: the page is built again when the reader comes back to it.
+
+**To add a page**, make its folder, add its id to `PAGE_IDS` in `messages.ts` and one line to `webview/home/pages.ts`.
+
+- Pages may not use inline styles in HTML text, outside files or `eval`: the content rule blocks them. Styles in a `.svelte` file and Svelte's `style:` directive work.
+- A page asks for an exercise by its `dir`. The editor side runs nothing for a folder that is not in the data.
+- The tab keeps running while hidden, but messages to it are lost then. `panel.ts` sends the data again when it is shown.
 
 ## Easy to miss
 
