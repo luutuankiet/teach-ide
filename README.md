@@ -18,13 +18,51 @@ Claude can write code faster than you can understand it. When you meet something
 - **Copy without a fight.** Highlight text in the chat and press **Copy** on the card.
 - **Read at the size you like.** Buttons beside the chat zoom the text, scroll up and down, and jump to the newest message.
 - **Close the window without losing the chat.** With tmux, chats keep running. Without it, you can resume them later.
-- **See what to learn next.** Your learning roadmaps show in the left panel. The list is read-only; ask Claude in a chat to change one.
+- **See how far you are.** The exercise home shows your exercises, a map of your skills, your roadmaps and your focus sessions in one tab. See [The exercise home](#the-exercise-home).
+- **See what to learn next.** Your learning roadmaps show in the left panel too. The list is read-only; ask Claude in a chat to change one.
 
 ![The exercise list with a row that leads back to the project, the Files view under it, and the exercise file open beside them](docs/images/files.png)
 
 ![The result page after a check: Passed, a short message from Claude, and confetti](docs/images/verdict.png)
 
 ![A learning roadmap in the left panel](docs/images/roadmap.png)
+
+## The exercise home
+
+The exercise home is a tab that shows all your exercises and what you have learned. Press `Ctrl+Shift+P` and run **Open Exercise Home**, or point at the exercise list and press the home button above it.
+
+![The Exercises page: progress, the last 26 weeks, and exercises grouped by topic](docs/images/home-exercises.png)
+
+- **Exercises:** your progress, the last 26 weeks, and every exercise by topic. Open, check or chat about one, or mark it as done yourself.
+- **Map:** your skills and exercises as a map with branches. An orange ring shows the exercise you worked on last. You can drag items to another place.
+- **Roadmaps:** the steps of each learning plan, and which ones you have passed.
+- **Skills:** a list of skills and how much you have practiced each one. You start with a ready-made list.
+- **Focus:** a short list of exercises to work on now, with a name and notes.
+- **Search:** press `/` and type a word. It looks through exercises, skills and roadmaps.
+
+![The Map page: skills as branches, with flags for the focus session and a ring around the latest exercise](docs/images/home-map.png)
+
+![The Roadmaps page: the steps of a roadmap and the details of one step](docs/images/home-roadmaps.png)
+
+![The Skills page: a list of skills and the details of one skill](docs/images/home-skills.png)
+
+![The Focus page: an active session with its exercises and notes](docs/images/home-focus.png)
+
+![Search results for "load twice" from exercises, skills and a roadmap](docs/images/home-search.png)
+
+The home works offline. Checks and chats need Claude. Everything is saved in files on your computer:
+
+| what | where |
+|---|---|
+| your tries, and exercises you mark as done | in the exercise's own folder, `.grade/attempts.jsonl` |
+| focus sessions, and items you moved on the map | `~/.config/gh-md-editor/map/` |
+| roadmaps, which the home only reads | `~/.config/gh-md-editor/roadmaps/` |
+
+If one focus session in the file is damaged, only that session is hidden. The file is left as it is, so nothing is lost.
+
+Roadmaps show only when their files are on this computer. If you use the [gh-md-editor](https://github.com/luutuankiet/gh-md-editor) web IDE, you need version 0.205.0 or newer there. Open its Map once with sync on, so that it saves your roadmaps as files.
+
+The home has no timer, no search by meaning and no cloud sync of its own. You cannot edit roadmaps or skills in it; ask Claude in a chat to change them.
 
 ## Set up
 

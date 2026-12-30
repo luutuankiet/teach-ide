@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0
+
+- The exercise home: one tab with all your exercises and what you have learned. Run "Open Exercise Home", or point at the exercise list and press the home button above it.
+- Exercises: your progress, the last 26 weeks, and every exercise by topic. Filter the list, open, check or chat about an exercise, or mark one as done.
+- Map: your skills and exercises as a map with branches. Drag items where you want them. Optional colours show what you practiced in the last 12 weeks.
+- Roadmaps and Skills: each step, how far you are, and a prompt to copy for Claude. These pages are read-only.
+- Focus: pick a few exercises to work on now, give the session a name and notes, and end it when you are done.
+- Search by keyword through exercises, skills and roadmaps. Press `/` to go to the search field.
+- The home works offline. Checks and chats still need Claude.
+- A focus file with one damaged session is left as it is. Only that session is hidden.
+
 ## 0.3.0
 
 - New exercises go to one shared folder, `~/dev/exercises`, the same one gh-md-editor uses. They no longer go to your project's `tmp/` folder. Exercises already in a project still show.
