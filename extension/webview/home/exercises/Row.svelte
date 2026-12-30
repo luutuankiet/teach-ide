@@ -2,6 +2,8 @@
 <script lang="ts">
   import type { HomeExercise } from '../../../src/home/data';
   import type { ExerciseAction, FromHome } from '../../../src/home/messages';
+  import { changes } from '../focus/changes.svelte';
+  import { itemIdOf } from '../focus/sessions';
   import { STATE_NAMES } from './list';
   let { e, send }: { e: HomeExercise; send: (message: FromHome) => void } = $props();
 
@@ -17,6 +19,7 @@
 </script>
 
 <li data-dir={e.dir}>
+  <input type="checkbox" title="Pick it for a focus session" aria-label="Pick: {e.title}" value={itemIdOf(e)} bind:group={changes.picks} />
   <button class="title" data-stop title="Open {e.name}" onclick={() => run('open')}>{e.title}</button>
   <span class="state {e.coreState}"><span class="sign" aria-hidden="true">{SIGNS[e.coreState]}</span> {STATE_NAMES[e.coreState]}</span>
   <span class="facts">
@@ -34,7 +37,8 @@
 </li>
 
 <style>
-  li { display: grid; grid-template-columns: minmax(120px, 1fr) 118px 220px 270px; align-items: center; gap: 0 10px; min-height: 28px; padding: 0 12px 0 28px; }
+  input { position: absolute; left: 8px; margin: 0; }
+  li { position: relative; display: grid; grid-template-columns: minmax(120px, 1fr) 118px 220px 270px; align-items: center; gap: 0 10px; min-height: 28px; padding: 0 12px 0 28px; }
   li:hover, li:focus-within { background: var(--vscode-list-hoverBackground); }
   button { padding: 3px 6px; border: 0; background: none; color: var(--dim); font: inherit; font-size: 12px; cursor: pointer; }
   button:hover { color: var(--fg); text-decoration: underline; }

@@ -2,6 +2,7 @@
   // The frame: navigation, refresh, loading and problems. What a page shows is the page's own.
   import type { HomeData } from '../../src/home/data';
   import type { FromHome, HomeView, PageId, Target, ToHome } from '../../src/home/messages';
+  import { changes } from './focus/changes.svelte';
   import { PAGES } from './pages';
   import SearchField from './search/SearchField.svelte';
   import Problems from './shared/Problems.svelte';
@@ -20,6 +21,7 @@
 
   export function receive(message: ToHome) {
     if (message.type === 'data') { data = message.data; failed = ''; field.again(); }
+    if (message.type === 'saved') changes.receive(message);
     if (message.type === 'busy') busy = message.busy;
     if (message.type === 'failed') failed = message.message;
     if (message.type === 'found') field.receive(message.id, message.found);

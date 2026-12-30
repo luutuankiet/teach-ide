@@ -3,6 +3,7 @@
   import { onMount, tick, untrack } from 'svelte';
   import type { FromHome } from '../../../src/home/messages';
   import type { PageProps } from '../page-props';
+  import PickBar from '../focus/PickBar.svelte';
   import NoExercises from '../shared/NoExercises.svelte';
   import { filterTopics, levelsOf, readListView, STATE_NAMES, topicsOf } from './list';
   import Progress from './Progress.svelte';
@@ -106,6 +107,7 @@
       </section>
     {:else}<p>No exercise matches these filters.</p>{/each}
   </div>
+  <PickBar {data} {send} />
 {:else}<div class="text"><NoExercises {send} /></div>{/if}
 
 <style>
@@ -121,7 +123,7 @@
   .dim { color: var(--dim); font-size: 12px; font-weight: 400; }
   .place { flex-basis: 100%; padding-left: 16px; overflow-wrap: anywhere; }
   /* Keeps a focused row clear of the filters above and the edge below. */
-  section :global([data-stop]) { scroll-margin: 90px 0 30px; }
+  section :global([data-stop]) { scroll-margin: 90px 0 50px; }
   ul { margin: 0 0 6px; padding: 0; list-style: none; }
   p { padding: 4px 12px; }
 </style>

@@ -4,9 +4,9 @@ import * as vscode from 'vscode';
 import type { Exercise } from '../exercises';
 import type { HomeData } from './data';
 import { openHome, type Home } from './home';
-import { readMessage, readView, type ExerciseAction, type Save, type ToHome } from './messages';
+import { readMessage, readView, type ExerciseAction, type FocusChange, type Save, type ToHome } from './messages';
 import { homePage } from './page';
-import { saveChange } from './saves';
+import { saveChange, saveFocus } from './saves';
 import { HomeWatch } from './watch';
 
 const TYPE = 'teachIde.home';
@@ -30,6 +30,8 @@ export function registerHome(context: vscode.ExtensionContext, { find, reveal, l
   let panel: vscode.WebviewPanel | undefined;
   let watch: HomeWatch | undefined;
   let timer: NodeJS.Timeout | undefined;
+  /** Sent again when the tab is shown: a hidden tab gets no messages, and the page waits for this one. */
+  let lastSaved: ToHome | undefined;
 
   const post = (message: ToHome) => { void panel?.webview.postMessage(message); };
   const postData = () => { if (data) { watch?.follow(data); post({ type: 'data', data }); } };
@@ -71,7 +73,20 @@ export function registerHome(context: vscode.ExtensionContext, { find, reveal, l
     }
   }
 
+  /** The answer goes out after the new data, so the page then shows what is in the file, also when the change was refused. */
+  async function onFocus(change: FocusChange): Promise<void> {
+    const answer: ToHome = { type: 'saved', ask: change.ask, session: null, problem: null };
+    try { answer.session = await saveFocus(change); } catch (error) {
+      log(`Exercise home, focus session: ${error}`);
+      answer.problem = (error as Error).message;
+    }
+    await refresh();
+    lastSaved = answer;
+    post(answer);
+  }
+
   async function onSave(save: Save): Promise<void> {
+    if ('focus' in save) return onFocus(save.focus);
     try { if (!await saveChange(save, data)) return; } catch (error) {
       return void vscode.window.showWarningMessage(`This was not saved. ${(error as Error).message}`);
     }
@@ -106,6 +121,7 @@ export function registerHome(context: vscode.ExtensionContext, { find, reveal, l
       if (!webviewPanel.visible || wasVisible) { wasVisible = webviewPanel.visible; return; }
       wasVisible = true;
       postData(); // messages sent to a hidden page are lost
+      if (lastSaved) post(lastSaved);
       void refresh();
     });
     let wasVisible = opened.visible;
