@@ -8,7 +8,7 @@ Claude can write code faster than you can understand it. When you meet something
 
 ## What you get
 
-- **Practice what you just met.** Ask for an exercise about a topic, or about a choice in the code you are working on. It appears in the list on the left, with instructions and a file to complete.
+- **Practice what you just met.** Ask for an exercise about a topic, or about a choice in the code you are working on. It appears in the list on the left, with instructions and a file to complete. Clicking one reopens the window on that exercise alone, and the first row of the list takes you back to your project; set `teachIde.reopenWindow` to `false` to stay where you are.
 - **Know if you got it.** Press the check mark. Claude reads your work and answers "Passed" or "Almost there", with a short message that says why. The result of a check opens as a page at the front, with confetti on a pass. Set `teachIde.resultDisplay` to `notification` for the old way.
 - **Ask about the result.** Press "Chat about it" to go on from the check, or open a chat about any exercise at any time. If you fix your code while you talk, ask Claude to record a new verdict.
 - **Stop pasting your edits.** In exercise chats, Claude is told what changed in your files between its steps.

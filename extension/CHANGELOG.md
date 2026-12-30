@@ -6,6 +6,7 @@
 - The list also shows exercises in the shared folder that were made for the open project. With no folder open it shows all of them.
 - A new command, "Choose Exercise Folder", changes the shared folder. It is also a button above the list.
 - "Make a first exercise" works with no folder open.
+- Clicking an exercise reopens the window on that exercise's folder, with only its file open. The first row of the list, "Back to" and the project's name, returns to your project. You are asked first if unsaved files, running programs or chats would be lost. Set `teachIde.reopenWindow` to `false` to stay in the current window.
 - The result of a check opens as a page at the front, with confetti on a pass. Set `teachIde.resultDisplay` to `notification` for the old way.
 - A help page, "How exercises work": the steps, what to do when you are stuck, and phrases to copy. Open it with the question mark above the list or the chat, or with "Stuck?" at the bottom right while an exercise is open.
 
