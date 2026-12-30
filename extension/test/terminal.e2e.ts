@@ -7,19 +7,22 @@ import { openEditor, until, type Editor } from './editor.ts';
 const [app, vsix, scratch, shots] = process.argv.slice(2).map((p) => path.resolve(p));
 const dir = path.join(scratch, 'profile');
 const workspace = path.join(scratch, 'corner-bakery');
+const otherWorkspace = path.join(scratch, 'flower-shop');
 const bin = path.join(scratch, 'bin');
 const stubLog = path.join(scratch, 'stub.log');
 
 rmSync(scratch, { recursive: true, force: true });
-for (const folder of [bin, workspace, shots]) mkdirSync(folder, { recursive: true });
+for (const folder of [bin, workspace, otherWorkspace, shots]) mkdirSync(folder, { recursive: true });
 cpSync(path.join(import.meta.dirname, 'stub-claude.mjs'), path.join(bin, 'claude.mjs'));
 writeFileSync(path.join(bin, 'claude'), `#!/bin/sh\nexec node ${bin}/claude.mjs "$@"\n`);
 chmodSync(path.join(bin, 'claude'), 0o755);
 writeFileSync(path.join(workspace, 'solution.py'), Array.from({ length: 12 }, (_, i) => `line_${i + 1} = ${i + 1}\n`).join(''));
+writeFileSync(path.join(otherWorkspace, 'solution.py'), Array.from({ length: 12 }, (_, i) => `flower_${i + 1} = ${i + 1}\n`).join(''));
 writeFileSync(stubLog, '');
 
 const settings = { 'security.workspace.trust.enabled': false, 'git.enabled': false, 'chat.disableAIFeatures': true, 'terminal.integrated.gpuAcceleration': 'off' };
-const start = () => openEditor({ app, vsix, dir, workspace, settings, scale: 2, env: { PATH: `${bin}:${process.env.PATH}`, STUB_LOG: stubLog, STUB_PLAIN: '1' } });
+const base = { app, dir, workspace, settings, scale: 2, env: { PATH: `${bin}:${process.env.PATH}`, STUB_LOG: stubLog, STUB_PLAIN: '1' } };
+const start = () => openEditor({ ...base, vsix });
 const starts = () => readFileSync(stubLog, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((x) => x.event === 'start');
 
 let failed = 0;
@@ -44,6 +47,8 @@ async function runClaude(target: Editor = e) {
   await target.page.keyboard.press('Enter');
   return until('claude started', () => starts()[before]);
 }
+const ours = (env: Record<string, string>) => Object.keys(env).filter((name) => name.startsWith('TEACH_IDE')).sort().join(' ');
+const code = (target: Editor) => target.page.locator('.editor-instance .view-lines').first().innerText();
 /** Ctrl+clicks the link, answers what the editor asks, and returns the questions. */
 async function followLink(target: Editor = e) {
   const dialog = target.page.locator('.monaco-dialog-box');
@@ -91,7 +96,7 @@ await check('claude in a new terminal gets the link address, and nothing that ma
   await e.command('Terminal: Create New Terminal');
   await terminal().waitFor();
   const { env } = await runClaude();
-  const names = Object.keys(env).filter((name) => name.startsWith('TEACH_IDE')).sort().join(' ');
+  const names = ours(env);
   expect(names === 'TEACH_IDE_LINK_BASE TEACH_IDE_NODE', names);
   return env.TEACH_IDE_LINK_BASE;
 });
@@ -104,6 +109,23 @@ await check('a second click', async () => {
   await e.command('View: Close All Editors');
   return `the editor asked ${JSON.stringify(await followLink())}`;
 });
+await e.command('View: Close All Editors');
+const other = await e.secondWindow(otherWorkspace);
+await check('with two windows, each link opens the file in the window it was clicked in', async () => {
+  await other.page.bringToFront();
+  await other.pane().catch(() => {});
+  await other.command('Terminal: Create New Terminal');
+  await terminal(other).waitFor();
+  await runClaude(other);
+  await followLink(other).catch(async (error) => { await shot('two-windows-first', e); await shot('two-windows-second', other); throw new Error(`second window: ${error.message}; the first shows "${await e.place()}"`); });
+  expect(/flower_7/.test(await code(other)), `the second window shows ${await other.place()} of another folder`);
+  expect(!/solution/.test(await e.place()), `the first window opened ${await e.place()} too`);
+  await other.command('View: Close All Editors');
+  await e.page.bringToFront();
+  await followLink(e).catch(async (error) => { await shot('two-windows-first', e); await shot('two-windows-second', other); throw new Error(`first window: ${error.message}; the second shows "${await other.place()}"`); });
+  expect(/line_7/.test(await code(e)), `the first window shows ${await e.place()} of another folder`);
+  expect(!/solution/.test(await other.place()), `the second window opened ${await other.place()} too`);
+});
 await e.close();
 
 e = await start();
@@ -113,6 +135,29 @@ await check('a terminal the editor restores before the extension runs has the ad
   const { env } = await runClaude();
   await shot('restored');
   expect(env.TEACH_IDE_LINK_BASE && env.TEACH_IDE_NODE, JSON.stringify(env));
+});
+await e.close();
+
+e = await openEditor({ ...base, dir: path.join(scratch, 'late-profile') });
+await check('a terminal that was in use before teach-ide was installed has no address, a new one has it', async () => {
+  await e.command('Terminal: Create New Terminal');
+  await terminal().waitFor();
+  await prompt(e);
+  await terminal().click();
+  await e.page.keyboard.type('echo in use');
+  await e.page.keyboard.press('Enter');
+  e.install(vsix);
+  await e.pane().catch(() => {});
+  await e.page.waitForTimeout(3000);
+  const old = ours((await runClaude()).env);
+  await shot('old-terminal');
+  await e.command('Terminal: Create New Terminal');
+  await until('the second terminal', async () => await e.page.locator('.part.panel .monaco-list-row').count() === 2);
+  const fresh = ours((await runClaude()).env);
+  await shot('new-terminal-after-install');
+  const seen = `old terminal: "${old}", new terminal: "${fresh}"`;
+  expect(old === '' && fresh === 'TEACH_IDE_LINK_BASE TEACH_IDE_NODE', seen);
+  return seen;
 });
 await e.close();
 console.log(failed ? `${failed} failed` : 'all passed');
