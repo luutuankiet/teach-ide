@@ -1,9 +1,11 @@
 // What the exercise home does with messages, files and its tab, with stand-ins for the editor and the database.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { build } from 'esbuild';
 import { homeFixture } from './home-fixture.ts';
+import { learnerFolder } from './learner-folder.ts';
 
 const FAKES: Record<string, string> = {
   vscode: `
@@ -111,4 +113,21 @@ test('many file changes are one refresh; a hidden tab waits until it is shown', 
   home.dispose();
   await settle();
   assert.ok(fake.closed);
+});
+
+test('a mark by hand is written and brings new data; one that cannot be saved is said', async () => {
+  const { fake, dir } = await start();
+  fake.commands['teachIde.home']();
+  const [panel] = fake.panels, learner = learnerFolder();
+  try {
+    await panel.say({ type: 'ready' });
+    const real = path.join(learner.project, 'teaching-exercises/loops/03-nested');
+    fake.home.current().exercises[0].dir = real;
+    const mark = (at: string) => panel.say({ type: 'save', save: { mark: { dir: at, done: true } } });
+    await mark(real);
+    assert.match(readFileSync(path.join(real, '.grade/attempts.jsonl'), 'utf8'), /"event":"manual-complete"/);
+    assert.deepEqual([fake.refreshes, fake.warned.length], [2, 0]);
+    await mark(dir);
+    assert.deepEqual([fake.refreshes, fake.warned.length], [2, 1]);
+  } finally { learner.end(); }
 });

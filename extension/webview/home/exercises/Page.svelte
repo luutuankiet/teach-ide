@@ -95,15 +95,14 @@
   </div>
   <div bind:this={list}>
     {#each shown as topic (topic.path)}
-      {@const isOpen = !folded.has(topic.path)}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <section onkeydown={onKey}>
-        <h3><button data-stop aria-expanded={isOpen} onclick={() => toggle(topic.path)}>
-          <span class="arrow" aria-hidden="true">{isOpen ? '▾' : '▸'}</span><span class="name">{topic.title}</span>
+        <h3><button data-stop aria-expanded={!folded.has(topic.path)} onclick={() => toggle(topic.path)}>
+          <span class="arrow" aria-hidden="true">{!folded.has(topic.path) ? '▾' : '▸'}</span><span class="name">{topic.title}</span>
           <span class="dim">{topic.passed}/{topic.total} passed{topic.marked ? `, ${topic.marked} marked` : ''}{isFiltered ? `, ${topic.rows.length} shown` : ''}</span>
           {#if topic.place}<span class="dim place">{topic.place}</span>{/if}
         </button></h3>
-        {#if isOpen}<ul>{#each topic.rows as e (e.dir)}<Row {e} send={sendFromRow} />{/each}</ul>{/if}
+        {#if !folded.has(topic.path)}<ul>{#each topic.rows as e (e.dir)}<Row {e} send={sendFromRow} />{/each}</ul>{/if}
       </section>
     {:else}<p>No exercise matches these filters.</p>{/each}
   </div>

@@ -5,7 +5,7 @@
   import { STATE_NAMES } from './list';
   let { e, send }: { e: HomeExercise; send: (message: FromHome) => void } = $props();
 
-  const SIGNS = { made: '○', trying: '◐', passed: '✓', marked: '✎' };
+  const SIGNS = { made: '○', trying: '•', passed: '✓', marked: '✎' };
   const ACTIONS: { action: ExerciseAction; label: string; hint: string }[] = [
     { action: 'check', label: 'Check', hint: 'Check your answer' },
     { action: 'chat', label: 'Chat', hint: 'Chat about this exercise' },
@@ -18,7 +18,7 @@
 
 <li data-dir={e.dir}>
   <button class="title" data-stop title="Open {e.name}" onclick={() => run('open')}>{e.title}</button>
-  <span class="state {e.coreState}"><span aria-hidden="true">{SIGNS[e.coreState]}</span> {STATE_NAMES[e.coreState]}</span>
+  <span class="state {e.coreState}"><span class="sign" aria-hidden="true">{SIGNS[e.coreState]}</span> {STATE_NAMES[e.coreState]}</span>
   <span class="facts">
     {#if e.level}<span class="level">{e.level}</span>{/if}
     <span class="tries">{e.tries === 1 ? '1 try' : `${e.tries} tries`}</span>
@@ -40,6 +40,7 @@
   button:hover { color: var(--fg); text-decoration: underline; }
   .title { justify-self: start; max-width: 100%; padding: 4px 2px; color: var(--fg); font-size: 13px; text-align: left; overflow-wrap: anywhere; }
   .state { white-space: nowrap; color: var(--dim); }
+  .sign { display: inline-block; width: 14px; font-style: normal; text-align: center; }
   .passed { color: var(--accent); }
   .trying { color: var(--fg); }
   .marked { font-style: italic; }

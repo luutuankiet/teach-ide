@@ -64,10 +64,11 @@ One editor tab holds one Svelte app. The editor side sends the whole answer of `
 | the tab, its restore after a reload, refreshes, commands | `src/home/panel.ts`; `watch.ts` says which files cause a refresh |
 | messages both ways, and the check that refuses others | `src/home/messages.ts` |
 | types of the data | `src/home/data.ts`, written by hand: change it together with `home-data.mjs` |
-| writing the learner's files | `src/home/saves.ts`, which does nothing yet |
+| writing the learner's files | `src/home/saves.ts`: marks by hand; map pins are not saved yet |
 | navigation, loading, problems | `webview/home/Home.svelte` |
 | a page | `webview/home/<id>/Page.svelte`, one folder each; the map draws with the copied `MapCanvas` |
 | search field in the header | `webview/home/search/`; `/` goes to it |
+| the exercise list: filters, topics, activity | `webview/home/exercises/`; `list.ts` has the rules, without page code |
 | parts that several pages use | `webview/home/shared/`; colours and buttons are in `webview/svelte-page.css` |
 
 **To fill a page**, work in its folder. It gets `data`, `view`, `setView` and `send` (`page-props.ts`). `view` is any small JSON object the page wants back after a reload or in a new tab. It may come from an older version, so check each field. Read it once at the start: the page is built again when the reader comes back to it.
@@ -86,6 +87,10 @@ The page is built again each time, also when it is already open. It reads `view.
 
 - Pages may not use inline styles in HTML text, outside files or `eval`: the content rule blocks them. Styles in a `.svelte` file and Svelte's `style:` directive work.
 - A page asks for an exercise by its `dir`. The editor side runs nothing for a folder that is not in the data.
+- Count passes with `coreState`. The learning graph's `state` says `done` for a mark by hand too.
+- A mark by hand is a `manual-complete` row in the exercise's attempts log, and undoing it a `reopened` row. `saves.ts` reads the log again first, as the page may be old.
+- The data does not say which exercises belong to the open project, so the list has no filter for it.
+- In a test, set `HOME` as well as `GH_MD_EDITOR_HOME` (`test/learner-folder.ts` does). Otherwise the shared exercise folder of the computer is read too.
 - The tab keeps running while hidden, but messages to it are lost then. `panel.ts` sends the data again when it is shown.
 
 ## Easy to miss
