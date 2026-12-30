@@ -119,6 +119,12 @@
     ],
     "commands": [
       {
+        "command": "teachIde.home",
+        "title": "Open Exercise Home",
+        "category": "Teach",
+        "icon": "$(home)"
+      },
+      {
         "command": "teachIde.help",
         "title": "How exercises work",
         "category": "teach-ide",
@@ -243,6 +249,11 @@
     ],
     "menus": {
       "view/title": [
+        {
+          "command": "teachIde.home",
+          "when": "view == teachIde.exercises",
+          "group": "navigation@0"
+        },
         {
           "command": "teachIde.help",
           "when": "view == teachIde.exercises",

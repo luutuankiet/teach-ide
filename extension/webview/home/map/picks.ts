@@ -1,7 +1,7 @@
 // Picking exercises on the map to make a focus session from. Pure functions: the page keeps the picks,
 // the map says what a click would change. The rules are those of gh-md-editor's `src/lib/pick.svelte.ts`.
-import type { LearningGraph } from '../../src/lib/web/src/lib/learning-graph';
-import { exercisesIn } from '../../src/lib/web/src/lib/select-index';
+import type { LearningGraph } from '../../../src/lib/web/src/lib/learning-graph';
+import { exercisesIn } from '../../../src/lib/web/src/lib/select-index';
 
 /** `picked`: exercise ids. `finished`: done, skipped or archived ones, which picking a whole branch leaves out. */
 export type PickState = { picked: ReadonlySet<string>; finished: ReadonlySet<string> };

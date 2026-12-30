@@ -7,4 +7,13 @@ body { margin: 0; padding: 0; color: var(--fg); background: var(--bg); font-fami
   --edge: var(--line);
   --accent: var(--vscode-textLink-foreground);
   --warm: var(--vscode-charts-orange); }
-#page { height: 100vh; }
+#page { display: flex; flex-direction: column; height: 100vh; }
+:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+.text { max-width: 640px; padding: 4px 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.text h2 { font-size: 16px; font-weight: 600; }
+.button { padding: 4px 10px; border: 1px solid var(--vscode-contrastBorder, var(--vscode-button-border, transparent)); border-radius: 2px; font: inherit; cursor: pointer;
+  color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
+.button:hover { background: var(--vscode-button-secondaryHoverBackground); }
+.button.main { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+.button.main:hover { background: var(--vscode-button-hoverBackground); }
+.button:disabled { opacity: .6; cursor: default; }

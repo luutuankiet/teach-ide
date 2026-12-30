@@ -12,6 +12,7 @@ import { FilesView } from './files-view';
 import { appendAttempt, readExercise, roadmapFolder, transcripts, type Exercise } from './exercises';
 import { grade, type GradeResult } from './grade';
 import { registerHelp } from './help';
+import { registerHome } from './home/panel';
 import { mark } from './marks';
 import { NewFolders } from './new-folders';
 import { ResultPage } from './result';
@@ -38,8 +39,20 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
 
   context.subscriptions.push(registerHelp(context, () => tree.exercises.length > 0));
 
+  const home = registerHome(context, {
+    find: async (dir) => tree.exercises.find((e) => e.dir === dir) ?? await readExercise(dir),
+    reveal: async (exercise) => {
+      const listed = tree.exercises.find((e) => e.dir === exercise.dir);
+      if (listed) return view.reveal(listed, { select: true, focus: true });
+      void vscode.window.showInformationMessage(`${exercise.name} is not in the list of this window: it belongs to another project.`);
+    },
+    log: (text) => log.appendLine(text),
+  });
+  context.subscriptions.push(home);
+
   const refresh = async (fresh = false) => {
     await tree.refresh(fresh);
+    if (fresh) home.changed();
     await mark('hasExercises', tree.exercises.length > 0);
   };
 

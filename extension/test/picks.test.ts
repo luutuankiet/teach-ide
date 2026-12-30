@@ -5,8 +5,8 @@ import test from 'node:test';
 import { build } from 'esbuild';
 
 // picks.ts imports files without their extension, as the web does, so node cannot load it as it is.
-const bundle = await build({ entryPoints: [path.join(import.meta.dirname, '../webview/map/picks.ts')], bundle: true, format: 'esm', write: false });
-const { extendPick, pickedLine, pickedOf, pickEntry, togglePick }: typeof import('../webview/map/picks') =
+const bundle = await build({ entryPoints: [path.join(import.meta.dirname, '../webview/home/map/picks.ts')], bundle: true, format: 'esm', write: false });
+const { extendPick, pickedLine, pickedOf, pickEntry, togglePick }: typeof import('../webview/home/map/picks') =
   await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
 
 const BRANCH = ['ex:a/1', 'ex:a/2', 'ex:a/3'];

@@ -1,16 +1,19 @@
-// Does the learning map run in a webview page, under the page's content rule? `npm run build` first.
+// Does the Map page of the exercise home run, under the page's content rule? `npm run build` first.
 //   node --experimental-strip-types --no-warnings test/map.e2e.ts <folder for pictures>
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { mapPage } from '../src/map-page.ts';
-import { mapInput, TOPIC_IDS } from './map-fixture.ts';
+import { homePage } from '../src/home/page.ts';
+import { homeFixture } from './home-fixture.ts';
+import { TOPIC_IDS } from './map-fixture.ts';
 import { openPage } from './webview-harness.ts';
 
 const pictures = process.argv[2];
-const open = (count: number) => openPage({ html: mapPage, name: 'map', answer: (message) => ('ready' in message ? { input: mapInput(count) } : null) });
+const open = (count: number, opened: string[] = []) => openPage({ html: homePage, name: 'home', state: { page: 'map', pages: { map: { opened } } },
+  answer: (message) => (message.type === 'ready' ? { type: 'data', data: homeFixture(count) } : null) });
 type Opened = Awaited<ReturnType<typeof open>>;
 const settle = (map: Opened) => map.page.waitForTimeout(1500);
-const last = (map: Opened, key: string) => map.sent.findLast((message) => key in message)?.[key];
+const view = (map: Opened) => map.page.evaluate(() => (window as any).savedState.pages.map);
+const pins = (map: Opened) => map.sent.findLast((message) => message.type === 'save')?.save.pins;
 
 /** Items are drawn on a canvas: the pointer's shape tells where one is. From the bottom up: a fold mark sits above its item. */
 async function findItem(map: Opened) {
@@ -24,8 +27,7 @@ const background = (map: Opened) => map.page.evaluate(() => [...document.querySe
 
 /** Time between frames while the reader drags the whole map around. */
 async function frameTimes(count: number) {
-  const map = await open(count);
-  await map.send({ opened: TOPIC_IDS });
+  const map = await open(count, TOPIC_IDS);
   await settle(map);
   await map.page.evaluate(() => {
     const times: number[] = (window as any).frames_ = [];
@@ -54,13 +56,13 @@ try {
   const item = await findItem(map);
   await map.page.mouse.click(item.x, item.y);
   await map.page.waitForTimeout(800);
-  assert.ok(last(map, 'selected'), 'a click selects an item');
-  console.log('ok: a click selects', last(map, 'selected'));
+  assert.ok((await view(map)).selected, 'a click selects an item');
+  console.log('ok: a click selects', (await view(map)).selected);
 
   await map.page.keyboard.press('x');
   await map.page.waitForTimeout(200);
-  assert.ok(last(map, 'picked')?.length, 'x picks');
-  console.log('ok: x picks', last(map, 'picked').length, 'exercises');
+  assert.ok((await view(map)).picked.length, 'x picks');
+  console.log('ok: x picks', (await view(map)).picked.length, 'exercises');
 
   const from = await findItem(map);
   await map.page.mouse.move(from.x, from.y);
@@ -68,11 +70,11 @@ try {
   await map.page.mouse.move(from.x + 70, from.y - 50, { steps: 8 });
   await map.page.mouse.up();
   await map.page.waitForTimeout(200);
-  assert.ok(Object.keys(last(map, 'pins') ?? {}).length, 'a drag sends pins');
-  console.log('ok: a drag sends pins', JSON.stringify(last(map, 'pins')));
+  assert.ok(Object.keys(pins(map) ?? {}).length, 'a drag sends pins');
+  console.log('ok: a drag sends pins', JSON.stringify(pins(map)));
 
   await map.page.getByRole('button', { name: /Legend/ }).click();
-  assert.equal(last(map, 'legendOpen'), true);
+  assert.equal((await view(map)).legendOpen, true);
   assert.deepEqual(await background(map), [31, 31, 31]);
   await map.theme('light');
   await map.page.waitForTimeout(300);
