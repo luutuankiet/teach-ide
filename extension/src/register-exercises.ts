@@ -11,6 +11,8 @@ import { appendAttempt, readExercise, roadmapFolder, transcripts, type Exercise 
 import { grade, type GradeResult } from './grade';
 import { mark } from './marks';
 import { NewFolders } from './new-folders';
+import { ResultPage } from './result';
+import { resultTitle } from './result-page';
 import { Setup } from './setup';
 import { ExerciseTree, RoadmapTree } from './tree';
 import { requireTrust } from './trust';
@@ -23,8 +25,9 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
   const roadmaps = new RoadmapTree();
   const setup = new Setup(context, chats, () => tree.exercises.length);
   const log = vscode.window.createOutputChannel('teach-ide');
+  const page = new ResultPage(vscode.Uri.joinPath(context.extensionUri, 'dist'), (text) => log.appendLine(text));
   const view = vscode.window.createTreeView('teachIde.exercises', { treeDataProvider: tree });
-  context.subscriptions.push(log, view, checkButton(tree), vscode.window.registerTreeDataProvider('teachIde.roadmaps', roadmaps));
+  context.subscriptions.push(log, page, view, checkButton(tree), vscode.window.registerTreeDataProvider('teachIde.roadmaps', roadmaps));
 
   const refresh = async (fresh = false) => {
     await tree.refresh(fresh);
@@ -75,7 +78,7 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
     } finally {
       await refresh().finally(() => tree.setChecking(dir, false)); // read first, so the button never shows the old result
     }
-    void showVerdict(exercise, result);
+    void showVerdict(exercise, result.verdict === 'pass', result.message);
   }
 
   async function showProblem(message: string): Promise<void> {
@@ -84,10 +87,16 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
     if (answer === 'Show details') log.show();
   }
 
-  async function showVerdict(exercise: Exercise, result: GradeResult & { verdict: string }): Promise<void> {
-    const passed = result.verdict === 'pass';
+  async function showVerdict(exercise: Exercise, passed: boolean, message: string): Promise<void> {
+    const { dir, name } = exercise;
+    const chat = 'Chat about it';
+    if (setting('resultDisplay') !== 'notification') {
+      const tries = (await readExercise(dir))?.tries ?? exercise.tries + 1;
+      const shown = await page.show({ passed, exercise: name, message, tries, actions: [chat] }, () => void chatAbout(exercise)).catch(() => false);
+      if (shown) return;
+    }
     const show = passed ? vscode.window.showInformationMessage : vscode.window.showWarningMessage;
-    const answer = await show(`${passed ? 'Passed' : 'Almost there'}: ${exercise.name}. ${(result as { message: string }).message}`, 'Chat about it');
+    const answer = await show(`${resultTitle(passed)}: ${name}. ${message}`, chat);
     if (answer) await chatAbout(exercise);
   }
 

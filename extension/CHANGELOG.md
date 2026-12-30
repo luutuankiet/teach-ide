@@ -6,6 +6,7 @@
 - The list also shows exercises in the shared folder that were made for the open project. With no folder open it shows all of them.
 - A new command, "Choose Exercise Folder", changes the shared folder. It is also a button above the list.
 - "Make a first exercise" works with no folder open.
+- The result of a check opens as a page at the front, with confetti on a pass. Set `teachIde.resultDisplay` to `notification` for the old way.
 
 ## 0.2.0
 

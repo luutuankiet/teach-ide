@@ -1,0 +1,21 @@
+html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
+body { display: grid; place-items: center; background: var(--vscode-editor-background); }
+canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
+main { --accent: var(--vscode-testing-iconPassed); box-sizing: border-box; width: min(620px, 92vw); max-height: 92vh; overflow: hidden auto; overflow-wrap: anywhere; padding: 24px 26px;
+  border: 1px solid var(--accent); border-left-width: 5px; border-radius: 10px; font-size: 14px; line-height: 1.5;
+  background: var(--vscode-editorWidget-background); color: var(--vscode-foreground); animation: rise .35s ease-out; }
+main.retry { --accent: var(--vscode-notificationsWarningIcon-foreground); animation: shake .45s; }
+h1 { width: fit-content; margin: 6px 0; font-size: 24px; color: var(--accent); }
+.pass h1 { animation: pop .5s .15s ease-out; transform-origin: left; }
+p { white-space: pre-wrap; }
+footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+footer span { margin-right: auto; }
+button { padding: 7px 16px; border-radius: 6px; border: 1px solid var(--vscode-button-border, var(--vscode-contrastBorder, transparent)); cursor: pointer; font: inherit;
+  background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
+button.main { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+button:focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: 2px; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+@keyframes pop { 50% { transform: scale(1.18); } }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { main, .pass h1 { animation: none; } }
+.vscode-reduce-motion main, .vscode-reduce-motion .pass h1 { animation: none; }

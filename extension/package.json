@@ -264,6 +264,28 @@
         }
       ]
     },
+    "customEditors": [
+      {
+        "viewType": "teachIde.result",
+        "displayName": "Check result",
+        "priority": "option",
+        "selector": [
+          {
+            "filenamePattern": "teach-ide-result:/**"
+          }
+        ]
+      }
+    ],
+    "resourceLabelFormatters": [
+      {
+        "scheme": "teach-ide-result",
+        "formatting": {
+          "label": "${path}",
+          "separator": "/",
+          "stripPathStartingSeparator": true
+        }
+      }
+    ],
     "configuration": {
       "title": "teach-ide",
       "properties": {
@@ -278,6 +300,19 @@
           "default": "claude-sonnet-5-5",
           "scope": "machine",
           "description": "Model used by Check solution."
+        },
+        "teachIde.resultDisplay": {
+          "type": "string",
+          "enum": [
+            "popup",
+            "notification"
+          ],
+          "enumDescriptions": [
+            "A page at the front of the window. An editor without pop-up windows shows it in a tab.",
+            "A small notification at the bottom right."
+          ],
+          "default": "popup",
+          "description": "How Check solution shows its result."
         },
         "teachIde.chatFontSize": {
           "type": [
