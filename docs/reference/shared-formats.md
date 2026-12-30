@@ -1,0 +1,29 @@
+---
+title: Files shared with gh-md-editor
+summary: which folders, files and settings both products read, and the two source files never to edit here
+verified: 2026-12-30
+---
+
+# Files shared with gh-md-editor
+
+teach-ide and [gh-md-editor](https://github.com/luutuankiet/gh-md-editor) read the same exercises and roadmaps on one computer. A format change must land in both. Its side is described in [teach-ide-extension.md](https://github.com/luutuankiet/gh-md-editor/blob/main/docs/reference/teach-ide-extension.md).
+
+## Two copied files
+
+`extension/src/lib/exercise-scan.mjs` and `extension/src/lib/exercise-attempts.mjs` are byte-for-byte copies of the files with those names in gh-md-editor's `server/`. **Never edit them here.** Change them there, then copy them again. No test compares them, so an edit here would go unnoticed until the two products list different exercises.
+
+## In an exercise, `teaching-exercises/<topic>/<exercise>/`
+
+| file | meaning |
+|---|---|
+| `README.md` | an `Entrypoint: <file>` line names the file to open; without it, the first `ex.*` file |
+| `.grade/attempts.jsonl` | one JSON row per event: `graded`, `manual-complete`, `reopened`, `chat-deleted` |
+| `.grade/root.json` | the repository the exercise was made for |
+
+## In `~/.config/gh-md-editor/`
+
+`settings.json` (with the shared exercise folder), `exercises/`, `exercise-moves/moved.json` and `roadmaps/`. `XDG_CONFIG_HOME` moves this folder. `GH_MD_EDITOR_HOME` replaces it with `$GH_MD_EDITOR_HOME/config`. The extension only reads roadmaps.
+
+## Hooks of both products
+
+Chats set `GMD_EXERCISE_CONTEXT=1`. gh-md-editor's own hook goes quiet when it sees it, so the exercise context is given once.

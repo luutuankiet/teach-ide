@@ -1,3 +1,9 @@
+---
+title: Releasing
+summary: the screenshots, README updates and version numbers a release needs before its tag is pushed
+verified: 2026-12-30
+---
+
 # Releasing
 
 Pushing a tag such as `v1.2.3` runs `.github/workflows/publish.yml`. It creates the GitHub release and publishes to the VS Code Marketplace and Open VSX. The stores never take the same version twice, so check everything before you push the tag.
