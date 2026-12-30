@@ -16,10 +16,38 @@ export const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v)
 export const isDir = (p) => { try { return statSync(p).isDirectory(); } catch { return false; } };
 export const readText = (p) => { try { return readFileSync(p, 'utf8'); } catch { return null; } };
 export const entries = (p) => { try { return readdirSync(p, { withFileTypes: true }); } catch { return []; } };
-/** The object in a JSON file, or null when it is missing or broken. */
-const readObject = (file) => {
-  try { const value = JSON.parse(readText(file)); return isObject(value) ? value : null; } catch { return null; }
-};
+
+// Readers that take `problems` add {code, file, message} to it for whatever is there but cannot be
+// used. A missing file is no problem. A message never quotes a file, as files hold private titles.
+const isMissing = (e) => e.code === 'ENOENT' || e.code === 'ENOTDIR';
+const unreadable = (file, e) => ({ code: 'unreadable', file, message: `${file} cannot be read (${e.code ?? 'unknown error'})` });
+
+function textOf(file, problems) {
+  try { return readFileSync(file, 'utf8'); } catch (e) {
+    if (!isMissing(e)) problems.push(unreadable(file, e));
+    return null;
+  }
+}
+/** The folders in `dir`. */
+function foldersIn(dir, problems) {
+  try { return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => path.join(dir, e.name)); } catch (e) {
+    if (!isMissing(e)) problems.push(unreadable(dir, e));
+    return [];
+  }
+}
+/** The object in a JSON file, or null when it is missing, broken or refused by `problemOf`. */
+export function readObject(file, problems = [], problemOf = () => null) {
+  const text = textOf(file, problems);
+  if (text === null) return null;
+  let value;
+  try { value = JSON.parse(text); } catch {
+    problems.push({ code: 'not-json', file, message: `${file} is not valid JSON` });
+    return null;
+  }
+  const wrong = isObject(value) ? problemOf(value) : 'is not a JSON object';
+  if (wrong) problems.push({ code: 'bad-content', file, message: `${file}: ${wrong}` });
+  return wrong ? null : value;
+}
 
 // ---------- where the exercises are ----------
 
@@ -29,8 +57,8 @@ function setsBelow(start, depth) {
   if (depth === 0) return [];
   return entries(start).filter((e) => e.isDirectory() && !SKIP.has(e.name)).flatMap((e) => setsBelow(path.join(start, e.name), depth - 1));
 }
-const exercisesBelow = (start, depth) => setsBelow(start, depth).flatMap((set) => entries(set).filter((t) => t.isDirectory())
-  .flatMap((topic) => entries(path.join(set, topic.name)).filter((e) => e.isDirectory()).map((e) => path.join(set, topic.name, e.name))));
+const exercisesBelow = (start, depth, problems) => setsBelow(start, depth)
+  .flatMap((set) => foldersIn(set, problems)).flatMap((topic) => foldersIn(topic, problems));
 
 // One record per exercise, in gh-md-editor's format: its name comes from the exercise's real path.
 const recordDir = () => path.join(configHome(), 'exercises');
@@ -53,10 +81,12 @@ export function remember(dir) {
   } catch { /* the exercise still works, it is only not remembered */ } finally { if (temp) rmSync(temp, { force: true }); }
 }
 
-/** The remembered folders. One that is gone is left out, but its record stays: a disk may be unplugged. */
-function rememberedExercises() {
-  const moves = readObject(path.join(configHome(), 'exercise-moves', 'moved.json'));
-  const moved = moves?.version === 1 && isObject(moves.moved) ? moves.moved : {};
+const movesProblem = (m) => (m.version === 1 && isObject(m.moved) ? null : 'is not a list of moves this version knows');
+const recordProblem = (r) => (typeof r.path === 'string' && path.isAbsolute(r.path) ? null : 'names no exercise folder');
+
+/** The remembered folders. A record stays when its folder is gone: a disk may be unplugged. */
+function rememberedExercises(problems) {
+  const moved = readObject(path.join(configHome(), 'exercise-moves', 'moved.json'), problems, movesProblem)?.moved ?? {};
   const nowAt = (dir) => {
     let at = dir;
     for (let hop = 0; hop < 4 && !isDir(at); hop++) {
@@ -66,35 +96,53 @@ function rememberedExercises() {
     }
     return at;
   };
-  return entries(recordDir()).filter((e) => /^[0-9a-f]{16}\.json$/.test(e.name))
-    .map((e) => readObject(path.join(recordDir(), e.name))?.path)
-    .filter((p) => typeof p === 'string' && path.isAbsolute(p)).map(nowAt);
+  let names = [];
+  try { names = readdirSync(recordDir()); } catch (e) { if (!isMissing(e)) problems.push(unreadable(recordDir(), e)); }
+  return names.filter((name) => /^[0-9a-f]{16}\.json$/.test(name))
+    .flatMap((name) => readObject(path.join(recordDir(), name), problems, recordProblem)?.path ?? [])
+    .map(nowAt).filter((dir) => isDir(dir) || !moved[dir]?.deleted);
 }
 
-/** Every exercise of the learner: this project's, the shared folder's and the remembered ones, without the ignored folders. */
-export function allExercises(project) {
+/**
+ * Every exercise of the learner: those of the projects (one folder or a list), the shared folder's
+ * and the remembered ones, without the ignored folders. `save: false` writes nothing. `problems`
+ * and `missing` are lists to fill: what cannot be read, and remembered folders that are gone.
+ */
+export function allExercises(projects, { save = true, problems = [], missing = [] } = {}) {
   const { settings } = readSettings();
   const home = homeFolder(settings);
   const ignored = ignoredFolders(settings);
-  const realOf = (dirs) => dirs.filter((d) => isDir(path.join(d, '.grade'))).map((d) => realpathSync(d))
-    .filter((d) => !ignored.some((folder) => under(d, folder)));
-  const found = realOf([...exercisesBelow(project, PROJECT_DEPTH), ...(home ? exercisesBelow(home, HOME_DEPTH) : [])]);
-  found.forEach(remember); // also catches those made or graded outside this command
-  return [...new Set([...found, ...realOf(rememberedExercises())])].map(readExercise);
+  const isShown = (dir) => !ignored.some((folder) => under(dir, folder));
+  const isExercise = (dir) => {
+    try { return statSync(path.join(dir, '.grade')).isDirectory(); } catch (e) {
+      if (!isMissing(e) && isShown(dir)) problems.push(unreadable(dir, e));
+      return false;
+    }
+  };
+  const realOf = (dirs) => dirs.filter(isExercise).map((d) => realpathSync(d)).filter(isShown);
+  const inProjects = [projects].flat().flatMap((project) => exercisesBelow(project, PROJECT_DEPTH, problems));
+  const found = realOf([...inProjects, ...(home ? exercisesBelow(home, HOME_DEPTH, problems) : [])]);
+  if (save) found.forEach(remember); // also catches those made or graded outside this command
+  const remembered = rememberedExercises(problems);
+  missing.push(...remembered.filter((dir) => !existsSync(dir) && isShown(dir)));
+  return [...new Set([...found, ...realOf(remembered)])].map((dir) => readExercise(dir, problems));
 }
 
 // ---------- one exercise ----------
 
 /** The rows of an attempts log. A torn line and a row delivered twice are left out. */
-function attemptsOf(text) {
+function attemptsOf(file, problems) {
   const seen = new Set();
-  const rows = text.split('\n').flatMap((line) => {
-    let row;
-    try { row = JSON.parse(line); } catch { return []; }
-    if (!isObject(row) || (row.eid && seen.has(row.eid))) return [];
+  let torn = 0;
+  const rows = (textOf(file, problems) ?? '').split('\n').filter((line) => line.trim()).flatMap((line) => {
+    let row = null;
+    try { row = JSON.parse(line); } catch { /* counted below */ }
+    if (!isObject(row)) { torn++; return []; }
+    if (row.eid && seen.has(row.eid)) return [];
     seen.add(row.eid);
     return [row];
   });
+  if (torn) problems.push({ code: 'torn-lines', file, message: `${file}: ${torn} ${torn === 1 ? 'line' : 'lines'} cannot be read; the other lines still count` });
   const reopened = rows.findLastIndex((r) => r.event === 'reopened');
   return rows.filter((r, i) => !(r.event === 'manual-complete' && i < reopened));
 }
@@ -103,9 +151,9 @@ function attemptsOf(text) {
  * One exercise and its state: `made` (never graded), `trying` (graded, no pass), `passed` (by the
  * grader) or `marked` (the learner ticked it off; no proof).
  */
-export function readExercise(dir) {
-  const card = readObject(path.join(dir, '.grade', 'lesson.json')) ?? {};
-  const rows = attemptsOf(readText(path.join(dir, '.grade', 'attempts.jsonl')) ?? '');
+export function readExercise(dir, problems = []) {
+  const card = readObject(path.join(dir, '.grade', 'lesson.json'), problems) ?? {};
+  const rows = attemptsOf(path.join(dir, '.grade', 'attempts.jsonl'), problems);
   const isDated = (r) => typeof r.ts === 'string' && Number.isFinite(Date.parse(r.ts));
   const graded = rows.filter((r) => r.event === 'graded').sort((a, b) => String(a.ts ?? '').localeCompare(String(b.ts ?? '')));
   const passed = graded.filter((r) => r.verdict === 'pass');
@@ -114,6 +162,7 @@ export function readExercise(dir) {
     dir, card, tries: graded.length,
     state: passed.length ? 'passed' : marked ? 'marked' : graded.length ? 'trying' : 'made',
     passes: passed.filter(isDated).map((r) => r.ts),
+    graded: graded.filter(isDated).map((r) => ({ ts: r.ts, pass: r.verdict === 'pass' })),
     name: path.relative(path.resolve(dir, '../..'), dir),
     level: LEVELS.includes(card.difficulty) ? card.difficulty : 'core',
     firstTry: graded[0]?.verdict === 'pass',
@@ -166,6 +215,11 @@ const KIND_AT = ['milestone', 'topic', 'skill'];
 export function skillMap(starterFile) {
   const own = readObject(path.join(configHome(), 'roadmaps', 'skill-map.json'));
   if (Array.isArray(own?.nodes) && own.nodes.every((n) => isObject(n) && typeof n.id === 'string')) return own;
+  return starterSkillMap(starterFile);
+}
+
+/** The skill map that comes with teach-ide. */
+export function starterSkillMap(starterFile) {
   const starter = JSON.parse(readFileSync(starterFile ?? defaultStarter(), 'utf8'));
   const flat = (list, parent, depth = 0) => list.flatMap((s, order) => {
     const id = `skills.${s.id}`;
@@ -176,11 +230,14 @@ export function skillMap(starterFile) {
 }
 
 /** Each skill with its state and how many of its exercises are passed, in progress and waiting. */
-export function skillCounts(exercises, starterFile) {
-  const map = skillMap(starterFile);
+export const skillCounts = (exercises, starterFile) => countsOf(skillMap(starterFile), exercises);
+
+/** The same for a skill map that is already read. */
+export function countsOf(map, exercises, progress = {}) {
   const parents = new Set(map.nodes.map((n) => n.parent));
-  return nodeStates(map, exercises).map((node) => {
-    const count = (state) => exercisesFor(node, exercises).filter((e) => e.state === state).length;
+  return nodeStates(map, exercises, progress).map((node) => {
+    const mine = exercisesFor(node, exercises);
+    const count = (state) => mine.filter((e) => e.state === state).length;
     return { ...node, isGroup: parents.has(node.id), passed: count('passed'), trying: count('trying'), made: count('made') };
   });
 }

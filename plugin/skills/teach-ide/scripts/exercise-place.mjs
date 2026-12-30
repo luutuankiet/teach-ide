@@ -144,7 +144,7 @@ export function saveHome(value) {
 const expand = (text, homeDir) => (text === '~' || text.startsWith('~/') ? path.join(homeDir, text.slice(1)) : text);
 
 /** {home, error, warning} for a value of the setting; an empty one means the default. Creates nothing. */
-function locateHome(value, settings) {
+export function locateHome(value, settings) {
   const homeDir = homedir();
   const no = (error) => ({ home: null, error, warning: null });
   if (value !== undefined && value !== null && typeof value !== 'string') return no('the exercise folder must be text');
