@@ -304,7 +304,9 @@ briefed with the path to [link-check.md](link-check.md), the concept, and the
 entries. An entry is a URL or a description of the page you want ("the
 pydantic docs page on strict mode"). It returns one table: status, title,
 URL, one line. Put only `ok` or `replaced` links in the README. Local files in
-the repo need no check; read the line you cite.
+the repo need no check; read the line you cite. Without subagents, check with
+`curl` and print only the status, the title and whether the page has an element
+with the id after `#`.
 
 ### 2b. Cold-read it before handover
 
