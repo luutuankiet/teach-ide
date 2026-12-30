@@ -69,7 +69,8 @@ const ok = (what: string) => console.log(`ok: ${what}`);
   await home.page.getByText('2 problems with your files').click();
   assert.ok(await home.page.getByText('/learner/2.json cannot be read').isVisible());
   await home.shot('empty-problems');
-  await home.page.keyboard.press('Shift+Tab'); // Refresh, then the last page button
+  await home.page.keyboard.press('Shift+Tab'); // Refresh, the search field, then the last page button
+  await home.page.keyboard.press('Shift+Tab');
   await home.page.keyboard.press('Shift+Tab');
   assert.notEqual(await home.page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle), 'none');
   await home.page.keyboard.press('Enter');

@@ -46,8 +46,10 @@ verified: 2026-12-30
 | the thread that reads and owns the database | `worker.ts`, bundled as `dist/home-worker.js`; a full read would freeze the editor |
 | did anything change | `sources.ts` notes each path `homeData()` looks at, with its time and size |
 | tables, damage, several windows | `database.ts` |
-| the text for keyword search, table `item_text` | `itemsOf` in `read.ts` |
+| keyword search | `search.ts`, run by the worker; the order comes from the web's `learner-search-rank.mjs`, copied unchanged |
+| the table `item_text`, which nothing reads now | `itemsOf` in `read.ts` |
 
+- Search ranks every item of the last answer, with or without a database file. `item_text` cannot narrow them first: a score depends on how many items hold a word, and typing slips and other names are not found there. README text and code are not searched.
 - Any change means one full read; only rows that differ are written.
 - Each set of open folders has its own answer: filter `item_text` by `scope`.
 - Raise `SCHEMA` when a table or the shape of the answer changes. A damaged file is never repaired or replaced: the next number in `home-<schema>-<number>.db` takes over.
@@ -65,10 +67,20 @@ One editor tab holds one Svelte app. The editor side sends the whole answer of `
 | writing the learner's files | `src/home/saves.ts`, which does nothing yet |
 | navigation, loading, problems | `webview/home/Home.svelte` |
 | a page | `webview/home/<id>/Page.svelte`, one folder each; the map draws with the copied `MapCanvas` |
-| search field in the header | `webview/home/search/`, a disabled field for now |
+| search field in the header | `webview/home/search/`; `/` goes to it |
 | parts that several pages use | `webview/home/shared/`; colours and buttons are in `webview/svelte-page.css` |
 
 **To fill a page**, work in its folder. It gets `data`, `view`, `setView` and `send` (`page-props.ts`). `view` is any small JSON object the page wants back after a reload or in a new tab. It may come from an older version, so check each field. Read it once at the start: the page is built again when the reader comes back to it.
+
+**A search result opens a page** with `target: { kind, id }` in that page's `view` (type `Target` in `messages.ts`):
+
+| `kind` | page | `id` |
+|---|---|---|
+| `roadmap` | `roadmaps` | the roadmap's id |
+| `milestone`, `topic` | `roadmaps` | the id of the item in the roadmap |
+| `skill` | `skills` | the id in the skill map, or the id of the whole map |
+
+The page is built again each time, also when it is already open. It reads `view.target` once at the start, shows that item, and leaves `target` out of its next `setView`; else a reload jumps there again. An exercise has no target: it opens in the editor.
 
 **To add a page**, make its folder, add its id to `PAGE_IDS` in `messages.ts` and one line to `webview/home/pages.ts`.
 
