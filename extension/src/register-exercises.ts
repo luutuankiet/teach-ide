@@ -6,6 +6,7 @@ import type { RegisterExercises } from './chat-api';
 import { activeFile, checkButton } from './check-button';
 import { setting, signedIn } from './claude';
 import { exerciseOf, inside } from './exercise-file';
+import { exerciseHome, sharedFolder } from './exercise-home';
 import { appendAttempt, readExercise, roadmapFolder, transcripts, type Exercise } from './exercises';
 import { grade, type GradeResult } from './grade';
 import { mark } from './marks';
@@ -106,14 +107,10 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
 
   async function firstExercise(): Promise<void> {
     if (!await requireTrust()) return;
-    const folder = vscode.workspace.workspaceFolders?.[0];
-    if (!folder) {
-      const answer = await vscode.window.showInformationMessage('Exercises live in a folder. Open one first.', 'Open Folder');
-      if (answer) await vscode.commands.executeCommand('vscode.openFolder');
-      return;
-    }
+    const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? await sharedFolder();
+    if (!cwd) return;
     const topic = await vscode.window.showInputBox({ title: 'Make a first exercise', prompt: 'What do you want to learn?', placeHolder: 'For example: how Python generators save memory' });
-    if (topic?.trim()) await chats.start({ kind: 'general', cwd: folder.uri.fsPath, title: 'First exercise', prompt: `Use the teach-ide skill to build one small exercise about: ${topic.trim()}` });
+    if (topic?.trim()) await chats.start({ kind: 'general', cwd, title: 'First exercise', prompt: `Use the teach-ide skill to build one small exercise about: ${topic.trim()}` });
   }
 
   // From the list a command gets the exercise, from a title bar the file; from the command palette it asks for one.
@@ -162,7 +159,7 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
     const react = watcher === files ? onFile : () => roadmaps.refresh();
     context.subscriptions.push(watcher, watcher.onDidCreate(react), watcher.onDidChange(react), watcher.onDidDelete(react));
   }
-  context.subscriptions.push({ dispose: () => clearTimeout(timer) });
+  context.subscriptions.push(exerciseHome(onFile, () => void refresh(true)), { dispose: () => clearTimeout(timer) });
 
   void refresh().catch((error) => log.appendLine(String(error)));
   await setup.firstRun();

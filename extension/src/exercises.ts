@@ -49,17 +49,20 @@ export async function readExercise(dir: string): Promise<Exercise | null> {
 }
 
 const scanner = createScanner();
-export async function findExercises(folders: string[], fresh = false): Promise<Exercise[]> {
+/** With `exact`, one in a new folder is found without `fresh`, for one more look at each known folder. */
+export async function exerciseDirs(folders: string[], fresh = false, exact = false): Promise<string[]> {
   const dirs = new Set<string>();
   for (const folder of folders) {
-    const { roots, only } = await scanner.find(folder, fresh);
+    const { roots, only } = await scanner.find(folder, fresh, exact);
     for (const root of roots) for (const topic of await subfolders(root)) for (const name of await subfolders(path.join(root, topic))) {
       const dir = path.join(root, topic, name);
       if (withinScope(dir, only)) dirs.add(dir);
     }
   }
-  return (await pool([...dirs], 16, readExercise)).filter(Boolean);
+  return [...dirs];
 }
+export const readExercises = async (dirs: string[]): Promise<Exercise[]> => (await pool(dirs, 16, readExercise)).filter(Boolean);
+export const findExercises = async (folders: string[], fresh = false) => readExercises(await exerciseDirs(folders, fresh));
 
 /** One line in one write, so another program appending at the same time cannot split it. */
 export async function appendAttempt(dir: string, row: Row): Promise<void> {

@@ -1,7 +1,8 @@
 // The two lists on the left: exercises by topic folder, and roadmaps.
 import path from 'node:path';
 import * as vscode from 'vscode';
-import { findExercises, readRoadmaps, type Exercise } from './exercises';
+import { readRoadmaps, type Exercise } from './exercises';
+import { listExercises } from './shared-exercises';
 
 const icon = (id: string, color?: string) => new vscode.ThemeIcon(id, color ? new vscode.ThemeColor(color) : undefined);
 const STATUS = {
@@ -42,7 +43,7 @@ export class ExerciseTree implements vscode.TreeDataProvider<Node> {
   private async load(fresh: boolean): Promise<void> {
     const folders = (vscode.workspace.workspaceFolders ?? []).filter((f) => f.uri.scheme === 'file').map((f) => f.uri.fsPath);
     const topics = new Map<string, Topic>();
-    for (const exercise of await findExercises(folders, fresh)) {
+    for (const exercise of await listExercises(folders, fresh)) {
       const topic = topics.get(exercise.topicDir) ?? { topicDir: exercise.topicDir, exercises: [] };
       topic.exercises.push(exercise);
       topics.set(exercise.topicDir, topic);

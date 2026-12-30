@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- New exercises go to one shared folder, `~/dev/exercises`, the same one gh-md-editor uses. They no longer go to your project's `tmp/` folder. Exercises already in a project still show.
+- The list also shows exercises in the shared folder that were made for the open project. With no folder open it shows all of them.
+- A new command, "Choose Exercise Folder", changes the shared folder. It is also a button above the list.
+- "Make a first exercise" works with no folder open.
+
 ## 0.2.0
 
 - Zoom buttons beside the chat. The size is kept, and you can also set it with `teachIde.chatFontSize`.

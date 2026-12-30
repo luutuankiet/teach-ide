@@ -84,7 +84,7 @@ export class Setup {
       item(s.plugin || 'optional', 'Claude Code plugin', s.plugin ? 'The teach-ide skill works in every terminal.' : 'Chats here already have it. Select this line to install it for every terminal.', this.installPlugin),
       item(true, 'Links and copying', `Work in the chat pane with no settings change. The helper runs with ${s.node ?? "the editor's own Node.js"}.`),
       item(s.tmux ? true : 'optional', 'tmux', s.tmux ? 'Chats keep running when you close the window.' : 'Without it, chats stop when you close the window, and you can resume them. Install tmux with your package manager.'),
-      item(count > 0 || 'optional', 'Exercises', count ? `${count} found in this folder.` : 'None in this folder yet. Select this line to make one.', () => vscode.commands.executeCommand('teachIde.firstExercise')),
+      item(count > 0 || 'optional', 'Exercises', count ? `${count} found.` : 'None yet. Select this line to make one.', () => vscode.commands.executeCommand('teachIde.firstExercise')),
     ];
     const picked = await vscode.window.showQuickPick(items, { title: 'teach-ide: your setup', placeHolder: 'Select a line that is not OK to fix it', matchOnDetail: true });
     await picked?.fix?.();

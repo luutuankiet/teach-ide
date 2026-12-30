@@ -6,7 +6,7 @@ Learn while you work with [Claude Code](https://code.claude.com/docs/en/overview
 
 ## What you get
 
-- **Practice what you just met.** Exercises are made for your topic and appear in the list on the left.
+- **Practice what you just met.** Exercises are made for your topic and appear in the list on the left. They live in one shared folder, `~/dev/exercises`; run **teach-ide: Choose Exercise Folder** to change it.
 - **Know if you got it.** Press the check mark. Claude answers "Passed" or "Almost there" and says why.
 - **Keep Claude beside your code.** The chat pane on the right runs Claude Code itself, for exercises or any other work.
 - **Go straight to the code.** Click a file name in a reply to open it.

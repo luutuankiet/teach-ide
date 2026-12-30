@@ -108,7 +108,7 @@ Remote-SSH works: it is tested from Linux to a Linux server. Install the extensi
 | "Not checked" after pressing the check mark | Run `claude` in a terminal and check that you are signed in, then check again. |
 | No teach-ide panel in a new folder | Click the teach-ide icon in the bar on the left. |
 | No chat pane on the right | Run **New chat**. |
-| No exercises in the list | Open the folder that holds them, then press the refresh button. |
+| No exercises in the list | The list shows exercises inside the open folder, and those in the shared folder made for it. With no folder open it shows the whole shared folder. Open the right project, or run **teach-ide: Choose Exercise Folder** to see which shared folder is used. |
 | File names are not links | Links work in the chat pane and in the editor's own terminals, not in terminals outside the editor. In a terminal, install the plugin (step 4), and open a new terminal if this one is older than teach-ide. In chats kept by tmux they need tmux 3.4 or newer. |
 | Highlighted text is not on the clipboard | Press **Copy** on the card. |
 | Chats stop when the editor closes | Install tmux. A stopped chat stays in the list, and you can resume it. |

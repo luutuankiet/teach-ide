@@ -28,7 +28,7 @@ const topic = path.join(workspace, 'tmp/20261230/teaching-exercises/python-dicti
 const attempts = (name: string) => { const file = path.join(topic, name, '.grade/attempts.jsonl'); return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []; };
 const events = () => readFileSync(stubLog, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
 const setMode = (word: string) => writeFileSync(mode, word);
-const settings = { 'security.workspace.trust.enabled': false, 'git.enabled': false, 'chat.disableAIFeatures': true, 'window.menuStyle': 'custom' };
+const settings = { 'security.workspace.trust.enabled': false, 'git.enabled': false, 'chat.disableAIFeatures': true, 'window.menuStyle': 'custom', 'files.simpleDialog.enable': true };
 const start = (folder: string) => openEditor({ app, vsix, dir, workspace: folder, settings, scale: 2, env: { PATH: `${bin}:${process.env.PATH}`, TEACH_IDE_TMUX_SOCKET: socket, STUB_LOG: stubLog, STUB_MODE: mode } });
 
 let failed = 0;
@@ -88,7 +88,7 @@ writeFileSync(stubLog, '');
 setMode('pass');
 e = await start(empty);
 await check('first run: left panel, walkthrough and chat pane are open', async () => {
-  await e.page.getByText('No exercises in this folder yet.').waitFor({ timeout: 30_000 });
+  await e.page.getByText('No exercises for this folder yet.').waitFor({ timeout: 30_000 });
   await e.page.getByText('From nothing to your first checked exercise.').first().waitFor();
   await e.pane();
 });
@@ -281,6 +281,71 @@ await check('the install button installs the plugin, and Claude settings stay as
   await toast('plugin is installed').waitFor();
   expect(readFileSync(claudeSettings, 'utf8') === '{"model":"mine"}', 'settings.json changed');
   return events().find((x) => x.event === 'install').args.join(' ');
+});
+await e.close();
+
+const sharedHome = path.join(dir, 'home/dev/exercises');
+const otherHome = path.join(dir, 'home/practice');
+const sharedOne = (home: string, date: string, name: string, project = '') => {
+  const at = path.join(home, `corner-bakery/${date}/teaching-exercises/shared-topic`, name);
+  mkdirSync(path.join(at, '.grade'), { recursive: true });
+  writeFileSync(path.join(at, 'ex.py'), 'print("shared")\n');
+  writeFileSync(path.join(at, 'README.md'), `# ${name}\n`);
+  writeFileSync(path.join(at, '.grade/root.json'), JSON.stringify({ version: 1, root: project, within: '' }));
+  return at;
+};
+const gone = (words: string) => until(`${words} is gone`, async () => await row(words).count() === 0);
+const choose = async (label: string) => {
+  await e.command('teach-ide: Choose Exercise Folder');
+  await e.page.locator('.quick-input-list .monaco-list-row', { hasText: label }).first().click();
+};
+setMode('pass');
+rmSync(sharedHome, { recursive: true, force: true });
+e = await start(workspace);
+await check('a shared exercise made for this project shows up by itself, others do not', async () => {
+  await row('01-missing-key').waitFor({ timeout: 30_000 });
+  await e.page.waitForTimeout(2000);
+  sharedOne(sharedHome, '20260102', '91-not-ours', '/somewhere/else');
+  sharedOne(sharedHome, '20260102', '90-shared', workspace);
+  await rowSays('90-shared', 'not started', 30_000);
+  sharedOne(sharedHome, '20260103', '92-later', workspace);
+  await rowSays('92-later', 'not started', 30_000);
+  expect(await row('91-not-ours').count() === 0, 'one made for another project is listed');
+});
+await check('a shared exercise outside the workspace opens, is checked, and has a chat', async () => {
+  await row('90-shared').click();
+  await buttonSays('Check solution');
+  await group(0).locator('.editor-actions .action-item', { hasText: 'Check solution' }).click();
+  await rowSays('90-shared', 'passed', 30_000);
+  expect(/"verdict":"pass"/.test(readFileSync(path.join(sharedHome, 'corner-bakery/20260102/teaching-exercises/shared-topic/90-shared/.grade/attempts.jsonl'), 'utf8')), 'nothing saved');
+  await shot('shared-exercise');
+  await press('92-later', 'Chat about');
+  await until('a chat in the shared exercise', () => events().filter((x) => x.event === 'start').at(-1)?.cwd.endsWith('92-later'));
+});
+await check('an attempt saved by another program shows up by itself', async () => {
+  writeFileSync(path.join(sharedHome, 'corner-bakery/20260103/teaching-exercises/shared-topic/92-later/.grade/attempts.jsonl'), '{"ts":"2026-01-03T00:00:00Z","eid":"x1","event":"graded","verdict":"retry","message":"Close"}\n');
+  await rowSays('92-later', 'almost there');
+});
+await check('choosing another folder lists what is there, and the default brings the first back', async () => {
+  sharedOne(otherHome, '20260104', '93-other-folder', workspace);
+  await clear();
+  await choose('Choose a folder');
+  const input = e.page.locator('.quick-input-widget input.input');
+  await until('the folder dialog', async () => /\//.test(await input.inputValue()));
+  await input.fill(`${otherHome}/`);
+  await e.page.waitForTimeout(800);
+  await e.page.locator('.quick-input-widget .monaco-button', { hasText: 'Use this folder' }).click();
+  await rowSays('93-other-folder', 'not started', 30_000);
+  await gone('90-shared');
+  await shot('other-folder');
+  await clear();
+  await choose('Use the default folder');
+  await rowSays('90-shared', 'passed', 30_000);
+  await gone('93-other-folder');
+});
+await check('the setting changed by another program is followed', async () => {
+  writeFileSync(path.join(dir, 'home/.config/gh-md-editor/settings.json'), JSON.stringify({ 'exercises.home': otherHome }));
+  await rowSays('93-other-folder', 'not started', 30_000);
 });
 await e.close();
 try { execFileSync('tmux', ['-L', socket, 'kill-server'], { stdio: 'ignore' }); } catch { /* none left */ }
