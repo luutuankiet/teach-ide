@@ -1,0 +1,80 @@
+{
+  "server/exercise-prompt.d.mts": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "e027ebf2a7f851e7eac9ce5e0146570e688a90a164606af097787ffb8727027f"
+  },
+  "server/exercise-prompt.mjs": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "14a1ade23748d4f297e88e2d217359de47469088f7b80629ab3c8b4841a6e21d"
+  },
+  "server/select-syntax.d.mts": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "90915c72af29c599a1b564f8dff22481d4f203d0f2642f1ab4f348b03b788bda"
+  },
+  "server/select-syntax.mjs": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "93e9bafb4b108805f813d3e904d59395ab5c5ece0be7ef359d9f7b54e15d98d7"
+  },
+  "src/components/server/learn/MapCanvas.svelte": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "b54f35031e08b79287b45b1d9c1e393b3763fcb4fc264496ada0b081e4af7802"
+  },
+  "src/components/server/learn/MapLegend.svelte": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "750f774b8aac91ace6a00618b85b2ea9739f5bfa69666688352aee84282e9856"
+  },
+  "src/lib/hide-done.ts": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "add8ab791dbc5bbfb47e70cdfdb74aba7152163506e8204b0f0dbe357fa7137d"
+  },
+  "src/lib/learning-graph.ts": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "f7401398de5699bd0fae41c8f4f26588f91961dd50930979272dd8886b7c9d59"
+  },
+  "src/lib/lesson.ts": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "bd6cdf07290154d5f156476cede12a09373e202551bddd6210141031f3f33efa"
+  },
+  "src/lib/map-box.ts": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "dac6f0ede89851736c5222ec075630a2a921109a7b223e1b1cc002cbc34d35ce"
+  },
+  "src/lib/map-layout.ts": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "695f3a13bab16384e1b4a3141d68d032ca327a467d6e6370ba32f11bab509e24"
+  },
+  "src/lib/map-marks.ts": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "42e39fe799f8d31ec004eff566fd417a97e0b11de61b3763bacf127d31ad6211"
+  },
+  "src/lib/map-picks.ts": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "bac92f3f9c3d457d405b300664cf4e912fabf6bc60c79fb8e67c8c616115fad3"
+  },
+  "src/lib/map-practice.ts": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "40263542f356d362246111ed65511aab13eec1731c7a0be97d3542a188e4b112",
+    "changed": "only the type: the sums read the activity store"
+  },
+  "src/lib/map-session.ts": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "5099877138eb5a663ed1f0a6b98e5cbe84a884e7e3b79e38b843ecd71acc73a6",
+    "changed": "only the types and partText: sessionMarks reads the focus store"
+  },
+  "src/lib/map-types.ts": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "4f6f8fdf9555dbc8f71bc60106a4ebd5626ef4a69c58a413a43b227cffd2c86b"
+  },
+  "src/lib/roadmap-fill.ts": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "a13ebf9f85efcbcb4f0ca73259aa93dd1cf181d6ed4782fe7024966d69b02362"
+  },
+  "src/lib/roadmap.ts": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "14ce2da6729e7bd38560b0cfb7fe96d3281347777046dd5c52b86159d09e523d"
+  },
+  "src/lib/select-index.ts": {
+    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
+    "sha256": "d1440b6da7a8b7a7769a3a14ede41e4c83d790f0d96d14606f8d877a61704c60"
+  }
+}
