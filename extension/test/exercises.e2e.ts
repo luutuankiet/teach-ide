@@ -303,6 +303,9 @@ setMode('pass');
 rmSync(sharedHome, { recursive: true, force: true });
 e = await start(workspace);
 await check('a shared exercise made for this project shows up by itself, others do not', async () => {
+  // The editor may come back on another view; a click on the view in front would hide it.
+  const shown = await row('01-missing-key').waitFor({ timeout: 10_000 }).then(() => true, () => false);
+  if (!shown) await e.page.locator('.part.activitybar').getByRole('tab', { name: /teach-ide/i }).click();
   await row('01-missing-key').waitFor({ timeout: 30_000 });
   await e.page.waitForTimeout(2000);
   sharedOne(sharedHome, '20260102', '91-not-ours', '/somewhere/else');
