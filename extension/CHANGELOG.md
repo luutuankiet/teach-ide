@@ -9,7 +9,7 @@
 - Clicking an exercise reopens the window on that exercise's folder, with only its file open. The first row of the list, "Back to" and the project's name, returns to your project. You are asked first if unsaved files, running programs or chats would be lost. Set `teachIde.reopenWindow` to `false` to stay in the current window.
 - A Files view under the exercise list shows the files of the open exercise, without its solution and grading records. You can make, rename and delete files there.
 - Opening an exercise shows the teach-ide side bar by itself. It never takes the keyboard from the editor, and stays away when you click through files in Explorer or Search. Set `teachIde.showPanel` to false to turn it off.
-- The result of a check opens as a page at the front, with confetti on a pass. Set `teachIde.resultDisplay` to `notification` for the old way.
+- The result of a check opens as a page at the front, with confetti on a pass. Set `teachIde.resultDisplay` to `notification` to get a small message instead.
 - A help page, "How exercises work": the steps, what to do when you are stuck, and phrases to copy. Open it with the question mark above the list or the chat, or with "Stuck?" at the bottom right while an exercise is open.
 - A "Check solution" button, in the title bar and at the bottom right, while an exercise file is open.
 - Claude Code started in the editor's own terminal shows clickable file links and can use pair programming, when the teach-ide plugin is installed. Update the plugin too, and open a new terminal.
