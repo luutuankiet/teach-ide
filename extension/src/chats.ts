@@ -103,6 +103,7 @@ export class Chats implements ChatService, vscode.Disposable {
 
     const pluginDir = path.join(this.context.extensionPath, 'dist', 'plugin');
     const argv = [claude.path, ...chatArgs({ kind: chat.kind, sessionId: chat.id, resume, pluginDir, prompt: more.prompt })];
+    if (resume && more.note) argv.push('--append-system-prompt', more.note); // the plugin's hook hands the note to new chats only
     const own = { ...chatEnv({ kind: chat.kind, linkBase: this.linkBase, exercise: chat.exercise, note: more.note }), ...more.env };
     const env = { ...cleanEnv(process.env), ...own };
     const spawn = ptySpawn();
