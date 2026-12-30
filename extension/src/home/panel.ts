@@ -20,7 +20,7 @@ type Needs = {
   log: (text: string) => void;
 };
 
-/** `changed` says that exercises were added or removed. */
+/** `changed` says that something in an exercise folder changed. */
 export function registerHome(context: vscode.ExtensionContext, { find, reveal, log }: Needs): vscode.Disposable & { changed(): void } {
   const root = vscode.Uri.joinPath(context.extensionUri, 'dist');
   const starterFile = context.asAbsolutePath('dist/plugin/skills/teach-ide/scripts/skill-map.json');

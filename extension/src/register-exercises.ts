@@ -52,7 +52,7 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
 
   const refresh = async (fresh = false) => {
     await tree.refresh(fresh);
-    if (fresh) home.changed();
+    home.changed(); // also for a known exercise: in a folder made while the editor runs, the watcher of the home sees nothing
     await mark('hasExercises', tree.exercises.length > 0);
   };
 
