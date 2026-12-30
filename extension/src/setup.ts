@@ -20,6 +20,7 @@ export class Setup {
     if (!globalState.get('shownOnce')) {
       await globalState.update('shownOnce', true);
       await vscode.commands.executeCommand('workbench.view.extension.teachIde');
+      await this.openWalkthrough();
       await this.chats.focus();
     }
     if (vscode.workspace.isTrusted) await this.startupCheck();
@@ -32,9 +33,13 @@ export class Setup {
     const status = await this.look();
     if (!status.claude || !status.signedIn || status.plugin || globalState.get('pluginAsked')) return;
     await globalState.update('pluginAsked', true);
-    const answer = await vscode.window.showInformationMessage(
-      'Chats in this pane already know how to teach. Install the teach-ide plugin for Claude Code too, so the skill works in every terminal?', 'Install', 'Not now');
-    if (answer === 'Install') await this.installPlugin();
+    // At the top of the window: a notification would cover the input line of the chat pane.
+    // "Not now" comes first, so a stray Enter installs nothing.
+    const answer = await vscode.window.showQuickPick([
+      { label: 'Not now', detail: 'Chats in this pane already know how to teach.' },
+      { label: 'Install', detail: `Use the skill in every terminal too. Runs: ${MANUAL_INSTALL}` },
+    ], { title: 'Install the teach-ide plugin for Claude Code?', placeHolder: 'Asked once. You can also do it later from "Set up teach-ide".', ignoreFocusOut: true });
+    if (answer?.label === 'Install') await this.installPlugin();
   }
 
   /** Runs every check and ticks the walkthrough steps. */

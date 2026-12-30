@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // A stand-in for `claude`, so the pane can be tested without an account.
 // STUB_PLAIN=1 prints like an ordinary program; otherwise it is a full screen one. STUB_LOG gets one JSON line per event.
-import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
+// STUB_MODE names a file with one word: pass, retry, unreadable or slow (how a check ends), or signed-out.
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const args = process.argv.slice(2);
@@ -11,10 +12,13 @@ const say = (text) => { console.log(text); process.exit(0); };
 
 if (args.includes('--version')) say('9.9.9 (Claude Code)');
 if (args.includes('--help')) say('--plugin-dir --session-id --resume --settings');
-if (args[0] === 'auth') say('{"loggedIn": true}');
-if (args[0] === 'plugin') say('[]');
+const mode = process.env.STUB_MODE && existsSync(process.env.STUB_MODE) ? readFileSync(process.env.STUB_MODE, 'utf8').trim() : 'pass';
+if (args[0] === 'auth') say(JSON.stringify({ loggedIn: mode !== 'signed-out' }));
+const installed = path.join(process.env.HOME, 'stub-plugin-installed');
+if (args[0] === 'plugin' && args[1] === 'install') { log('install', { args }); writeFileSync(installed, ''); say('installed'); }
+if (args[0] === 'plugin') say(existsSync(installed) ? '[{"id":"teach-ide@teach-ide","enabled":true}]' : '[]');
 
-const id = after('--session-id') ?? after('--resume');
+const id = after('--session-id') ?? after('--resume') ?? crypto.randomUUID();
 const folder = path.join(process.env.CLAUDE_CONFIG_DIR ?? path.join(process.env.HOME, '.claude'), 'projects', 'stub');
 const transcript = path.join(folder, `${id}.jsonl`);
 if (args.includes('--resume') && !existsSync(transcript)) say(`No conversation found with session ID: ${id}`);
@@ -22,6 +26,16 @@ mkdirSync(folder, { recursive: true });
 appendFileSync(transcript, '{"type":"user"}\n');
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(TEACH_IDE|TERM$|COLORTERM$|TMUX$|VSCODE|ELECTRON)/.test(k)));
 log('start', { args, cwd: process.cwd(), env, pid: process.pid });
+
+if (args.includes('-p')) {
+  const line = (event) => console.log(JSON.stringify({ session_id: id, ...event }));
+  line({ type: 'system', subtype: 'init' });
+  line({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command: 'python3 .grade/check.py' } }] } });
+  await new Promise((done) => setTimeout(done, mode === 'slow' ? 60_000 : 2500));
+  const message = { pass: 'Your submission is correct! get() returns 0 for a name that is not on the menu.', retry: 'Close! "bagel" is not on the menu yet, so the lookup stops there. Which dictionary method takes a default?' }[mode];
+  line({ type: 'result', result: message ? `Ran the check.\n${JSON.stringify({ verdict: mode, message })}` : 'I could not decide.' });
+  process.exit(0);
+}
 
 const plain = !!process.env.STUB_PLAIN;
 const target = path.join(process.cwd(), 'solution.py');
