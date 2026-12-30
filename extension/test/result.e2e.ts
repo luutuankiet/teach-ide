@@ -4,7 +4,7 @@ import { chmodSync, cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeF
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import type { Frame } from 'playwright-core';
-import { openEditor, until, type Editor } from './editor.ts';
+import { openEditor, openList, until, type Editor } from './editor.ts';
 
 const [app, vsix, scratch, shots, sample] = process.argv.slice(2).map((p) => path.resolve(p));
 const dir = path.join(scratch, 'profile');
@@ -184,7 +184,7 @@ setMode('pass');
 e = await start();
 await check('a check pressed as soon as the window has reopened on an exercise shows its result, and closing it leaves the file', async () => {
   await set({ 'teachIde.reopenWindow': true });
-  if (!await row('02-').waitFor({ timeout: 10_000 }).then(() => true, () => false)) await e.page.locator('.part.activitybar').getByRole('tab', { name: /teach-ide/i }).click();
+  await openList(e.page);
   await e.page.evaluate(() => { (window as any).samePage = true; });
   await row('02-').click();
   await until('a reload', () => e.page.evaluate(() => !(window as any).samePage), 40_000);

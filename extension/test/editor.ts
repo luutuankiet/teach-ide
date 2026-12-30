@@ -187,3 +187,11 @@ export async function openEditor(o: Options): Promise<Editor> {
   }
   return new Editor(page, browser, child, { binary, flags: ['--user-data-dir', data, '--extensions-dir', extensions], env });
 }
+
+/** Shows the exercise list. A window can come back on the Explorer, where the folders have the same names as the exercises. */
+export async function openList(page: Page): Promise<void> {
+  const tab = page.locator('.part.activitybar').getByRole('tab', { name: /teach-ide/i });
+  await tab.waitFor({ timeout: 40_000 });
+  if (await tab.getAttribute('aria-selected') !== 'true') await tab.click();
+  await page.locator('.part.sidebar .composite.title', { hasText: /teach-ide/i }).waitFor();
+}

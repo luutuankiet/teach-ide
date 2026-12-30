@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { chmodSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { openEditor, until, type Editor } from './editor.ts';
+import { openEditor, openList, until, type Editor } from './editor.ts';
 
 const [app, vsix, scratch, shots, sample] = process.argv.slice(2).map((p) => path.resolve(p));
 const dir = path.join(scratch, 'profile');
@@ -55,7 +55,7 @@ const isOn = (folder: string) => until(`the window is on ${folder}`, async () =>
 /** A mark in the page goes away with a reload. */
 const markPage = () => e.page.evaluate(() => { (window as any).samePage = true; });
 const reloaded = () => e.page.evaluate(() => !(window as any).samePage).catch(() => true);
-const showList = async () => { if (!await row('01-missing-key').waitFor({ timeout: 10_000 }).then(() => true, () => false)) await e.page.locator('.part.activitybar').getByRole('tab', { name: /teach-ide/i }).click(); await row('01-missing-key').waitFor({ timeout: 30_000 }); };
+const showList = async () => { await openList(e.page); await row('01-missing-key').waitFor({ timeout: 30_000 }); };
 const arrives = async (folder: string) => { await isOn(folder); await until(`ex.py alone, got ${await tabs()}`, async () => await tabs() === 'ex.py', 30_000); await row('01-missing-key').waitFor({ timeout: 30_000 }); };
 const click = async (name: string, folder: string) => { await markPage(); await row(name).click(); await arrives(folder); expect(await reloaded(), 'the window did not reload'); };
 const goBack = async () => { await markPage(); await pressBack(); await isOn(workspace); await until('a reload', reloaded); await showList(); };
@@ -242,11 +242,10 @@ await e.close();
 e = await start('--new-window');
 await check('from a window with no folder: opens, and Back closes the folder', async () => {
   await e.page.locator('.part.activitybar').getByRole('tab', { name: /teach-ide/i }).waitFor();
-  if (!await row('90-shared').waitFor({ timeout: 10_000 }).then(() => true, () => false)) await e.page.locator('.part.activitybar').getByRole('tab', { name: /teach-ide/i }).click();
+  await openList(e.page);
   await row('90-shared').click();
   await isOn(shared);
   await until('ex.py alone', async () => await tabs() === 'ex.py', 30_000);
-  await pause(2000); // a click in the very moment the list is first drawn can be lost
   await row('Close this exercise').click();
   await until('no folder', async () => !(await e.page.title()).includes('90-shared'), 30_000);
 });
@@ -263,6 +262,14 @@ await check('a new user: the editor\'s Welcome tab does not open beside the exer
   await pause(6000);
   expect(await tabs() === 'ex.py', `open: ${await tabs()}`);
   return `the project shows ${before}, the exercise only ex.py`;
+});
+await check('control: a Settings tab opened right after arriving stays open', async () => {
+  await goBack();
+  await click('01-missing-key', one);
+  await e.command('Preferences: Open Settings (UI)');
+  await until('a Settings tab', async () => (await tabs()).includes('Settings'));
+  await pause(11_000);
+  expect((await tabs()).split('|').sort().join('|') === 'Settings|ex.py', `open: ${await tabs()}`);
 });
 await e.close();
 
@@ -293,7 +300,7 @@ e = await start(trustedShared, trustSettings, trustDir);
 await check('trust: trusting the shared folder once covers the exercises in it', async () => {
   console.log(`  shared folder: ${await prompt() ? 'asks' : 'no question'}`);
   await dialog().getByRole('button', { name: /^Yes/ }).click();
-  if (!await row('90-shared').waitFor({ timeout: 10_000 }).then(() => true, () => false)) await e.page.locator('.part.activitybar').getByRole('tab', { name: /teach-ide/i }).click();
+  await openList(e.page);
   await row('90-shared').click();
   await isOn(trustedOne);
   expect(!await prompt(), 'asked again');
