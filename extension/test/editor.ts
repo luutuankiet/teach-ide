@@ -140,7 +140,8 @@ export class Editor {
     await sleep(500);
     await this.page.keyboard.press('Control+V');
     await sleep(700);
-    const text = (await lines.innerText()).replaceAll('\u00a0', ' ');
+    // The editor may wrap a long line on screen, and each drawn row reads as a line of its own: join them.
+    const text = (await lines.innerText()).replaceAll('\u00a0', ' ').replaceAll('\n', '');
     await this.page.keyboard.press('Control+A');
     await this.page.keyboard.press('Delete');
     await this.command('View: Close Editor');
