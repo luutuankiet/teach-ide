@@ -10,6 +10,7 @@ import { exerciseHome, sharedFolder } from './exercise-home';
 import { appendAttempt, readExercise, roadmapFolder, transcripts, type Exercise } from './exercises';
 import { grade, type GradeResult } from './grade';
 import { mark } from './marks';
+import { NewFolders } from './new-folders';
 import { Setup } from './setup';
 import { ExerciseTree, RoadmapTree } from './tree';
 import { requireTrust } from './trust';
@@ -155,6 +156,8 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
   };
   const files = vscode.workspace.createFileSystemWatcher('**/teaching-exercises/**');
   const maps = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(roadmapFolder()), '*.json'));
+  const folders = new NewFolders((file) => onFile(vscode.Uri.file(file)));
+  context.subscriptions.push(folders, files.onDidCreate((uri) => folders.follow(uri.fsPath)), files.onDidDelete((uri) => folders.follow(uri.fsPath)));
   for (const watcher of [files, maps]) {
     const react = watcher === files ? onFile : () => roadmaps.refresh();
     context.subscriptions.push(watcher, watcher.onDidCreate(react), watcher.onDidChange(react), watcher.onDidDelete(react));

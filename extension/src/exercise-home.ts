@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as vscode from 'vscode';
+import { NewFolders } from './new-folders';
 // @ts-ignore: plain JS shared with the plugin
 import { DEFAULT_HOME, HOME_KEY, SET, checkHome, homeFolder, ignoredFolders, readSettings, realish, saveHome, settingsFile } from '../../plugin/skills/teach-ide/scripts/exercise-place.mjs';
 
@@ -33,8 +34,10 @@ export function exerciseHome(onFile: (uri: vscode.Uri) => void, onMoved: () => v
     shared?.dispose();
     const home: string | null = homeFolder();
     // A new project folder is reported once, by its own name, so any new or removed path counts.
-    shared = home ? listen(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(home), '**')),
-      (uri) => { if (uri.path.includes(`/${SET}/`)) onFile(uri); }, onFile) : undefined;
+    const inSet = (uri: vscode.Uri) => { if (uri.path.includes(`/${SET}/`)) onFile(uri); };
+    const folders = new NewFolders((file) => inSet(vscode.Uri.file(file)));
+    shared = home ? vscode.Disposable.from(folders, listen(vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(home), '**')),
+      inSet, (uri) => { folders.follow(uri.fsPath); onFile(uri); })) : undefined;
     return true;
   };
   const settingChanged = () => { if (follow()) onMoved(); };
