@@ -38,7 +38,9 @@ The extension asks once before it installs its Claude Code plugin. It never edit
 
 ## Good to know
 
-- Links and highlight to copy work only in the teach-ide chat pane, not in ordinary terminals.
+- Links work in the chat pane and, with the plugin installed, in the editor's own terminals (Ctrl+click, or Cmd+click on a Mac). A terminal you were already using when you installed teach-ide has no links: open a new one.
+- On a link in a terminal the editor asks "Allow 'teach-ide' extension to open this URI?". Tick **Do not ask me again for this extension** to be asked only once.
+- Highlight to copy works only in the chat pane.
 - Chats and checks start only in a folder you trust.
 - A check lets Claude read files and run commands in the exercise without asking you each time. Check only exercises you trust.
 

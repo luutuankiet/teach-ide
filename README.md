@@ -69,7 +69,9 @@ Claude Code may print "copied N chars" as soon as you highlight. Your clipboard 
 
 ![The card that copies highlighted text](docs/images/copy-card.png)
 
-Links and highlight to copy work only in the teach-ide chat pane. Ordinary terminals stay as they are.
+Links also work when you run `claude` in the editor's own terminal, once the plugin from step 4 is installed. Hold Ctrl (Cmd on a Mac) and click. The editor asks "Allow 'teach-ide' extension to open this URI?": press **Open**, and tick **Do not ask me again for this extension** to be asked only once. A terminal you were already using when you installed teach-ide has no links: open a new one.
+
+Highlight to copy works only in the chat pane. Terminals outside the editor stay as they are.
 
 ### 6. Make a first exercise
 
@@ -107,7 +109,7 @@ Remote-SSH works: it is tested from Linux to a Linux server. Install the extensi
 | No teach-ide panel in a new folder | Click the teach-ide icon in the bar on the left. |
 | No chat pane on the right | Run **New chat**. |
 | No exercises in the list | Open the folder that holds them, then press the refresh button. |
-| File names are not links | Links work only in the chat pane. In chats kept by tmux they need tmux 3.4 or newer. |
+| File names are not links | Links work in the chat pane and in the editor's own terminals, not in terminals outside the editor. In a terminal, install the plugin (step 4), and open a new terminal if this one is older than teach-ide. In chats kept by tmux they need tmux 3.4 or newer. |
 | Highlighted text is not on the clipboard | Press **Copy** on the card. |
 | Chats stop when the editor closes | Install tmux. A stopped chat stays in the list, and you can resume it. |
 

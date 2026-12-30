@@ -26,8 +26,9 @@ stay silent. Tested on Linux; macOS and WSL are expected to work but are unteste
 
 ## What the hooks do
 
-- **Links.** In the extension's chat pane, a file path, a file name or a symbol in a reply becomes a link that opens in the
-  editor. Nothing changes in other terminals.
+- **Links.** In the extension's chat pane and in the editor's own terminals, a file path, a file name or a symbol in a reply
+  becomes a link that opens in the editor. A terminal that was in use before the extension was installed has no links: open
+  a new one. Nothing changes in terminals outside the editor.
 - **Exercise context.** A chat about an exercise starts with the instructions of the repository the exercise was made for:
   its `CLAUDE.md` files and rules, cut at about 9,900 characters.
   A chat opened to talk about a check resumes that check, and is told that the check is over and how to save a new verdict.
