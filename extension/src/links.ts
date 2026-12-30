@@ -16,3 +16,10 @@ export function parseQuery(query: string): FileLink | null {
 export function parseLink(address: string, base: string): FileLink | null {
   return address.startsWith(`${base}?`) ? parseQuery(address.slice(base.length + 1)) : null;
 }
+
+/** The same for an address the system opened. The editor has already decoded the query, so a name with & or % in it is taken as it is. */
+export function parseDecoded(query: string): FileLink | null {
+  const m = /^path=(.*?)(?:&line=(\d+))?(?:&endLine=(\d+))?$/s.exec(query);
+  if (!m || !path.isAbsolute(m[1]) || m[1].includes('\0')) return null;
+  return { path: path.normalize(m[1]), line: lineOf(m[2] ?? null), endLine: lineOf(m[3] ?? null) };
+}

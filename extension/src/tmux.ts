@@ -35,7 +35,7 @@ export async function startTmux(chat: TmuxChat, env: Record<string, string>, arg
     'new-session', '-d', '-s', s, '-x', String(cols), '-y', String(rows), '-c', chat.cwd,
     ...Object.entries({ ...env, COLORTERM: 'truecolor' }).flatMap(([k, v]) => ['-e', safe(`${k}=${v}`)]), ...argv.map(safe),
     ...set('-g', 'mouse', 'on'), ...set('-g', 'status', 'off'), ...set('-s', 'escape-time', '0'), ...set('-s', 'set-clipboard', 'on'),
-    ...set('-g', 'default-terminal', 'tmux-256color'), ...set('-g', 'history-limit', '20000'), ...set('-g', 'focus-events', 'on'),
+    ...set('-g', 'default-terminal', 'tmux-256color'), ...set('-g', 'history-limit', '20000'), ...set('-g', 'focus-events', 'on'), ...set('-g', 'allow-passthrough', 'on'),
     ...set('-t', s, '@ti_kind', chat.kind), ...set('-t', s, '@ti_exercise', safe(chat.exercise ?? '')), ...set('-t', s, '@ti_title', safe(chat.title)),
   );
   return ok ? null : err;

@@ -8,6 +8,7 @@ const common = { bundle: true, minify: true, logLevel: 'info' };
 await build({ ...common, entryPoints: ['src/extension.ts'], outfile: 'dist/extension.js', platform: 'node', format: 'cjs', target: 'node20', external: ['vscode'] });
 await build({ ...common, entryPoints: ['webview/pane.ts'], outfile: 'dist/pane.js', platform: 'browser', format: 'iife', target: 'es2022' });
 copyFileSync('node_modules/@xterm/xterm/css/xterm.css', 'dist/xterm.css');
+copyFileSync('webview/pane.css', 'dist/pane.css');
 copyFileSync('../LICENSE', 'LICENSE');
 copyFileSync('../README.md', 'README.md');
 if (!existsSync(`${plugin}/.claude-plugin/plugin.json`)) throw new Error(`no plugin at ${plugin}`);
