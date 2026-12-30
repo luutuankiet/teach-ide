@@ -1,0 +1,1 @@
+{ "extends": "./tsconfig.json", "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }], "include": ["webview/**/*.svelte", "src/lib/web/**/*.svelte", "webview/**/*.ts"], "exclude": ["webview/svelte-files.d.ts"], "files": ["webview/css-files.d.ts"] }

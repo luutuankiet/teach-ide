@@ -558,12 +558,13 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "check": "tsc --noEmit && svelte-check --threshold error",
+    "check": "tsc --noEmit && svelte-check --tsconfig tsconfig.svelte.json --threshold error",
     "test": "node --experimental-strip-types --no-warnings --test test/*.test.ts",
     "ui:shot": "node --experimental-strip-types --no-warnings test/ui-shot.ts",
     "package": "npm run build && vsce package --no-dependencies --out teach-ide.vsix"
   },
   "devDependencies": {
+    "@sveltejs/ts-content-mapper": "^0.2.2",
     "@types/d3-force": "^3.0.10",
     "@types/node": "^26.6.12",
     "@types/vscode": "1.106",
