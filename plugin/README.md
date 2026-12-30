@@ -24,6 +24,13 @@ stay silent. Tested on Linux; macOS and WSL are expected to work but are unteste
 | teach-ide | turns a concept or a design choice into a few small exercises, with a check for each | ask for an exercise |
 | pair-programming | tells Claude what changed on disk between its steps, so you never paste your edits | `/pair-programming on` |
 
+New exercises go to one folder for all your projects, `~/dev/exercises`. To change it, set `exercises.home` in
+`~/.config/gh-md-editor/settings.json`; [gh-md-editor](https://github.com/luutuankiet/gh-md-editor) reads the same setting,
+but you do not need it. Exercises already in a project's `tmp/` stay there and are still found.
+
+Ask where you stand and Claude runs `teach brief --skills` (every skill, with its exercises) or `teach brief --node ID`
+(the evidence for one topic or skill).
+
 ## What the hooks do
 
 - **Links.** In the extension's chat pane and in the editor's own terminals, a file path, a file name or a symbol in a reply
