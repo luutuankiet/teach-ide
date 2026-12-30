@@ -17,7 +17,7 @@
   },
   "src/components/server/learn/MapCanvas.svelte": {
     "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
-    "sha256": "9b5370af292413d442f39e181ca05517ec5481014733335f1a7ece8eaa462395",
+    "sha256": "ca2c18c6d263c99a6f3909739c873f47199c527d8197fc7381c43de7348fd1ee",
     "changed": "picks, legend state and finished exercises are props and events, not stores; no rings for the rule line; SVG in place of the icon font"
   },
   "src/components/server/learn/MapLegend.svelte": {

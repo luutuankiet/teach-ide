@@ -19,7 +19,7 @@
   import { partText, type SessionMarks } from '../../../lib/map-session';
   import { drawnBetween, drawPickBox, PICK_BOX, pickMarks } from '../../../lib/map-picks';
   import { boxReason, boxText, mapBox, rectOf, toMap, type BoxTake } from '../../../lib/map-box';
-  import { extendPick, isToggle, leavesUnder, MAC, pickedLine, pickEntry, PICK_KEY, togglePick, type PickChange } from '../../../../../../../webview/map/picks';
+  import { extendPick, isToggle, leavesUnder, MAC, pickedLine, pickEntry, PICK_KEY, togglePick, type PickChange } from '../../../../../../../webview/home/map/picks';
 
   type Props = {
     graph: LearningGraph;
