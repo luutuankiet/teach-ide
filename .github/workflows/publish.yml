@@ -1,0 +1,106 @@
+# The Marketplace trusted publisher is registered for this file name. Do not rename it.
+name: Publish
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Check the tag, versions, notes and screenshots
+        run: node scripts/check-release.mjs "$GITHUB_REF_NAME"
+      - name: Install
+        run: npm ci
+        working-directory: extension
+      - name: Type check
+        run: npm run check
+        working-directory: extension
+      - name: Extension tests
+        run: npm test
+        working-directory: extension
+      - name: Plugin tests
+        run: node --test plugin/tests/*.test.mjs plugin/skills/teach-ide/scripts/*.test.mjs
+      - name: Package
+        run: npm run package
+        working-directory: extension
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vsix
+          path: extension/teach-ide.vsix
+          if-no-files-found: error
+          overwrite: true
+
+  # The three jobs below need only the build, so one can fail without stopping the others.
+  # Each can be run again: the release is updated in place, and the stores skip a version they have.
+  github-release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: vsix
+      - name: Create or update the release
+        run: |
+          notes="releases/$GITHUB_REF_NAME.md"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --notes-file "$notes"
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$notes"
+          fi
+          gh release upload "$GITHUB_REF_NAME" teach-ide.vsix --clobber
+
+  marketplace:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: vsix
+      - name: Publish to the VS Code Marketplace
+        run: npx --yes @vscode/vsce@4.1.1 publish --oidc --skip-duplicate --packagePath teach-ide.vsix
+
+  open-vsx:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: vsix
+      - name: Publish to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -n "$OVSX_PAT" ]; then
+            npx --yes ovsx@1.5.0 publish --skip-duplicate --packagePath teach-ide.vsix
+          else
+            unset OVSX_PAT
+            npx --yes ovsx@1.5.0 publish --trusted-publishing --skip-duplicate --packagePath teach-ide.vsix
+          fi

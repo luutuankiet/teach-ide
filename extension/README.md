@@ -1,0 +1,43 @@
+# teach-ide
+
+Learn while you work with [Claude Code](https://code.claude.com/docs/en/overview). When you meet something you are not sure about, ask for a small exercise on it. Solve it in your own editor, let Claude check your answer, and talk about the result in a chat beside your code.
+
+![The exercise list on the left, an exercise in the middle and a Claude Code chat on the right](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.1.0/docs/images/overview.png)
+
+## What you get
+
+- **Practice what you just met.** Exercises are made for your topic and appear in the list on the left.
+- **Know if you got it.** Press the check mark. Claude answers "Passed" or "Almost there" and says why.
+- **Keep Claude beside your code.** The chat pane on the right runs Claude Code itself, for exercises or any other work.
+- **Go straight to the code.** Click a file name in a reply to open it.
+- **Copy by highlighting.** Highlight text in the chat and press **Copy** on the card.
+- **Keep your chats.** With tmux they keep running after you close the editor. Without it, you can resume them.
+- **See what to learn next.** Your learning roadmaps show in the left panel, read-only.
+
+![A checked exercise with the message from Claude](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.1.0/docs/images/verdict.png)
+
+## Set up
+
+1. [Install Claude Code](https://code.claude.com/docs/en/setup), run `claude` once in a terminal and sign in.
+2. Install this extension and open a folder you trust.
+3. Press `Ctrl+Shift+P` and run **Set up teach-ide**. It guides you through the rest, up to your first exercise.
+
+Run **Check my setup** at any time to see what is missing.
+
+![The setup guide](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.1.0/docs/images/walkthrough.png)
+
+The extension asks once before it installs its Claude Code plugin. It never edits your `~/.claude/settings.json`.
+
+## Requirements
+
+- Desktop VS Code or VSCodium, 1.106 or newer. Browser versions do not work.
+- Linux. WSL, macOS and Remote-SSH are not tested yet.
+- Claude Code, signed in. Checks and chats use your own Claude account and count toward its usage.
+- tmux 3.4 or newer is recommended.
+
+## Good to know
+
+- Links and highlight to copy work only in the teach-ide chat pane, not in ordinary terminals.
+- A check lets Claude read files and run commands without asking you each time. Check only exercises you trust.
+
+[Full guide and troubleshooting](https://github.com/luutuankiet/teach-ide#readme) | [Report a problem](https://github.com/luutuankiet/teach-ide/issues)

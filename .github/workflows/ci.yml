@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install
+        run: npm ci
+        working-directory: extension
+      - name: Type check
+        run: npm run check
+        working-directory: extension
+      - name: Extension tests
+        run: npm test
+        working-directory: extension
+      - name: Plugin tests
+        run: node --test plugin/tests/*.test.mjs plugin/skills/teach-ide/scripts/*.test.mjs
+      - name: Package
+        run: npm run package
+        working-directory: extension

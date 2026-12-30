@@ -8,8 +8,10 @@
   "icon": "media/icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/luutuankiet/teach-ide.git"
+    "url": "https://github.com/luutuankiet/teach-ide.git",
+    "directory": "extension"
   },
+  "homepage": "https://github.com/luutuankiet/teach-ide#readme",
   "bugs": {
     "url": "https://github.com/luutuankiet/teach-ide/issues"
   },
@@ -18,11 +20,13 @@
   },
   "categories": [
     "Education",
-    "Other"
+    "AI"
   ],
   "keywords": [
     "claude",
+    "claude code",
     "exercises",
+    "practice",
     "learning",
     "tutor"
   ],

@@ -10,6 +10,6 @@ await build({ ...common, entryPoints: ['webview/pane.ts'], outfile: 'dist/pane.j
 copyFileSync('node_modules/@xterm/xterm/css/xterm.css', 'dist/xterm.css');
 copyFileSync('webview/pane.css', 'dist/pane.css');
 copyFileSync('../LICENSE', 'LICENSE');
-copyFileSync('../README.md', 'README.md');
 if (!existsSync(`${plugin}/.claude-plugin/plugin.json`)) throw new Error(`no plugin at ${plugin}`);
-cpSync(plugin, 'dist/plugin', { recursive: true });
+const isTest = /[\\/]tests$|\.test\.mjs$/;
+cpSync(plugin, 'dist/plugin', { recursive: true, filter: (file) => !isTest.test(file) });
