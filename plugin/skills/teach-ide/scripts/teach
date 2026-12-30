@@ -1,0 +1,7 @@
+#!/bin/sh
+# Starts teach.mjs with node, or with VS Code's own runtime when there is no node.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if command -v node >/dev/null 2>&1; then exec node "$here/teach.mjs" "$@"; fi
+if [ -x "$TEACH_IDE_NODE" ]; then ELECTRON_RUN_AS_NODE=1 exec "$TEACH_IDE_NODE" "$here/teach.mjs" "$@"; fi
+echo "teach: Node.js was not found. Install it from https://nodejs.org, or carry on without this command." >&2
+exit 127

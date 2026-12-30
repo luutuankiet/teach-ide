@@ -1,0 +1,12 @@
+{
+  "name": "teach-ide",
+  "description": "Small coding exercises, a learning roadmap and pair programming for Claude Code.",
+  "owner": { "name": "luutuankiet" },
+  "plugins": [
+    {
+      "name": "teach-ide",
+      "source": "./plugin",
+      "description": "Turn what you are unsure about into small coding exercises, keep a learning roadmap, and pair program with Claude Code."
+    }
+  ]
+}
