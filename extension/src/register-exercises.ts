@@ -9,6 +9,7 @@ import { exerciseOf, inside } from './exercise-file';
 import { exerciseHome, sharedFolder } from './exercise-home';
 import { appendAttempt, readExercise, roadmapFolder, transcripts, type Exercise } from './exercises';
 import { grade, type GradeResult } from './grade';
+import { registerHelp } from './help';
 import { mark } from './marks';
 import { NewFolders } from './new-folders';
 import { ResultPage } from './result';
@@ -28,6 +29,8 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
   const page = new ResultPage(vscode.Uri.joinPath(context.extensionUri, 'dist'), (text) => log.appendLine(text));
   const view = vscode.window.createTreeView('teachIde.exercises', { treeDataProvider: tree });
   context.subscriptions.push(log, page, view, checkButton(tree), vscode.window.registerTreeDataProvider('teachIde.roadmaps', roadmaps));
+
+  context.subscriptions.push(registerHelp(context, () => tree.exercises.length > 0));
 
   const refresh = async (fresh = false) => {
     await tree.refresh(fresh);

@@ -22,6 +22,12 @@ export function checkButton(tree: ExerciseTree): vscode.Disposable {
   const item = vscode.window.createStatusBarItem('teachIde.check', vscode.StatusBarAlignment.Right, -10_000);
   item.name = 'teach-ide: Check solution';
   item.color = new vscode.ThemeColor('testing.iconPassed');
+  // Left of it, a way to the help page that is always in sight while an exercise is open.
+  const help = vscode.window.createStatusBarItem('teachIde.help', vscode.StatusBarAlignment.Right, -9_999);
+  help.name = 'teach-ide: How exercises work';
+  help.text = '$(question) Stuck?';
+  help.tooltip = 'How exercises work';
+  help.command = 'teachIde.help';
   let sent = '';
 
   const update = () => {
@@ -41,11 +47,12 @@ export function checkButton(tree: ExerciseTree): vscode.Disposable {
       for (const [state, list] of Object.entries(files)) void vscode.commands.executeCommand('setContext', `teachIde.files.${state}`, list);
     }
     const state = stateOf(activeFile());
-    if (!state) return item.hide();
+    if (!state) { help.hide(); return item.hide(); }
+    help.show();
     item.text = ITEM[state].text;
     item.command = ITEM[state].command;
     item.show();
   };
   update();
-  return vscode.Disposable.from(item, tree.onDidChangeTreeData(update), vscode.window.tabGroups.onDidChangeTabs(update), vscode.window.tabGroups.onDidChangeTabGroups(update));
+  return vscode.Disposable.from(item, help, tree.onDidChangeTreeData(update), vscode.window.tabGroups.onDidChangeTabs(update), vscode.window.tabGroups.onDidChangeTabGroups(update));
 }

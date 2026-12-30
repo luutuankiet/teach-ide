@@ -91,12 +91,12 @@
     "viewsWelcome": [
       {
         "view": "teachIde.exercises",
-        "contents": "No exercises for this folder yet.\n\nRun claude in any terminal, or start a chat here, and say: use the teach-ide skill to build an exercise about a topic you want to learn. New ones go to your shared exercise folder.\n[Start a chat](command:teachIde.newChat)\n[Choose Exercise Folder](command:teachIde.chooseFolder)\n[Set up teach-ide](command:teachIde.setup)",
+        "contents": "No exercises for this folder yet.\n\nRun claude in any terminal, or start a chat here, and say: use the teach-ide skill to build an exercise about a topic you want to learn. New ones go to your shared exercise folder.\n[Start a chat](command:teachIde.newChat)\n[Choose Exercise Folder](command:teachIde.chooseFolder)\n[Set up teach-ide](command:teachIde.setup)\n[How exercises work](command:teachIde.help)",
         "when": "workspaceFolderCount > 0"
       },
       {
         "view": "teachIde.exercises",
-        "contents": "Your shared exercise folder has no exercises yet. Make one, or open a project to see its own.\n[Make a first exercise](command:teachIde.firstExercise)\n[Open Folder](command:vscode.openFolder)\n[Choose Exercise Folder](command:teachIde.chooseFolder)\n[Set up teach-ide](command:teachIde.setup)",
+        "contents": "Your shared exercise folder has no exercises yet. Make one, or open a project to see its own.\n[Make a first exercise](command:teachIde.firstExercise)\n[Open Folder](command:vscode.openFolder)\n[Choose Exercise Folder](command:teachIde.chooseFolder)\n[Set up teach-ide](command:teachIde.setup)\n[How exercises work](command:teachIde.help)",
         "when": "workspaceFolderCount == 0"
       },
       {
@@ -105,6 +105,12 @@
       }
     ],
     "commands": [
+      {
+        "command": "teachIde.help",
+        "title": "How exercises work",
+        "category": "teach-ide",
+        "icon": "$(question)"
+      },
       {
         "command": "teachIde.setup",
         "title": "Set up teach-ide",
@@ -190,6 +196,16 @@
     ],
     "menus": {
       "view/title": [
+        {
+          "command": "teachIde.help",
+          "when": "view == teachIde.exercises",
+          "group": "navigation@9"
+        },
+        {
+          "command": "teachIde.help",
+          "when": "view == teachIde.chat",
+          "group": "navigation@9"
+        },
         {
           "command": "teachIde.refresh",
           "when": "view == teachIde.exercises",
@@ -407,7 +423,7 @@
           {
             "id": "exercise",
             "title": "Make a first exercise",
-            "description": "Tell the skill what you want to learn. The exercise goes to your shared exercise folder and shows up in the list on the left.\n[Make a first exercise](command:teachIde.firstExercise)",
+            "description": "Tell the skill what you want to learn. The exercise goes to your shared exercise folder and shows up in the list on the left.\n[Make a first exercise](command:teachIde.firstExercise)\n[How exercises work](command:teachIde.help)",
             "media": {
               "markdown": "media/walkthrough/exercise.md"
             },
