@@ -44,4 +44,6 @@ The extension asks once before it installs its Claude Code plugin. It never edit
 - Chats and checks start only in a folder you trust.
 - A check lets Claude read files and run commands in the exercise without asking you each time. Check only exercises you trust.
 
+teach-ide grew out of the server mode of [gh-md-editor](https://github.com/luutuankiet/gh-md-editor), a self-hosted code and markdown IDE in the browser.
+
 [Full guide and troubleshooting](https://github.com/luutuankiet/teach-ide#readme) | [Report a problem](https://github.com/luutuankiet/teach-ide/issues)

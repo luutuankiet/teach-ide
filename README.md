@@ -115,6 +115,8 @@ Remote-SSH works: it is tested from Linux to a Linux server. Install the extensi
 
 Something else? [Open an issue](https://github.com/luutuankiet/teach-ide/issues).
 
+teach-ide grew out of the server mode of [gh-md-editor](https://github.com/luutuankiet/gh-md-editor), a self-hosted code and markdown IDE in the browser.
+
 ## License
 
 [MIT](LICENSE)
