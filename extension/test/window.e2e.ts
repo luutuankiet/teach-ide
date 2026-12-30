@@ -246,6 +246,8 @@ await check('from a window with no folder: opens, and Back closes the folder', a
   await row('90-shared').click();
   await isOn(shared);
   await until('ex.py alone', async () => await tabs() === 'ex.py', 30_000);
+  // The list draws its first row, then the rest, and reuses the row elements: an element found too early becomes another row.
+  await row('90-shared').waitFor();
   await row('Close this exercise').click();
   await until('no folder', async () => !(await e.page.title()).includes('90-shared'), 30_000);
 });
