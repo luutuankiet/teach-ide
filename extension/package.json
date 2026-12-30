@@ -1,0 +1,320 @@
+{
+  "name": "teach-ide",
+  "displayName": "teach-ide",
+  "description": "Small coding exercises with a Claude Code tutor: a list of exercises, a check for your solution, and a chat on the right.",
+  "version": "0.1.0",
+  "publisher": "luutuankiet",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/luutuankiet/teach-ide.git"
+  },
+  "bugs": {
+    "url": "https://github.com/luutuankiet/teach-ide/issues"
+  },
+  "engines": {
+    "vscode": "^1.106.0"
+  },
+  "categories": [
+    "Education",
+    "Other"
+  ],
+  "keywords": [
+    "claude",
+    "exercises",
+    "learning",
+    "tutor"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished",
+    "onUri"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Exercises can be read. Checks and chats start only in a trusted folder."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "Exercises are run on disk."
+    }
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "teachIde",
+          "title": "teach-ide",
+          "icon": "media/sidebar.svg"
+        }
+      ],
+      "secondarySidebar": [
+        {
+          "id": "teachIdeChat",
+          "title": "teach-ide chat",
+          "icon": "media/sidebar.svg"
+        }
+      ]
+    },
+    "views": {
+      "teachIde": [
+        {
+          "id": "teachIde.exercises",
+          "name": "Exercises"
+        },
+        {
+          "id": "teachIde.roadmaps",
+          "name": "Roadmaps",
+          "visibility": "collapsed"
+        }
+      ],
+      "teachIdeChat": [
+        {
+          "id": "teachIde.chat",
+          "name": "Chat",
+          "type": "webview"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "teachIde.exercises",
+        "contents": "No exercises in this folder yet.\n\nRun `claude` in any terminal, or start a chat here, and say: use the teach-ide skill to build an exercise about a topic you want to learn.\n[Start a chat](command:teachIde.newChat)\n[Set up teach-ide](command:teachIde.setup)",
+        "when": "workspaceFolderCount > 0"
+      },
+      {
+        "view": "teachIde.exercises",
+        "contents": "Open a folder to see its exercises.\n[Open Folder](command:vscode.openFolder)\n[Set up teach-ide](command:teachIde.setup)",
+        "when": "workspaceFolderCount == 0"
+      },
+      {
+        "view": "teachIde.roadmaps",
+        "contents": "No roadmaps on this machine yet. Ask the teach-ide skill for one in a chat."
+      }
+    ],
+    "commands": [
+      {
+        "command": "teachIde.setup",
+        "title": "Set up teach-ide",
+        "category": "teach-ide"
+      },
+      {
+        "command": "teachIde.checkSetup",
+        "title": "Check my setup",
+        "category": "teach-ide"
+      },
+      {
+        "command": "teachIde.installPlugin",
+        "title": "Install the Claude Code plugin",
+        "category": "teach-ide"
+      },
+      {
+        "command": "teachIde.tryPane",
+        "title": "Try links and copying",
+        "category": "teach-ide"
+      },
+      {
+        "command": "teachIde.newChat",
+        "title": "New chat",
+        "category": "teach-ide",
+        "icon": "$(add)"
+      },
+      {
+        "command": "teachIde.firstExercise",
+        "title": "Make a first exercise",
+        "category": "teach-ide"
+      },
+      {
+        "command": "teachIde.refresh",
+        "title": "Refresh exercises",
+        "category": "teach-ide",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "teachIde.open",
+        "title": "Open exercise",
+        "category": "teach-ide",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "teachIde.check",
+        "title": "Check solution",
+        "category": "teach-ide",
+        "icon": "$(check)"
+      },
+      {
+        "command": "teachIde.chatAbout",
+        "title": "Chat about this exercise",
+        "category": "teach-ide",
+        "icon": "$(comment-discussion)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "teachIde.refresh",
+          "when": "view == teachIde.exercises",
+          "group": "navigation"
+        },
+        {
+          "command": "teachIde.newChat",
+          "when": "view == teachIde.chat",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "teachIde.open",
+          "when": "viewItem == exercise",
+          "group": "inline@1"
+        },
+        {
+          "command": "teachIde.check",
+          "when": "viewItem == exercise",
+          "group": "inline@2"
+        },
+        {
+          "command": "teachIde.chatAbout",
+          "when": "viewItem == exercise",
+          "group": "inline@3"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "teachIde.open",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "teach-ide",
+      "properties": {
+        "teachIde.claudePath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Path of the claude program. Empty: look for it on PATH and in the usual places."
+        },
+        "teachIde.graderModel": {
+          "type": "string",
+          "default": "claude-sonnet-5-5",
+          "scope": "machine",
+          "description": "Model used by Check solution."
+        },
+        "teachIde.tmux": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "Keep chats running in tmux when it is installed, so they survive closing the window."
+        }
+      }
+    },
+    "walkthroughs": [
+      {
+        "id": "setup",
+        "title": "Set up teach-ide",
+        "description": "From nothing to your first checked exercise.",
+        "steps": [
+          {
+            "id": "claude",
+            "title": "Get Claude Code ready",
+            "description": "teach-ide uses the `claude` program and your own Claude account.\n[Check my setup](command:teachIde.checkSetup)\n[How to install Claude Code](https://code.claude.com/docs/en/setup)",
+            "media": {
+              "markdown": "media/walkthrough/claude.md"
+            },
+            "completionEvents": [
+              "onContext:teachIde.claudeReady"
+            ]
+          },
+          {
+            "id": "plugin",
+            "title": "Install the plugin",
+            "description": "Chats here already have it. Install it to use the teach-ide skill in every terminal too.\n[Install the plugin](command:teachIde.installPlugin)",
+            "media": {
+              "markdown": "media/walkthrough/plugin.md"
+            },
+            "completionEvents": [
+              "onContext:teachIde.pluginInstalled"
+            ]
+          },
+          {
+            "id": "chat",
+            "title": "Open a chat on the right",
+            "description": "The chat pane runs Claude Code beside your files.\n[Start a chat](command:teachIde.newChat)",
+            "media": {
+              "markdown": "media/walkthrough/chat.md"
+            },
+            "completionEvents": [
+              "onContext:teachIde.chatStarted"
+            ]
+          },
+          {
+            "id": "link",
+            "title": "Try a link",
+            "description": "Click the file name in the sample. It opens at the right line.\n[Show the sample](command:teachIde.tryPane)",
+            "media": {
+              "markdown": "media/walkthrough/link.md"
+            },
+            "completionEvents": [
+              "onContext:teachIde.linkOpened"
+            ]
+          },
+          {
+            "id": "copy",
+            "title": "Try highlight to copy",
+            "description": "Drag over text in the pane, then click the card that appears.\n[Show the sample](command:teachIde.tryPane)",
+            "media": {
+              "markdown": "media/walkthrough/copy.md"
+            },
+            "completionEvents": [
+              "onContext:teachIde.textCopied"
+            ]
+          },
+          {
+            "id": "tmux",
+            "title": "Optional: tmux",
+            "description": "With tmux, chats keep running when you close the window. Without it they stop, and you can resume them.\n[Check my setup](command:teachIde.checkSetup)",
+            "media": {
+              "markdown": "media/walkthrough/tmux.md"
+            },
+            "completionEvents": [
+              "onContext:teachIde.tmuxFound"
+            ]
+          },
+          {
+            "id": "exercise",
+            "title": "Make a first exercise",
+            "description": "Tell the skill what you want to learn. The exercise shows up in the list on the left.\n[Make a first exercise](command:teachIde.firstExercise)",
+            "media": {
+              "markdown": "media/walkthrough/exercise.md"
+            },
+            "completionEvents": [
+              "onContext:teachIde.hasExercises"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc --noEmit",
+    "test": "node --experimental-strip-types --no-warnings --test test/*.test.ts",
+    "package": "npm run build && vsce package --no-dependencies --out teach-ide.vsix"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/vscode": "1.106",
+    "@vscode/vsce": "^4.1.1",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2"
+  }
+}
