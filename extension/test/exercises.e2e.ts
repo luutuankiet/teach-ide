@@ -54,11 +54,27 @@ const button = async (n = 0) => {
   return { title: await say(title), status: await say(status) };
 };
 const buttonSays = (words: string, n = 0) => until(`the button says "${words}"`, async () => { const b = await button(n); return b.title === words && b.status === words; }).catch(async (error) => { throw new Error(`${error.message}, got ${JSON.stringify(await button(n))}`); });
+const frontTab = async () => (await e.page.locator('.editor-group-container.active .tab.active .label-name').allInnerTexts())[0] ?? '';
+/** Opens a file by name on the focused side. Enter sometimes comes before the list is ready, so it looks at the tab and tries again. */
 const openByName = async (file: string) => {
-  await e.page.keyboard.press('Control+P');
-  await e.page.locator('.quick-input-widget input.input').fill(file);
-  await e.page.locator('.quick-input-list .monaco-list-row', { hasText: file }).first().waitFor();
-  await e.page.keyboard.press('Enter');
+  for (let left = 3; left; left--) {
+    await e.page.keyboard.press('Control+P');
+    await e.page.locator('.quick-input-widget input.input').fill(file);
+    await e.page.locator('.quick-input-list .monaco-list-row', { hasText: file }).first().waitFor();
+    await e.page.waitForTimeout(400);
+    await e.page.keyboard.press('Enter');
+    if (await until(file, async () => await frontTab() === file, 5000).then(() => true, () => false)) return;
+    console.log(`  ${file} did not open, ${left - 1} tries left`);
+    await e.page.keyboard.press('Escape');
+  }
+  throw new Error(`${file} did not open`);
+};
+const groups = (count: number) => until(`${count} groups`, async () => await e.page.locator('.editor-group-container').count() === count);
+/** Both editors show title bar buttons on the focused side only, unless the reader changed workbench.editor.alwaysShowEditorActions. */
+const sidesSay = (titles: string[], status: string) => {
+  const read = async () => ({ titles: await Promise.all(titles.map(async (_, n) => (await button(n)).title)), status: (await button()).status });
+  const wanted = JSON.stringify({ titles, status });
+  return until(wanted, async () => JSON.stringify(await read()) === wanted).catch(async (error) => { throw new Error(`${error.message}, got ${JSON.stringify(await read())}`); });
 };
 /** Closes the tab in front with its own button; the command palette may pick a command that closes more. */
 const closeTab = async (n = 0) => {
@@ -128,22 +144,51 @@ await check('the README is in the right-click menu, and keeps the button', async
   await closeTab();
   await until('ex.py alone', async () => await tabs() === 'ex.py');
 });
-await check('the button hides on another file, and each split answers for its own file', async () => {
+await check('the button hides on another file', async () => {
   writeFileSync(path.join(workspace, 'plain-notes.py'), 'print("not an exercise")\n');
   await openByName('plain-notes.py');
   await buttonSays('');
   await shot('other-file');
   await closeTab();
   await buttonSays('Check solution');
-  await e.command('View: Split Editor Right');
-  await until('two groups', async () => await e.page.locator('.editor-group-container').count() === 2);
+});
+await check('in a split, the focused side answers for its own file', async () => {
+  await e.page.keyboard.press('Control+\\'); // the palette can pick a similar command, such as one that copies the file to the next side
+  await groups(2);
+  await sidesSay(['', 'Check solution'], 'Check solution');
   await openByName('plain-notes.py');
-  await until('no button on the right', async () => { const [left, right] = [await button(0), await button(1)]; return left.title === 'Check solution' && !right.title && !right.status; });
+  await sidesSay(['', ''], '');
+  await shot('split-other-file');
+  await group(0).locator('.tab.active').click();
+  await sidesSay(['Check solution', ''], 'Check solution');
   await shot('split');
+});
+await check('in a narrow three-way split, the status bar keeps the button', async () => {
+  await e.page.keyboard.press('Control+\\');
+  await groups(3);
+  await until('the status bar button', async () => (await button()).status === 'Check solution');
+  await e.page.waitForTimeout(1000);
+  const front = e.page.locator('.editor-group-container.active');
+  const width = Math.round((await front.boundingBox())!.width);
+  const title = (await front.locator('.editor-actions .action-item', { hasText: /Check/ }).allInnerTexts())[0]?.trim() ?? '';
+  await shot('split-three');
+  let inMenu = false;
+  if (!title) {
+    await front.locator('.editor-actions .codicon-toolbar-more').click();
+    inMenu = await e.page.locator('.monaco-menu').getByText('Check solution').first().waitFor({ timeout: 3000 }).then(() => true, () => false);
+    await shot('split-three-menu');
+    await e.page.keyboard.press('Escape');
+  }
+  expect(title === 'Check solution' || inMenu, 'neither in the title bar nor in its menu');
+  return `a side ${width} px wide has it in the ${title ? 'title bar' : '"..." menu'}`;
+});
+await check('closing the splits leaves the exercise with its button', async () => {
+  await closeTab(1);
+  await groups(2);
   await closeTab(1);
   await until('one tab on the right', async () => await group(1).locator('.tab').count() === 1);
   await closeTab(1);
-  await until('one group', async () => await e.page.locator('.editor-group-container').count() === 1);
+  await groups(1);
   await buttonSays('Check solution');
 });
 await check('check can be cancelled and records nothing', async () => {
