@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- Zoom buttons beside the chat. The size is kept, and you can also set it with `teachIde.chatFontSize`.
+- Scroll buttons beside the chat: up, down, and jump to the newest message.
+
 ## 0.1.0
 
 First release.

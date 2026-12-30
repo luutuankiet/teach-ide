@@ -56,7 +56,7 @@ function paint() {
 const copy = (text) => process.stdout.write(`\x1b]52;c;${Buffer.from(text).toString('base64')}\x07`);
 
 process.stdin.setRawMode(true);
-if (plain) process.stdout.write([...head, 'This plain line can be copied.', ''].join('\r\n') + '\r\n');
+if (plain) process.stdout.write([...head, ...(process.env.STUB_LONG ? Array.from({ length: 200 }, (_, i) => `old line ${i + 1}.`) : []), 'This plain line can be copied.', ''].join('\r\n') + '\r\n');
 else { process.stdout.write('\x1b[?1049h\x1b[?1000h\x1b[?1002h\x1b[?1006h\x1b[?2004h'); paint(); process.stdout.on('resize', paint); }
 process.on('SIGHUP', () => { log('hangup'); process.exit(0); });
 
@@ -66,6 +66,9 @@ process.stdin.on('data', (chunk) => {
   text = text.replace(/\x1b\[<(\d+);(\d+);(\d+)([Mm])/g, (_all, button) => {
     if (button === '64') scroll = Math.max(0, scroll - 1);
     if (button === '65') scroll += 1;
+    return '';
+  }).replace(/\x1b\[(5~|6~|1;5F)/g, (_all, key) => {
+    scroll = key === '1;5F' ? 0 : Math.max(0, scroll + (key === '5~' ? 10 : -10)); // pages back from the newest line
     return '';
   }).replace(/\x1b\[20[01]~/g, '').replaceAll('\x1b\r', '\n');
   for (const key of text) {

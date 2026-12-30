@@ -7,8 +7,18 @@ button:hover { background: var(--vscode-button-hoverBackground); }
 #stop, #dismiss, #try, #setup { color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); }
 :focus-visible { outline: 1px solid var(--vscode-focusBorder); }
 [hidden] { display: none; }
-#box { flex: 1; min-height: 0; overflow: clip; padding: 0 0 4px 8px; display: none; }
-.live #box { display: block; }
+#chat { flex: 1; min-height: 0; display: none; }
+.live #chat { display: flex; }
+#box { flex: 1; min-width: 0; min-height: 0; overflow: clip; padding: 0 0 4px 8px; }
+/* In a very short pane the buttons shrink, then clip. */
+#rail { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0 0 8px 6px; min-height: 0; overflow: clip; }
+#rail button { flex: 0 1 26px; min-height: 14px; width: 28px; padding: 0; display: flex; align-items: center; justify-content: center; color: var(--vscode-icon-foreground); background: transparent; border: 1px solid var(--vscode-contrastBorder, color-mix(in srgb, var(--vscode-icon-foreground) 45%, transparent)); border-radius: 4px; }
+#rail button:hover:enabled { background: var(--vscode-toolbar-hoverBackground); }
+#rail button:disabled { opacity: 0.5; cursor: default; }
+#rail button:focus-visible { outline-offset: -2px; }
+#rail svg { width: 16px; height: 16px; max-height: 100%; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+#rail #zoom-reset { font-size: 9px; font-variant-numeric: tabular-nums; }
+#rail-gap { flex: 0 0 4px; }
 #empty { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 16px; }
 .live #empty { display: none; }
 #empty p { margin: 0 0 4px; }

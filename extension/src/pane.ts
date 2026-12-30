@@ -22,7 +22,9 @@ export class Pane implements vscode.WebviewViewProvider, Screen {
   private wantSample = false;
 
   constructor(private context: vscode.ExtensionContext, private chats: Chats) {
-    context.subscriptions.push(chats.onDidChange(() => this.state()));
+    context.subscriptions.push(chats.onDidChange(() => this.state()), vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration('teachIde.chatFontSize') || e.affectsConfiguration('editor.fontSize')) this.font();
+    }));
   }
 
   resolveWebviewView(view: vscode.WebviewView) {
@@ -45,19 +47,32 @@ export class Pane implements vscode.WebviewViewProvider, Screen {
     this.post({ type: 'state', current: this.chats.current ?? null, chats: this.chats.list().map(({ id, title, state, place }) => ({ id, title, state, place })) });
   }
 
-  private async receive(m: { type?: unknown; id?: unknown; data?: unknown; cols?: unknown; rows?: unknown }) {
+  private font() {
+    const size = vscode.workspace.getConfiguration('teachIde').get<unknown>('chatFontSize');
+    this.post({ type: 'font', size: typeof size === 'number' ? Math.min(24, Math.max(8, size)) : null });
+  }
+  private async saveFont(size: unknown) {
+    const value = typeof size === 'number' && size >= 8 && size <= 24 ? size : undefined;
+    try { await vscode.workspace.getConfiguration('teachIde').update('chatFontSize', value, vscode.ConfigurationTarget.Global); }
+    catch (e) { void vscode.window.showWarningMessage(`teach-ide: the chat zoom was not saved. ${(e as Error).message}`); }
+  }
+
+  private async receive(m: { type?: unknown; id?: unknown; data?: unknown; cols?: unknown; rows?: unknown; size?: unknown; to?: unknown }) {
     const text = typeof m?.data === 'string' ? m.data : '';
     const id = typeof m?.id === 'string' ? m.id : '';
     const size = (n: unknown) => Math.min(500, Math.max(2, Math.floor(Number(n)) || 2));
     switch (m?.type) {
       case 'ready':
         this.ready = true;
+        this.font(); // before a chat is drawn, so it starts at the right size
         if (this.wantSample) await this.sample(); // first, or the page would go to a running chat
         this.state();
         return this.chats.refresh();
       case 'view': return this.chats.view(id, size(m.cols), size(m.rows));
       case 'resize': return this.chats.resize(id, size(m.cols), size(m.rows));
       case 'input': return this.chats.input(id, text);
+      case 'font': return this.saveFont(m.size);
+      case 'scroll': return m.to === 'up' || m.to === 'down' || m.to === 'end' ? this.chats.scroll(id, m.to) : undefined;
       case 'pick': return this.chats.focus(id);
       case 'resume': return void await this.chats.resume(id);
       case 'stop': return this.chats.stop(id);

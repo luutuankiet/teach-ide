@@ -9,7 +9,7 @@ import { findClaude, type ClaudeState } from './claude';
 import { appendAttempt, deleteTranscript, transcripts } from './exercises';
 import { mark } from './marks';
 import { ptySpawn, type Pty } from './pty';
-import { attachArgs, clientEnv, findTmux, killTmux, listTmux, startTmux, tmuxHas } from './tmux';
+import { attachArgs, clientEnv, findTmux, killTmux, listTmux, scrollTmux, startTmux, tmuxHas, type ScrollTo } from './tmux';
 
 const REPLAY = 200_000; // characters kept to redraw a chat that has no tmux
 const ROW = 'chat:'; // one saved key per chat, so two windows do not overwrite each other
@@ -182,6 +182,8 @@ export class Chats implements ChatService, vscode.Disposable {
   }
   leave() { this.detachView(); }
   input(id: string, data: string) { this.live.get(id)?.pty.write(data); }
+  /** For a chat in tmux. The page scrolls the others by itself. */
+  async scroll(id: string, to: ScrollTo) { if (this.live.has(id) && this.chats.get(id)?.place === 'tmux') await scrollTmux(id, to); }
   resize(id: string, cols: number, rows: number) {
     this.size = { cols, rows };
     this.live.get(id)?.pty.resize(cols, rows);

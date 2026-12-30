@@ -43,4 +43,13 @@ export async function startTmux(chat: TmuxChat, env: Record<string, string>, arg
 export const attachArgs = (s: string) => [...BASE, '-T', 'hyperlinks,clipboard,256,RGB', 'attach-session', '-E', '-t', `=${s}`];
 export const tmuxHas = async (s: string) => (await tmux('has-session', '-t', `=${s}`)).ok;
 export const killTmux = (s: string) => tmux('kill-session', '-t', `=${s}`);
+export type ScrollTo = 'up' | 'down' | 'end';
+/** A full screen program scrolls itself, so it gets the key. For any other, tmux holds the history. */
+export async function scrollTmux(s: string, to: ScrollTo) {
+  const pane = `=${s}:`;
+  const [full, inHistory] = (await tmux('display-message', '-p', '-t', pane, '#{alternate_on} #{pane_in_mode}')).out.trim().split(' ');
+  if (full === '1') await tmux('send-keys', '-t', pane, { up: 'PPage', down: 'NPage', end: 'C-End' }[to]);
+  else if (to === 'up') await tmux('copy-mode', '-e', '-t', pane, ';', 'send-keys', '-t', pane, '-X', 'page-up');
+  else if (inHistory === '1') await tmux('send-keys', '-t', pane, '-X', to === 'end' ? 'cancel' : 'page-down');
+}
 export const clientEnv = () => ({ ...cleanEnv(process.env), TERM: 'xterm-256color' });

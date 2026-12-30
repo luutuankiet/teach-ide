@@ -2,7 +2,7 @@
 
 Learn while you work with [Claude Code](https://code.claude.com/docs/en/overview). When you meet something you are not sure about, ask for a small exercise on it. Solve it in your own editor, let Claude check your answer, and talk about the result in a chat beside your code.
 
-![The exercise list on the left, an exercise in the middle and a Claude Code chat on the right](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.1.0/docs/images/overview.png)
+![The exercise list on the left, an exercise in the middle and a Claude Code chat on the right](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.2.0/docs/images/overview.png)
 
 ## What you get
 
@@ -11,10 +11,11 @@ Learn while you work with [Claude Code](https://code.claude.com/docs/en/overview
 - **Keep Claude beside your code.** The chat pane on the right runs Claude Code itself, for exercises or any other work.
 - **Go straight to the code.** Click a file name in a reply to open it.
 - **Copy by highlighting.** Highlight text in the chat and press **Copy** on the card.
+- **Zoom and scroll with buttons.** They sit beside the chat, and the zoom is kept.
 - **Keep your chats.** With tmux they keep running after you close the editor. Without it, you can resume them.
 - **See what to learn next.** Your learning roadmaps show in the left panel, read-only.
 
-![A checked exercise with the message from Claude](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.1.0/docs/images/verdict.png)
+![A checked exercise with the message from Claude](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.2.0/docs/images/verdict.png)
 
 ## Set up
 
@@ -24,7 +25,7 @@ Learn while you work with [Claude Code](https://code.claude.com/docs/en/overview
 
 Run **Check my setup** at any time to see what is missing.
 
-![The setup guide](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.1.0/docs/images/walkthrough.png)
+![The setup guide](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.2.0/docs/images/walkthrough.png)
 
 The extension asks once before it installs its Claude Code plugin. It never edits your `~/.claude/settings.json`.
 

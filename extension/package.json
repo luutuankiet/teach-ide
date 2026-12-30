@@ -2,7 +2,7 @@
   "name": "teach-ide",
   "displayName": "teach-ide",
   "description": "Small coding exercises with a Claude Code tutor: a list of exercises, a check for your solution, and a chat on the right.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "luutuankiet",
   "license": "MIT",
   "icon": "media/icon.png",
@@ -209,6 +209,16 @@
           "default": "claude-sonnet-5-5",
           "scope": "machine",
           "description": "Model used by Check solution."
+        },
+        "teachIde.chatFontSize": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "default": null,
+          "minimum": 8,
+          "maximum": 24,
+          "description": "Font size of the chat pane. Empty: the same as the editor. The zoom buttons in the pane change it."
         },
         "teachIde.tmux": {
           "type": "boolean",

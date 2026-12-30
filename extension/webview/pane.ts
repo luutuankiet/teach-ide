@@ -26,7 +26,11 @@ const picker = make('select', 'picker', bar);
 picker.setAttribute('aria-label', 'Chat');
 button('new', bar, '+ New', () => send('new'));
 const stop = button('stop', bar, 'Stop', () => { if (shown) send('stop', { id: shown }); });
-const box = make('main', 'box', document.body);
+const chat = make('main', 'chat', document.body);
+const rail = make('div', 'rail', chat); // beside the terminal, so it never covers the conversation
+rail.setAttribute('role', 'group');
+rail.setAttribute('aria-label', 'Zoom and scroll the chat');
+const box = make('div', 'box', chat);
 const empty = make('section', 'empty', document.body);
 const card = make('aside', 'card', document.body);
 card.setAttribute('role', 'dialog');
@@ -55,6 +59,71 @@ const term = new Terminal({
   fontFamily: css('editor-font-family') ?? 'monospace', fontSize: parseInt(css('editor-font-size') ?? '13') || 13, theme: theme(),
   linkHandler: { allowNonHttpProtocols: true, activate: (_event, address) => send('link', { data: address }) },
 });
+
+// Zoom is the font size of this pane. null follows the editor's font size.
+const [FONT_MIN, FONT_MAX] = [8, 24];
+let font: number | null = null;
+let saving: ReturnType<typeof setTimeout> | undefined;
+const editorFont = () => parseInt(css('editor-font-size') ?? '13') || 13;
+const ICONS = {
+  'zoom-in': 'M10 10l4 4M6.5 2a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9M4.5 6.5h4M6.5 4.5v4',
+  'zoom-out': 'M10 10l4 4M6.5 2a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9M4.5 6.5h4',
+  up: 'M4 8l4-4l4 4M4 12l4-4l4 4',
+  down: 'M4 4l4 4l4-4M4 8l4 4l4-4',
+  end: 'M8 2.5v11M4 9.5l4 4l4-4',
+};
+function railButton(id: string, label: string, click: () => void, icon?: string) {
+  const el = button(id, rail, '', click);
+  el.addEventListener('click', (e) => { if (e.detail) term.focus(); }); // a mouse click, not the keyboard: type on in the prompt
+  el.title = label;
+  el.setAttribute('aria-label', label);
+  el.addEventListener('mousedown', (e) => e.preventDefault()); // the prompt keeps the keyboard
+  if (icon) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('aria-hidden', 'true');
+    line.setAttribute('d', icon);
+    svg.append(line);
+    el.append(svg);
+  }
+  return el;
+}
+const zoomIn = railButton('zoom-in', 'Zoom in', () => zoom(1), ICONS['zoom-in']);
+const zoomReset = railButton('zoom-reset', 'Reset zoom', () => saveFont(null));
+const zoomOut = railButton('zoom-out', 'Zoom out', () => zoom(-1), ICONS['zoom-out']);
+make('span', 'rail-gap', rail);
+railButton('scroll-up', 'Scroll up', () => scroll('up'), ICONS.up);
+railButton('scroll-down', 'Scroll down', () => scroll('down'), ICONS.down);
+railButton('scroll-end', 'Jump to the newest message', () => scroll('end'), ICONS.end);
+
+function applyFont() {
+  const size = font ?? editorFont();
+  zoomIn.disabled = size >= FONT_MAX;
+  zoomOut.disabled = size <= FONT_MIN;
+  zoomReset.disabled = font === null;
+  zoomReset.textContent = `${Math.round((size / editorFont()) * 100)}%`;
+  if (term.options.fontSize === size) return;
+  term.options.fontSize = size;
+  layout();
+}
+function saveFont(size: number | null) {
+  font = size;
+  applyFont();
+  clearTimeout(saving); // several quick clicks are one change of the setting
+  saving = setTimeout(() => { saving = undefined; send('font', { size: font }); }, 300);
+}
+function zoom(step: 1 | -1) {
+  saveFont(Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round(font ?? editorFont()) + step)));
+}
+function scroll(to: 'up' | 'down' | 'end') {
+  // tmux always looks full screen from here, so the extension asks tmux what is running in it.
+  if (attached && rows.find((r) => r.id === attached)?.place === 'tmux') send('scroll', { id: attached, to });
+  else if (term.buffer.active.type === 'alternate') input({ up: '\x1b[5~', down: '\x1b[6~', end: '\x1b[1;5F' }[to]);
+  else if (to === 'end') term.scrollToBottom();
+  else term.scrollPages(to === 'up' ? -1 : 1);
+}
+
 const fit = new FitAddon();
 term.loadAddon(fit);
 term.open(box);
@@ -157,6 +226,10 @@ window.addEventListener('message', ({ data: m }) => {
     else if (shown !== SAMPLE && !rows.some((r) => r.id === shown)) shown = null;
     shown ??= rows[0]?.id ?? null;
     draw();
+  } else if (m.type === 'font') {
+    if (saving) return; // a newer click is on its way
+    font = m.size;
+    applyFont();
   } else if (m.type === 'sample') {
     shown = SAMPLE;
     attached = null;
@@ -180,5 +253,6 @@ window.addEventListener('message', ({ data: m }) => {
     setTimeout(hideCard, 1200);
   }
 });
+applyFont();
 draw();
 send('ready');
