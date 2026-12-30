@@ -17,11 +17,13 @@
   },
   "src/components/server/learn/MapCanvas.svelte": {
     "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
-    "sha256": "b54f35031e08b79287b45b1d9c1e393b3763fcb4fc264496ada0b081e4af7802"
+    "sha256": "9b5370af292413d442f39e181ca05517ec5481014733335f1a7ece8eaa462395",
+    "changed": "picks, legend state and finished exercises are props and events, not stores; no rings for the rule line; SVG in place of the icon font"
   },
   "src/components/server/learn/MapLegend.svelte": {
     "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
-    "sha256": "750f774b8aac91ace6a00618b85b2ea9739f5bfa69666688352aee84282e9856"
+    "sha256": "3ad9432f0cf64fd0e71b4b6c14e29f89f3041d93e7d597d0056a8b6029ac6f90",
+    "changed": "open or closed is a prop, no localStorage; no loading text for practice; no rule line entry; SVG in place of the icon font"
   },
   "src/lib/hide-done.ts": {
     "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",

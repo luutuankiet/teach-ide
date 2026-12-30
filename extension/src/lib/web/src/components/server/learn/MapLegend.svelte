@@ -1,16 +1,13 @@
 <script lang="ts">
   // What every mark on the Map means, drawn by the code that draws the Map.
-  import { activity } from '../../../lib/activity.svelte';
   import { doneOf, drawFlag, drawMark, FLAG, HEAT_WORDS, type Mark, type MarkDrawing, type MarkLook } from '../../../lib/map-marks';
   import type { LearningGraph } from '../../../lib/learning-graph';
 
-  let { graph, look, ink, heat, any, session = false, picked = false, would = false, left = false }: { graph: LearningGraph; look: MarkLook & { warm: string; accent: string; dim: string }; ink: string; heat: boolean; any: boolean; left?: boolean; picked?: boolean; would?: boolean; session?: boolean } = $props();
+  let { graph, look, ink, heat, any, session = false, picked = false, left = false, open: wanted = false, onlegend }: { graph: LearningGraph; look: MarkLook & { warm: string; accent: string; dim: string }; ink: string; heat: boolean; any: boolean; left?: boolean; picked?: boolean; session?: boolean; open?: boolean; onlegend?: (open: boolean) => void } = $props();
 
-  const KEY = 'gmd-map-legend';
-  const saved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
-  let open = $state(saved() ? saved() === 'open' : innerWidth >= 700);
+  let open = $derived(wanted);
   let button = $state<HTMLButtonElement>();
-  function set(to: boolean) { open = to; try { localStorage.setItem(KEY, to ? 'open' : 'closed'); } catch { /* private window */ } }
+  function set(to: boolean) { open = to; onlegend?.(to); }
 
   /** Out of the way for now; the saved choice stays. */
   export function fold() { open = false; }
@@ -56,9 +53,6 @@
       {#if picked}
         <ul><li><svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true"><rect width="11" height="11" rx="2.5" fill={look.fg} /><path d="M2.6 5.8 4.7 7.9 8.5 3.4" fill="none" stroke={look.bg} stroke-width="1.8" /></svg><span>Picked. A dash: part of it.</span></li></ul>
       {/if}
-      {#if would}
-        <ul><li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2.5" fill="none" stroke={look.fg} /><rect x="0.75" y="0.75" width="14.5" height="14.5" rx="4" fill="none" stroke={look.accent} stroke-width="1.5" /></svg><span>Not picked yet: Add would pick it.</span></li></ul>
-      {/if}
       {#if session}
         <h4>Focus session</h4>
         <ul class="two">
@@ -70,9 +64,7 @@
       {/if}
       {#if heat}
         <h4>Recent practice, last 12 weeks</h4>
-        {#if !activity.data && activity.error}<p>Your practice could not be loaded: {activity.error}</p>
-        {:else if !activity.data}<p>Loading your practice...</p>
-        {:else if !any}<p>No practice in the last 12 weeks</p>
+        {#if !any}<p>No practice in the last 12 weeks</p>
         {:else}
           <ul class="two">{#each [0, 1, 2, 3, 4] as step (step)}{@render row(HEAT_WORDS[step], { kind: 'area', step, mark: mark({ proven: 0.5, charted: 0.5, leaf: false }) })}{/each}</ul>
           <p>Newer work counts more. Compared with the busiest item of the same kind.</p>
@@ -91,7 +83,7 @@
     </div>
   {/if}
   <button type="button" bind:this={button} aria-expanded={open} aria-controls="map-legend" onclick={() => set(!open)}>
-    Legend · {title}<i class="codicon codicon-chevron-{open ? 'down' : 'up'}" aria-hidden="true"></i>
+    Legend · {title}<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d={open ? 'M3 6l5 5 5-5' : 'M3 10l5-5 5 5'} fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
   </button>
 </div>
 

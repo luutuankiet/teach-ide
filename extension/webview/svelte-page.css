@@ -1,0 +1,10 @@
+/* The one place where the editor's colours become the names that the Svelte pages use. */
+body { margin: 0; padding: 0; color: var(--fg); background: var(--bg); font-family: var(--vscode-font-family); font-size: 13px;
+  --bg: var(--vscode-editor-background);
+  --fg: var(--vscode-foreground);
+  --dim: var(--vscode-descriptionForeground);
+  --line: var(--vscode-contrastBorder, var(--vscode-widget-border, var(--vscode-panel-border)));
+  --edge: var(--line);
+  --accent: var(--vscode-textLink-foreground);
+  --warm: var(--vscode-charts-orange); }
+#page { height: 100vh; }

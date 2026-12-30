@@ -17,10 +17,9 @@
   import MapLegend from './MapLegend.svelte';
   import { HUES, countOf, drawFlag, drawMark, FLAG, markOf, markReach, traceShape } from '../../../lib/map-marks';
   import { partText, type SessionMarks } from '../../../lib/map-session';
-  import { drawnBetween, drawPickBox, PICK_BOX, pickMarks, ringMarks } from '../../../lib/map-picks';
-  import { pickRule } from '../../../lib/pick-rule.svelte';
+  import { drawnBetween, drawPickBox, PICK_BOX, pickMarks } from '../../../lib/map-picks';
   import { boxReason, boxText, mapBox, rectOf, toMap, type BoxTake } from '../../../lib/map-box';
-  import { addPicks, extendPick, finishedIds, isToggle, leavesUnder, MAC, pickedLine, pickEntry, PICK_KEY, picks, takeOutPicks, togglePick } from '../../../lib/pick.svelte';
+  import { extendPick, isToggle, leavesUnder, MAC, pickedLine, pickEntry, PICK_KEY, togglePick, type PickChange } from '../../../../../../../webview/map/picks';
 
   type Props = {
     graph: LearningGraph;
@@ -34,6 +33,10 @@
     practice?: Map<string, Practice> | null;  // set: items with a step are filled by practice, the rest is neutral
     session?: SessionMarks | null;           // the active focus session: pennants, and a count on the branches above
     picking?: boolean;          // exercises can be picked for a focus session
+    picked?: ReadonlySet<string>; finished?: ReadonlySet<string>;   // exercise ids: see `PickState`
+    selecting?: boolean;        // Select mode: a plain click picks
+    onpicks?: (change: PickChange) => void;
+    legendOpen?: boolean; onlegend?: (open: boolean) => void;
     selected?: string | null; hovered?: string | null;
     onhere?: () => void;        // back to that place, from the pointer at the edge
     here?: string | null;       // the exercise the reader is on: stays marked whatever is selected
@@ -49,8 +52,8 @@
   let {
     graph, opened = [], closed = [], pages = {}, revealed = [], light = { kind: 'none' },
     filter = { only: null, hiddenKinds: [], hiddenIds: [], status: 'all' },
-    hidden = null, left: leftIn = null, held: picksIn = null, settings = {}, pins = {}, practice = null, session = null, picking = false, selected = null, hovered = null, here = null,
-    onselect, ondetails, onmenu, onfold, onmore, onframe, onpins, onhover, onhere,
+    hidden = null, left: leftIn = null, held: picksIn = null, settings = {}, pins = {}, practice = null, session = null, picking = false, picked = new Set(), finished = new Set(), selecting = false, legendOpen = false, selected = null, hovered = null, here = null,
+    onselect, ondetails, onmenu, onfold, onmore, onframe, onpins, onhover, onhere, onpicks, onlegend,
   }: Props = $props();
 
   // What is on screen. `a` is how strongly a node is drawn; it fades, its place does not.
@@ -192,12 +195,17 @@
     }
     return { on: light.kind !== 'none', nodes, links, names, numbers, across };
   });
-  // ---------- picks: the same ones as in the exercise list
+  // ---------- picks: the page keeps them, `onpicks` says what a gesture changes
 
-  const pickState = $derived(picking ? pickMarks(graph, picks.ids, finishedIds(), (id) => leavesUnder(graph, id)) : null);
+  const picks = $derived({ picked, finished });
+  let lastPick = '';   // where a Shift range starts
+  function sendPicks(change: PickChange, from = lastPick) {
+    lastPick = change.remove.includes(from) ? '' : from;
+    if (change.add.length || change.remove.length || change.left.length || change.said) onpicks?.(change);
+  }
+
+  const pickState = $derived(picking ? pickMarks(graph, new Map([...picked].map((id) => [id, true])), finished, (id) => leavesUnder(graph, id)) : null);
   const canTake = (id: string) => canShow(id) && (!near || near.has(id));
-  // What the typed rule would add. A hidden one gets no ring anywhere: the rule line counts those.
-  const rings = $derived(picking ? ringMarks(pickRule.wouldAdd, (id) => (canTake(id) && !hidden?.has(id) ? standsFor(id) : null)) : null);
   /** Not on the Map because of its filter, whatever `Hide done` does. */
   export const filterHides = (id: string) => !canShow(id, true) || (!!near && !near.has(id));
   function takes(id: string) {
@@ -210,17 +218,18 @@
   export function pickOffer(id: string) {
     if (hidden?.has(id)) return { label: 'Pick', title: '', out: false, off: 'Hidden by Hide done' };
     const { leaves, filtered } = takes(id);
-    return pickEntry(graph.node(id)?.title ?? '', id, leaves, filtered);
+    return pickEntry(picks, id, graph.node(id)?.title ?? '', leaves, filtered);
   }
   /** One item, or everything the filter shows in a parent. `extend` is Shift: it only adds. */
   export function pickItem(id: string, extend: boolean) {
     if (hidden?.has(id)) return;   // its card can still be open
     const { leaves, filtered } = takes(id);
-    if (extend) extendPick(id, leaves, (last) => drawnBetween(shown, last, id), filtered); else togglePick(id, leaves, filtered);
+    const title = graph.node(id)?.title ?? '';
+    sendPicks(extend ? extendPick(picks, id, title, leaves, lastPick ? drawnBetween(shown, lastPick, id) : null, filtered) : togglePick(picks, id, title, leaves, filtered), id);
   }
   type Held = { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean };
-  const isPick = (e: Held) => picking && !(MAC && e.ctrlKey) && (picks.on || e.shiftKey || isToggle(e));
-  $effect(() => { void [pickState, rings]; redraw(); });
+  const isPick = (e: Held) => picking && !(MAC && e.ctrlKey) && (selecting || e.shiftKey || isToggle(e));
+  $effect(() => { void pickState; redraw(); });
   // The box being drawn. It starts at a place on the Map, so it can grow past the screen.
   let boxing: { from: { x: number; y: number }; to: { x: number; y: number }; hit: BoxTake | null } | null = null;
   let chip = $state<{ text: string; x: number; y: number } | null>(null);
@@ -229,7 +238,7 @@
   // Made again when the graph, the folding, the filter or the picks change under a box.
   const taker = $derived.by(() => {
     void [passes, near, filter, hidden];
-    return mapBox({ graph, shown, shownAs: folded.shownAs, shows: canTake, finished: finishedIds(), picked: picks.ids });
+    return mapBox({ graph, shown, shownAs: folded.shownAs, shows: canTake, finished, picked });
   });
   const EDGE = 28;
   /** Once per frame. True while the view moves along at an edge. */
@@ -246,7 +255,7 @@
     const b = boxing!;
     boxing = chip = null;
     const hit = taker(rectOf(b.from, toMap(b.to, cam)), drawn.values(), takeOut);
-    if (takeOut) { if (hit.ids.length) takeOutPicks([...hit.ids]); } else if (hit.ids.length || hit.left.length) addPicks(hit.ids, hit.left);
+    sendPicks(takeOut ? { add: [], remove: [...hit.ids], left: [] } : { add: [...hit.ids], remove: [], left: [...hit.left] });
     redraw();
   }
   function drawBox(c: CanvasRenderingContext2D, b: NonNullable<typeof boxing>) {
@@ -262,20 +271,20 @@
   function modifier(e: Held) { if (over && !press) cursor = resting(over.id, e); }
   const modifierKey = (e: KeyboardEvent) => { if (['Shift', 'Control', 'Meta'].includes(e.key)) modifier(e); };
   const noKeys = { shiftKey: false, ctrlKey: false, metaKey: false };
-  $effect(() => { void picks.on; untrack(() => modifier(noKeys)); });
+  $effect(() => { void selecting; untrack(() => modifier(noKeys)); });
   // Only the focused canvas hears Space, which moves the Map while a plain drag draws a box.
   $effect(() => {
-    if (!picks.on || !picking || document.querySelector('dialog[open], [aria-modal="true"]')) return;
+    if (!selecting || !picking || document.querySelector('dialog[open], [aria-modal="true"]')) return;
     if (!document.activeElement?.closest('input, textarea, select, [contenteditable]:not([contenteditable=false])')) canvas.focus({ preventScroll: true });
   });
   const tally = $derived.by(() => {
-    const node = !leftIn && over?.id && (pickState || (picking && picks.on)) ? graph.node(over.id) : null;
-    return node && node.kind !== 'exercise' ? pickedLine(leavesUnder(graph, node.id)) : null;
+    const node = !leftIn && over?.id && (pickState || (picking && selecting)) ? graph.node(over.id) : null;
+    return node && node.kind !== 'exercise' ? pickedLine(picks, leavesUnder(graph, node.id)) : null;
   });
   /** Beside the icon, on the side of its parent: a name written outward and a fold count lie on the other side, a name below starts under it, a session mark ends above it. The side hangs on the branch alone, so zooming never moves it. A principle has its name on the left. Where two would touch, the one further down the tree gives way. */
   function pickBoxes(seen: Drawn[]) {
     const placed: (Box & { d: Drawn })[] = [];
-    for (const d of seen.filter((s) => (pickState?.has(s.t.id) || rings?.has(s.t.id)) && shown.has(s.t.id)).sort((a, b) => a.t.level - b.t.level)) {
+    for (const d of seen.filter((s) => pickState?.has(s.t.id) && shown.has(s.t.id)).sort((a, b) => a.t.level - b.t.level)) {
       const r = reachOf(d), left = Math.cos(d.t.angle) >= 0 && d.t.kind !== 'principle', b = { d, x: sx(d.x) + (left ? -r - 2 - PICK_BOX : r + 2), y: sy(d.y) + r + 3 - PICK_BOX, w: PICK_BOX, h: PICK_BOX };
       if (b.x > -20 && b.y > -20 && b.x < width && b.y < height && !placed.some((o) => hits(o, b))) placed.push(b);
     }
@@ -549,13 +558,13 @@
       if (glow && v) blocked.push({ x: x - r - out - 1, y: y - r - out - 1, w: (r + out) * 2 + 2, h: (r + out) * 2 + 2 });
     }
 
-    const boxes = (pickState || rings) && pickBoxes(seen);
+    const boxes = pickState && pickBoxes(seen);
     if (boxes) blocked.push(...boxes);
     tags = [];
     // A name can reach into the view from an icon just outside it.
     const near = seen.filter((d) => { const x = sx(d.x), y = sy(d.y); return x > -NAME_REACH && x < width + NAME_REACH && y > -NAME_REACH && y < height + NAME_REACH; });
     writeLabels(c, near, pointed, hot, blocked, boxes || []);
-    for (const b of boxes ?? []) drawPickBox(c, b.x, b.y, pickState?.get(b.d.t.id), theme, Math.max(b.d.a, 0.9), rings?.has(b.d.t.id));
+    for (const b of boxes ?? []) drawPickBox(c, b.x, b.y, pickState?.get(b.d.t.id), theme, Math.max(b.d.a, 0.9));
     if (boxing) drawBox(c, boxing);
     c.globalAlpha = 1;
   }
@@ -952,7 +961,7 @@
     const p = at(e);
     if (e.button === 0 && badgeAt(p)) return;
     if (e.button === 1) e.preventDefault();
-    const pans = spaceHeld && picks.on;
+    const pans = spaceHeld && selecting;
     if (pans) spaceUsed = true;
     if (e.button === 0 && isPick(e) && !pans) boxing = { from: toMap(p, cam), to: p, hit: null };
     const id = e.button === 0 && !pans ? nodeAt(p) : null, d = id ? drawn.get(id)! : null;
@@ -1077,7 +1086,7 @@
     };
     if (picking && e.key.toLowerCase() === 'x' && id) { e.preventDefault(); pickItem(id, e.shiftKey); return; }
     // In Select mode a short Space picks when it is let go; held, it lets a drag pan.
-    if (picks.on && picking && e.key === ' ') { e.preventDefault(); if (!e.repeat) { spaceHeld = true; spaceUsed = false; } return; }
+    if (selecting && picking && e.key === ' ') { e.preventDefault(); if (!e.repeat) { spaceHeld = true; spaceUsed = false; } return; }
     if (!act[e.key]) return;
     e.preventDefault();
     act[e.key]();
@@ -1087,7 +1096,7 @@
     e.preventDefault();
     spaceHeld = false;
     const id = marked.selected;
-    if (!spaceUsed && picks.on && id && shown.has(id)) pickItem(id, false);
+    if (!spaceUsed && selecting && id && shown.has(id)) pickItem(id, false);
   }
   /** An arrow key pressed while the card has the keyboard: the same step as on the canvas. */
   export function walk(key: string) {
@@ -1321,10 +1330,10 @@
   {#if chip}<span class="chip" style:left="{chip.x}px" style:top="{chip.y}px">{chip.text}</span>{/if}
   {#if away && onhere}
     <button type="button" class="away" style:left="{away.x}px" style:top="{away.y}px" title="Your current exercise is outside this view. Show it (h)" onclick={onhere}>
-      <i class="codicon codicon-arrow-right" style:transform="rotate({away.angle}rad)" aria-hidden="true"></i>You are here
+      <svg width="14" height="14" viewBox="0 0 16 16" style:transform="rotate({away.angle}rad)" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>You are here
     </button>
   {/if}
-  {#if theme}{#key theme}<MapLegend bind:this={legend} {graph} look={theme} ink={HUES[dark ? 'dark' : 'light'][0]} heat={!!practice} any={!!practice?.size} session={!!session} picked={!!pickState} would={!!rings?.size} left={!!leftIn} />{/key}{/if}
+  {#if theme}{#key theme}<MapLegend bind:this={legend} {graph} look={theme} ink={HUES[dark ? 'dark' : 'light'][0]} heat={!!practice} any={!!practice?.size} session={!!session} picked={!!pickState} left={!!leftIn} open={legendOpen} {onlegend} />{/key}{/if}
   <span class="spoken" aria-live="polite">{spoken}</span>
 </div>
 
