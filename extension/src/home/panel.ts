@@ -4,7 +4,7 @@ import * as vscode from 'vscode';
 import type { Exercise } from '../exercises';
 import type { HomeData } from './data';
 import { openHome, type Home } from './home';
-import { readMessage, readView, type ExerciseAction, type ToHome } from './messages';
+import { readMessage, readView, type ExerciseAction, type Save, type ToHome } from './messages';
 import { homePage } from './page';
 import { saveChange } from './saves';
 import { HomeWatch } from './watch';
@@ -71,6 +71,13 @@ export function registerHome(context: vscode.ExtensionContext, { find, reveal, l
     }
   }
 
+  async function onSave(save: Save): Promise<void> {
+    try { if (!await saveChange(save, data)) return; } catch (error) {
+      return void vscode.window.showWarningMessage(`This was not saved. ${(error as Error).message}`);
+    }
+    await refresh();
+  }
+
   async function onMessage(raw: unknown): Promise<void> {
     const message = readMessage(raw);
     if (!message) return log('Exercise home: a message that is not valid was refused.');
@@ -85,7 +92,7 @@ export function registerHome(context: vscode.ExtensionContext, { find, reveal, l
       case 'firstExercise': return void await vscode.commands.executeCommand('teachIde.firstExercise');
       case 'view': return void await context.globalState.update(VIEW_KEY, message.view);
       case 'exercise': return onExercise(message.action, message.dir);
-      case 'save': return saveChange(message.save);
+      case 'save': return onSave(message.save);
       case 'search': return onSearch(message.id, message.query);
     }
   }

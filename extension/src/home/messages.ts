@@ -11,8 +11,8 @@ export type HomeView = { page: PageId; pages: Partial<Record<PageId, PageView>> 
 
 export const EXERCISE_ACTIONS = ['open', 'check', 'chat', 'reveal'] as const;
 export type ExerciseAction = (typeof EXERCISE_ACTIONS)[number];
-/** Changes to the learner's own files. */
-export type Save = { pins: Record<string, Pin> };
+/** Changes to the learner's own files, one kind in each message. `mark`: done by hand, or that undone. */
+export type Save = { pins: Record<string, Pin> } | { mark: { dir: string; done: boolean } };
 
 export type HitKind = 'exercise' | 'roadmap' | 'milestone' | 'topic' | 'skill';
 /** `id` is the folder of an exercise, or the item's own id. `marks` are the words to show as found. */
@@ -46,6 +46,10 @@ const isPage = (value: unknown): value is PageId => PAGE_IDS.includes(value as P
 const isPin = (value: unknown) => isObject(value) && hasKeys(value, 'parent', 'dx', 'dy')
   && typeof value.parent === 'string' && Number.isFinite(value.dx) && Number.isFinite(value.dy);
 
+const isSave = (value: unknown): value is Save => isObject(value) && (
+  (hasKeys(value, 'pins') && isObject(value.pins) && Object.values(value.pins).every(isPin))
+  || (hasKeys(value, 'mark') && isObject(value.mark) && hasKeys(value.mark, 'dir', 'done') && typeof value.mark.dir === 'string' && !!value.mark.dir && typeof value.mark.done === 'boolean'));
+
 /** The view if it is one, else null. Also for one that was saved, maybe by another version. */
 export function readView(value: unknown): HomeView | null {
   if (!isObject(value) || !hasKeys(value, 'page', 'pages') || !isPage(value.page) || !isObject(value.pages)) return null;
@@ -67,8 +71,7 @@ export function readMessage(value: unknown): FromHome | null {
       return hasKeys(value, 'type', 'action', 'dir') && EXERCISE_ACTIONS.includes(value.action as ExerciseAction) && typeof value.dir === 'string' && value.dir
         ? value as FromHome : null;
     case 'save':
-      return hasKeys(value, 'type', 'save') && isObject(value.save) && hasKeys(value.save, 'pins') && isObject(value.save.pins) && Object.values(value.save.pins).every(isPin)
-        ? value as FromHome : null;
+      return hasKeys(value, 'type', 'save') && isSave(value.save) ? { type: 'save', save: value.save } : null;
     case 'search':
       return hasKeys(value, 'type', 'id', 'query') && Number.isSafeInteger(value.id) && typeof value.query === 'string' && value.query.length <= MAX_QUERY
         ? value as FromHome : null;
