@@ -44,11 +44,17 @@ test('attempts decide the state', () => {
 
 test('an added attempt is one line with a time and an id', async () => {
   const root = await workspace({ 'ex.py': '' });
+  const config = await workspace({});
+  delete process.env.GH_MD_EDITOR_HOME;
+  process.env.XDG_CONFIG_HOME = config; // an attempt also writes the exercise's record there
   await appendAttempt(root, { event: 'graded', verdict: 'pass', message: 'two\nlines', session_id: null });
   const text = await fs.readFile(path.join(root, '.grade/attempts.jsonl'), 'utf8');
   assert.equal(text.split('\n').length, 2);
   assert.deepEqual(Object.keys(JSON.parse(text)), ['ts', 'eid', 'event', 'verdict', 'message', 'session_id']);
   assert.equal((await readExercise(root))?.state, 'done');
+  const records = await fs.readdir(path.join(config, 'gh-md-editor/exercises'));
+  assert.equal(records.length, 1);
+  assert.equal(JSON.parse(await fs.readFile(path.join(config, 'gh-md-editor/exercises', records[0]), 'utf8')).path, root);
 });
 
 test('deletes one transcript and nothing for an id that is not one', async () => {

@@ -6,6 +6,8 @@ import path from 'node:path';
 import { createScanner, pool, withinScope } from './lib/exercise-scan.mjs';
 // @ts-ignore: plain JS shared with gh-md-editor
 import { byTime, newEid, parseAttempts } from './lib/exercise-attempts.mjs';
+// @ts-ignore: plain JS shared with the plugin
+import { remember } from '../../plugin/skills/teach-ide/scripts/learner-core.mjs';
 
 export interface Exercise { dir: string; topic: string; topicDir: string; name: string; entry: string | null; state: 'new' | 'attempted' | 'done'; tries: number; message?: string; lastSession?: string; /** The last check did not pass. */ missed: boolean }
 interface Row { event?: string; verdict?: string; message?: string; session_id?: string | null }
@@ -63,6 +65,7 @@ export async function findExercises(folders: string[], fresh = false): Promise<E
 export async function appendAttempt(dir: string, row: Row): Promise<void> {
   await fs.mkdir(path.join(dir, '.grade'), { recursive: true });
   await fs.appendFile(logFile(dir), JSON.stringify({ ts: new Date().toISOString(), eid: newEid(), ...row }) + '\n');
+  remember(dir); // so the teach command finds it from every project
 }
 
 const projects = () => path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'projects');
