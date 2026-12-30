@@ -26,6 +26,7 @@ verified: 2026-12-30
 | running a check | `grade.ts`: one `claude -p` run in the exercise folder; `parseVerdict` in `claude-args.ts` reads the last JSON line with a verdict |
 | showing the result | `result.ts` opens it, `result-page.ts` and `webview/result.ts` draw it |
 | the help page | `help.ts` opens it; its words and the commands it may run are in `help-page.ts`; `webview/help.ts` runs in it |
+| the data of the exercise home | `home/home.ts` is the only file to import: `openHome`, `current`, `refresh`, `onChange`, `close`. No page uses it yet |
 | first run and walkthrough | `setup.ts`, `marks.ts` |
 
 ## When the side bar opens by itself
@@ -35,9 +36,25 @@ verified: 2026-12-30
 - The editor first reports a new tab as opened but not in front, and a moment later as changed and in front. The rule is applied at that second moment, once per opened tab, so keeping a preview tab later (a double click in Explorer) does not count.
 - `reveal` with `focus: false` shows it, so the keyboard stays in the editor. `teachIde.showPanel` turns all of this off.
 
+## The data of the exercise home
+
+`homeData()` in the plugin reads the learner's small files. `home/` keeps its last answer in a database, so that a new window shows it at once. The small files are the record: the database can be deleted at any time.
+
+| looking for | file in `extension/src/home/` |
+|---|---|
+| the thread that reads and owns the database | `worker.ts`, bundled as `dist/home-worker.js`; a full read would freeze the editor |
+| did anything change | `sources.ts` notes each path `homeData()` looks at, with its time and size |
+| tables, damage, several windows | `database.ts` |
+| the text for keyword search, table `item_text` | `itemsOf` in `read.ts` |
+
+- Any change means one full read; only rows that differ are written.
+- Each set of open folders has its own answer: filter `item_text` by `scope`.
+- Raise `SCHEMA` when a table or the shape of the answer changes. A damaged file is never repaired or replaced: the next number in `home-<schema>-<number>.db` takes over.
+- `plugin/` must not import `node:sqlite`: it also runs on older Node.
+
 ## Easy to miss
 
-- **The extension runs plugin code.** It imports `exercise-place.mjs` and `learner-core.mjs` from `plugin/skills/teach-ide/scripts/`. A change there changes both products.
+- **The extension runs plugin code.** It imports `exercise-place.mjs`, `learner-core.mjs` and `home-data.mjs` from `plugin/skills/teach-ide/scripts/`. A change there changes both products.
 - **The plugin is inside the package.** `build.mjs` copies `plugin/` to `dist/plugin` without its tests. Chats load that copy with `--plugin-dir`.
 - **`.vscodeignore` is an allow list.** It excludes everything, then names what ships. A new shipped file outside `dist/` and `media/` needs a line there.
 - **Files without editor code** say so in their first comment. Keep them free of `vscode` imports: that is what lets `npm test` run them in plain Node.
