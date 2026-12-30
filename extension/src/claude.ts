@@ -19,7 +19,11 @@ export async function findProgram(name: string): Promise<string | null> {
     const file = path.join(folder, name);
     if (await fs.access(file, constants.X_OK).then(() => true, () => false)) return file;
   }
-  return null;
+  // Interactive too: many people set PATH in .bashrc or .zshrc only. The marker skips what those files print.
+  if (!/^[\w-]+$/.test(name)) return null;
+  const { out } = await run(process.env.SHELL || '/bin/sh', ['-lic', `printf '\\n@@%s\\n' "$(command -v ${name})"`], 5000);
+  const file = /^@@(\/.+)$/m.exec(out)?.[1];
+  return file && await fs.access(file, constants.X_OK).then(() => true, () => false) ? file : null;
 }
 
 export type ClaudeState = { path: string; version: string } | { problem: string };

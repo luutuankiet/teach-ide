@@ -13,6 +13,7 @@ export function chatEnv(spec: { kind: Kind; linkBase: string; exercise?: string;
   return {
     TEACH_IDE_CHAT: '1',
     TEACH_IDE_LINK_BASE: spec.linkBase,
+    TEACH_IDE_NODE: process.execPath,
     ...(spec.exercise ? { TEACH_IDE_EXERCISE_DIR: spec.exercise, TEACH_IDE_PAIR: '1' } : {}),
     ...(spec.kind === 'grading' ? { TEACH_IDE_GRADER: '1' } : {}),
     ...(spec.note ? { TEACH_IDE_CHAT_NOTE: spec.note } : {}),
