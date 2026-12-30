@@ -8,5 +8,9 @@ case "$1" in
   pair) [ -z "$TEACH_IDE_GRADER" ] || exit 0; script=pair-programming.mjs ;;
   *) exit 0 ;;
 esac
-command -v node >/dev/null 2>&1 || exit 0
-exec node "${0%/*}/$script" 2>/dev/null
+if command -v node >/dev/null 2>&1; then
+  exec node "${0%/*}/$script" 2>/dev/null
+fi
+# VS Code's own runtime acts as node when told to, for this one process only.
+[ -x "$TEACH_IDE_NODE" ] || exit 0
+ELECTRON_RUN_AS_NODE=1 exec "$TEACH_IDE_NODE" "${0%/*}/$script" 2>/dev/null
