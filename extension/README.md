@@ -31,7 +31,7 @@ The extension asks once before it installs its Claude Code plugin. It never edit
 ## Requirements
 
 - Desktop VS Code or VSCodium, 1.106 or newer. Browser versions do not work.
-- Linux. WSL, macOS and Remote-SSH are not tested yet.
+- Linux, on this computer or over Remote-SSH. WSL and macOS are not tested yet.
 - Claude Code, signed in. Checks and chats use your own Claude account and count toward its usage.
 - tmux is optional. It keeps chats running after you close the window. File links in those chats need tmux 3.4 or newer.
 

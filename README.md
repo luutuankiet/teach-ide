@@ -88,7 +88,7 @@ Run **Check my setup** at any time. It lists each part as OK, optional or to do.
 | tmux | optional. Keeps chats running after you close the window. File links in those chats need tmux 3.4 or newer. |
 | exercise language | what the exercise needs to run, for example `python3`. |
 
-Remote-SSH is not tested yet.
+Remote-SSH works: it is tested from Linux to a Linux server. Install the extension in the remote window, and have Claude Code and `tmux` on the server.
 
 ## Good to know
 
