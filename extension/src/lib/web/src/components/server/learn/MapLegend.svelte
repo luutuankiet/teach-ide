@@ -3,7 +3,7 @@
   import { doneOf, drawFlag, drawMark, FLAG, HEAT_WORDS, type Mark, type MarkDrawing, type MarkLook } from '../../../lib/map-marks';
   import type { LearningGraph } from '../../../lib/learning-graph';
 
-  let { graph, look, ink, heat, any, session = false, picked = false, left = false, open: wanted = false, onlegend }: { graph: LearningGraph; look: MarkLook & { warm: string; accent: string; dim: string }; ink: string; heat: boolean; any: boolean; left?: boolean; picked?: boolean; session?: boolean; open?: boolean; onlegend?: (open: boolean) => void } = $props();
+  let { graph, look, ink, heat, any, session = false, picked = false, left = false, here = false, open: wanted = false, onlegend }: { graph: LearningGraph; look: MarkLook & { warm: string; accent: string; dim: string }; ink: string; heat: boolean; any: boolean; left?: boolean; picked?: boolean; session?: boolean; here?: boolean; open?: boolean; onlegend?: (open: boolean) => void } = $props();
 
   let open = $derived(wanted);
   let button = $state<HTMLButtonElement>();
@@ -23,7 +23,9 @@
     ['Skipped', 'topic', mark({ skipped: true })],
     [`Fills up as items inside are done. ${left ? '3 left means 3 exercises still to do.' : '6/9 means 6 of 9 done.'}`, 'area', mark({ proven: 0.4, charted: 0.66, leaf: false })],
   ]);
-  const SHAPES = [['Domain', 'domain'], ['Area', 'area'], ['Skill', 'skill'], ['Topic', 'topic'], ['Exercise', 'exercise'], ['Principle', 'principle']];
+  const kinds = $derived(new Set<string>(graph.nodes.map((n) => n.kind)));
+  const ALL_SHAPES = [['Domain', 'domain'], ['Area', 'area'], ['Skill', 'skill'], ['Topic', 'topic'], ['Exercise', 'exercise'], ['Principle', 'principle']];
+  const SHAPES = $derived(ALL_SHAPES.filter(([, kind]) => kinds.has(kind)));
 
   function blank(node: HTMLCanvasElement) {
     const ratio = devicePixelRatio || 1;
@@ -40,7 +42,7 @@
 </script>
 
 {#snippet row(words: string, d: Partial<MarkDrawing>)}
-  <li><canvas use:icon={d} aria-hidden="true"></canvas><span>{words}</span></li>
+  <li><canvas {@attach (node) => icon(node, d)} aria-hidden="true"></canvas><span>{words}</span></li>
 {/snippet}
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -56,18 +58,17 @@
       {#if session}
         <h4>Focus session</h4>
         <ul class="two">
-          <li><canvas use:flag={false} aria-hidden="true"></canvas><span>Left to do</span></li>
-          <li><canvas use:flag={true} aria-hidden="true"></canvas><span>Cleared</span></li>
+          <li><canvas {@attach (node) => flag(node, false)} aria-hidden="true"></canvas><span>Left to do</span></li>
+          <li><canvas {@attach (node) => flag(node, true)} aria-hidden="true"></canvas><span>Cleared</span></li>
         </ul>
         <p>On a branch, 2/5 beside the flag means 2 of its 5 session exercises are cleared.</p>
-        <p>With Focus on, the blue ring marks the next exercise.</p>
       {/if}
       {#if heat}
         <h4>Recent practice, last 12 weeks</h4>
         {#if !any}<p>No practice in the last 12 weeks</p>
         {:else}
           <ul class="two">{#each [0, 1, 2, 3, 4] as step (step)}{@render row(HEAT_WORDS[step], { kind: 'area', step, mark: mark({ proven: 0.5, charted: 0.5, leaf: false }) })}{/each}</ul>
-          <p>Newer work counts more. Compared with the busiest item of the same kind.</p>
+          <p>The wider and stronger the band around an item, the more you practised it and what is inside it. Newer work counts more. Compared with the busiest item of the same kind.</p>
         {/if}
       {/if}
       <h4>Shapes, widest first</h4>
@@ -76,9 +77,8 @@
       <ul>
         <li><i class="line" aria-hidden="true"></i><span>Plain line: belongs under</span></li>
         {@render row('Dashed: a guess, not confirmed by you', { guess: true })}
-        {@render row('Not placed yet: exercises without a skill or topic', { kind: 'unplaced', guess: true })}
-        {@render row('Orange: on the path', { ink: look.warm })}
-        {@render row('Blue: a roadmap route', { ink: look.accent })}
+        {#if kinds.has('unplaced')}{@render row('Not placed yet: exercises without a skill or topic', { kind: 'unplaced', guess: true })}{/if}
+        {#if here}<li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke={look.warm} stroke-width="2" /></svg><span>Orange ring: you are here, your latest try</span></li>{/if}
       </ul>
     </div>
   {/if}

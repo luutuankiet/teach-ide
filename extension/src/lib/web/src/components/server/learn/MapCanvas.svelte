@@ -1333,7 +1333,7 @@
       <svg width="14" height="14" viewBox="0 0 16 16" style:transform="rotate({away.angle}rad)" aria-hidden="true"><path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>You are here
     </button>
   {/if}
-  {#if theme}{#key theme}<MapLegend bind:this={legend} {graph} look={theme} ink={HUES[dark ? 'dark' : 'light'][0]} heat={!!practice} any={!!practice?.size} session={!!session} picked={!!pickState} left={!!leftIn} open={legendOpen} {onlegend} />{/key}{/if}
+  {#if theme}{#key theme}<MapLegend bind:this={legend} {graph} look={theme} ink={HUES[dark ? 'dark' : 'light'][0]} heat={!!practice} any={!!practice?.size} session={!!session} picked={!!pickState} left={!!leftIn} here={!!here} open={legendOpen} {onlegend} />{/key}{/if}
   <span class="spoken" aria-live="polite">{spoken}</span>
 </div>
 

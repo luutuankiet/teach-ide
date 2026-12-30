@@ -6,8 +6,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { changeMap } from '../src/home/map-writer.ts';
 import { homePage } from '../src/home/page.ts';
-import { homeFixture } from './home-fixture.ts';
+import { homeFixture, practise } from './home-fixture.ts';
 import { TOPIC_IDS } from './map-fixture.ts';
+import { HEAT_INK } from '../src/lib/web/src/lib/map-marks.ts';
 import { openPage } from './webview-harness.ts';
 
 const pictures = process.argv[2];
@@ -19,8 +20,9 @@ const view = (map: Opened) => map.page.evaluate(() => (window as any).savedState
 const pins = (map: Opened) => map.sent.findLast((message) => message.type === 'save')?.save.pins;
 
 /** Items are drawn on a canvas: the pointer's shape tells where one is. From the bottom up: a fold mark sits above its item. */
-async function findItem(map: Opened) {
+async function findItem(map: Opened, other?: { x: number; y: number }) {
   for (let y = 640; y > 60; y -= 6) for (let x = 340; x < 980; x += 12) {
+    if (other && Math.hypot(x - other.x, y - other.y) < 60) continue;
     await map.page.mouse.move(x, y);
     if (await map.page.evaluate(() => document.querySelector('canvas')!.style.cursor) === 'pointer') return { x, y };
   }
@@ -99,12 +101,13 @@ try {
 process.env.GH_MD_EDITOR_HOME = mkdtempSync(path.join(tmpdir(), 'teach-ide-map-page-'));
 const stateFile = path.join(process.env.GH_MD_EDITOR_HOME, 'config', 'map', 'state.json');
 const savedPins = () => (existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')).pins : {});
-type Start = { map?: Record<string, unknown>; count?: number; width?: number; here?: number };
+type Start = { map?: Record<string, unknown>; count?: number; width?: number; here?: number; practised?: boolean };
 
 /** The page with an extension that saves as the real one does, only slower. */
-async function openSaving({ map: kept = {}, count = 50, width = 1000, here }: Start = {}) {
+async function openSaving({ map: kept = {}, count = 50, width = 1000, here, practised = false }: Start = {}) {
   const data = () => {
     const all = homeFixture(count, { mapState: { version: 1, pins: savedPins(), settings: {}, overrides: { version: 1, remove: [], main: {} } } as any });
+    if (practised) practise(all.exercises);
     if (here !== undefined) all.exercises[here].last = '2026-01-02T00:00:00Z';
     return { type: 'data', data: all };
   };
@@ -144,6 +147,18 @@ await check('two quick drags of one item both land, and the file has the last pl
   assert.deepEqual([more.length, Object.keys(second)], [0, Object.keys(first)]);
   assert.notDeepEqual(first, second);
   assert.deepEqual(savedPins(), second);
+});
+
+await check('two quick drags of two items both land', {}, async (on) => {
+  const one = await findItem(on), two = await findItem(on, one);
+  await drag(on, one, 60, -40);
+  const start = Date.now();
+  await drag(on, two, 40, -30);
+  assert.ok(Date.now() - start < 400, 'the second drag ends before the page hears of the first save');
+  await on.page.waitForTimeout(1800);
+  const [first, second, ...more] = saves(on);
+  assert.deepEqual([more.length, new Set([first, second].flatMap(Object.keys)).size], [0, 2]);
+  assert.deepEqual(savedPins(), { ...first, ...second });
 });
 
 await check('reset positions asks first', {}, async (on) => {
@@ -223,6 +238,35 @@ await check('a long branch shows 60 more', { count: 1000, map: { selected: 'skil
   assert.deepEqual([before, (await view(on)).selected], ['ex:topic-1/exercise-391', 'ex:topic-1/exercise-401']);
 });
 
+/** How many points of the canvas have one of the practice colours. */
+const heatOf = (on: Opened) => on.page.evaluate((inks) => {
+  const canvas = document.querySelector('canvas')!, { data } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+  const wanted = new Set(inks.map((ink) => parseInt(ink.slice(1), 16)));
+  let found = 0;
+  for (let at = 0; at < data.length; at += 4) found += Number(wanted.has((data[at] << 16) | (data[at + 1] << 8) | data[at + 2]));
+  return found;
+}, HEAT_INK.dark);
+await check('practice colours go on and off, are kept, and the legend and the card explain them', { practised: true, map: { selected: 'skills.topic-1', legendOpen: true } }, async (on) => {
+  const words = on.page.getByText('Recent practice, last 12 weeks'), line = cardOf(on).getByText(/^Practice in the last 12 weeks: \d+ tr/);
+  const shown = async () => [await heatOf(on) > 20, await words.count(), await line.count(), (await view(on)).practice];
+  assert.deepEqual((await shown()).slice(0, 3), [false, 0, 0]);
+  await on.page.getByLabel('Practice colours').check();
+  await on.page.waitForTimeout(400);
+  assert.deepEqual(await shown(), [true, 1, 1, true]);
+  await on.page.getByLabel('Practice colours').uncheck();
+  await on.page.waitForTimeout(400);
+  assert.deepEqual(await shown(), [false, 0, 0, false]);
+});
+await check('practice colours are on after a reload', { practised: true, map: { practice: true } }, async (on) => {
+  assert.ok(await on.page.getByLabel('Practice colours').isChecked());
+  assert.ok(await heatOf(on) > 20);
+});
+await check('the legend names only what this page draws', { map: { legendOpen: true } }, async (on) => {
+  const text = await on.page.locator('.legend').innerText();
+  assert.doesNotMatch(text, /Orange|Blue|With Focus on|Principle|Not placed yet/);
+  assert.match(text, /Exercise/);
+});
+
 let place: any;
 await check('the place of the map is kept', {}, async (on) => {
   await on.page.mouse.move(500, 300);
@@ -243,7 +287,8 @@ await check('at 400 px a message does not cover the card', { width: 400, map: { 
   await on.send({ type: 'pinsRefused', pins: {}, message: 'Another program is saving this file. Nothing was saved. Try again.' });
   await on.page.waitForTimeout(200);
   const said = (await on.page.getByRole('status').boundingBox())!, card = (await cardOf(on).boundingBox())!;
-  assert.ok(said.height > 0 && said.y + said.height <= card.y, JSON.stringify({ said, card }));
+  const legend = (await on.page.getByRole('button', { name: /Legend/ }).boundingBox())!;
+  assert.ok(said.height > 0 && said.y + said.height <= legend.y && legend.y + legend.height <= card.y, JSON.stringify({ said, legend, card }));
   if (pictures) await on.page.screenshot({ path: path.join(pictures, 'map-400.png') });
 });
 rmSync(process.env.GH_MD_EDITOR_HOME, { recursive: true });

@@ -4,6 +4,7 @@
   import MapCanvas from '../../../src/lib/web/src/components/server/learn/MapCanvas.svelte';
   import { buildLearningGraph } from '../../../src/lib/web/src/lib/learning-graph';
   import { hiddenWhenDone, leftTexts, picksInside } from '../../../src/lib/web/src/lib/hide-done';
+  import { practiceOf } from '../../../src/lib/web/src/lib/map-practice';
   import type { Pin } from '../../../src/lib/web/src/lib/map-types';
   import type { PageProps } from '../page-props';
   import NoExercises from '../shared/NoExercises.svelte';
@@ -23,6 +24,7 @@
   let revealed = $state.raw<string[]>([]);
   let said = $state('');
   let hideDone = $state(start.hideDone === true);
+  let showsPractice = $state(start.practice === true);
   let asksReset = $state(false);
   let map = $state<MapCanvas>(), card = $state<Card>(), stage = $state<HTMLElement>();
   type Place = { k: number; x: number; y: number };
@@ -44,9 +46,11 @@
   const held = $derived(hideDone ? picksInside(graph, picked) : null);
   const session = $derived(sessionMarks(graph, data.focus));
   const here = $derived(hereOf(graph, data.exercises));
+  // Guesses count, because this page always draws them.
+  const practice = $derived(showsPractice ? practiceOf(graph, data.exercises.map((e) => ({ id: idOf(e), byDay: e.byDay })), true) : null);
   const dirs = $derived(new Map(data.exercises.map((e) => [graph.resolve(idOf(e)), e.dir])));
 
-  const keep = () => setView({ picked: [...picked], opened, closed, selected, legendOpen, hideDone, place });
+  const keep = () => setView({ picked: [...picked], opened, closed, selected, legendOpen, hideDone, practice: showsPractice, place });
   function select(id: string | null) { selected = id; keep(); }
   function move(changes: Moves) {
     if (!Object.keys(changes).length) return;
@@ -109,6 +113,7 @@
   <div class="page">
   <div class="bar">
     <label><input type="checkbox" checked={hideDone} onchange={(e) => { hideDone = e.currentTarget.checked; keep(); }} /> Hide done</label>
+    <label><input type="checkbox" checked={showsPractice} onchange={(e) => { showsPractice = e.currentTarget.checked; keep(); }} /> Practice colours</label>
     {#if here}<button type="button" class="button" onclick={showHere}>You are here</button>{/if}
     {#if asksReset}
       <span>Put all moved items back?</span>
@@ -120,13 +125,13 @@
   </div>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="stage" bind:this={stage} onkeydown={onKey}>
-  <div class="drawing"><MapCanvas bind:this={map} {hidden} {left} {held} {session} {here} onhere={showHere} {revealed} onframe={onFrame} {graph} {pins} {picked} {finished} {opened} {closed} {pages} {selected} {legendOpen} selecting={false} picking
+  <div class="drawing"><MapCanvas bind:this={map} {hidden} {left} {held} {session} {practice} {here} onhere={showHere} {revealed} onframe={onFrame} {graph} {pins} {picked} {finished} {opened} {closed} {pages} {selected} {legendOpen} selecting={false} picking
     onselect={select} onpins={(to) => move(movesBetween(pins, to))} onfold={fold} onpicks={pick}
     onmore={(id) => (pages = { ...pages, [id]: (pages[id] ?? 0) + 1 })}
     onlegend={(open) => { legendOpen = open; keep(); }} />
     <p class="said" role="status">{said}</p></div>
   {#if selected && graph.node(selected)}
-    <Card bind:this={card} {graph} id={selected} left={left?.get(selected) ?? null} isPinned={selected in pins} dir={dirs.get(selected) ?? null}
+    <Card bind:this={card} {graph} id={selected} left={left?.get(selected) ?? null} practice={practice?.get(selected) ?? null} isPinned={selected in pins} dir={dirs.get(selected) ?? null}
       onselect={(id) => { select(id); if (!id) toMap(); }} onreset={() => selected && move({ [selected]: null })}
       onexercise={(action, dir) => send({ type: 'exercise', action, dir })} />
   {/if}
@@ -141,6 +146,8 @@
   .stage { flex: 1; display: flex; min-height: 0; }
   .drawing { position: relative; flex: 1; min-width: 0; min-height: 0; }
   @media (max-width: 640px) { .stage { flex-direction: column; } }
-  .said { position: absolute; right: 8px; bottom: 8px; margin: 0; padding: 4px 8px; background: var(--bg); }
+  .said { position: absolute; right: 8px; bottom: 8px; box-sizing: border-box; max-width: 50%; margin: 0; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); }
+  /* The legend button has the bottom left corner: with little room the message goes to the top. */
+  @media (max-width: 900px) { .said { top: 8px; bottom: auto; left: 8px; max-width: none; } }
   .said:empty { display: none; }
 </style>

@@ -14,3 +14,9 @@ export function homeFixture(count: number, changes: Partial<HomeData> = {}): Hom
   return { ...input, exercises, missing: [], activity: [], roadmapStatus: { status: 'none', message: 'There is no roadmap on this computer yet.' },
     skillSource: 'starter', skillCounts: {}, focus: { version: 1, sessions: {}, active: null }, mapState: null, problems: [], ...changes };
 }
+
+/** Tries of today, more on some subjects than on others. */
+export function practise(exercises: HomeExercise[]) {
+  const today = new Date().toLocaleDateString('sv');
+  exercises.forEach((e, n) => { if (n % 10 < 6) e.byDay = { [today]: [1 + (n % 10) ** 2, n % 2] }; });
+}

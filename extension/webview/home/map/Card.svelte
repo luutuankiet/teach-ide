@@ -1,11 +1,12 @@
 <script lang="ts">
   // The selected item, beside the map.
   import type { ExerciseAction } from '../../../src/home/messages';
+  import { practiceLine, type Practice } from '../../../src/lib/web/src/lib/map-practice';
   import type { LearningGraph } from '../../../src/lib/web/src/lib/learning-graph';
 
-  type Props = { graph: LearningGraph; id: string; left: string | null; isPinned: boolean; dir: string | null;
+  type Props = { graph: LearningGraph; id: string; left: string | null; practice: Practice | null; isPinned: boolean; dir: string | null;
     onselect: (id: string | null) => void; onreset: () => void; onexercise: (action: ExerciseAction, dir: string) => void };
-  let { graph, id, left, isPinned, dir, onselect, onreset, onexercise }: Props = $props();
+  let { graph, id, left, practice, isPinned, dir, onselect, onreset, onexercise }: Props = $props();
   const KINDS: Record<string, string> = { unplaced: 'Not placed yet' };
   const STATES = { done: 'Done', attempted: 'In progress', new: 'Not started' };
 
@@ -30,6 +31,7 @@
     {#if node.kind !== 'exercise'}
       <p>{sum.passed} passed, {sum.selfDone} marked done, {sum.inProgress} in progress, {sum.total} in all{left ? `. ${left}` : ''}</p>
     {/if}
+    {#if practice}<p>Practice in the last 12 weeks: {practiceLine(practice)}</p>{/if}
     {#if node.text}<p class="dim">{node.text}</p>{/if}
     <div class="acts">
       {#if dir}

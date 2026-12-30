@@ -21,13 +21,13 @@
   },
   "src/components/server/learn/MapCanvas.svelte": {
     "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
-    "sha256": "ca2c18c6d263c99a6f3909739c873f47199c527d8197fc7381c43de7348fd1ee",
-    "changed": "picks, legend state and finished exercises are props and events, not stores; no rings for the rule line; SVG in place of the icon font"
+    "sha256": "e7710eded43b39e96aa917edd57fec77d10774b80033e9d9fa7f973bec34a41a",
+    "changed": "picks, legend state and finished exercises are props and events, not stores; no rings for the rule line; SVG in place of the icon font; tells the legend if there is a place to show as You are here"
   },
   "src/components/server/learn/MapLegend.svelte": {
     "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
-    "sha256": "3ad9432f0cf64fd0e71b4b6c14e29f89f3041d93e7d597d0056a8b6029ac6f90",
-    "changed": "open or closed is a prop, no localStorage; no loading text for practice; no rule line entry; SVG in place of the icon font"
+    "sha256": "60d6934f12af35faeadc0e7cff6afab5f6e7b42d8971737ba42f4d85de22bcde",
+    "changed": "open or closed is a prop, no localStorage; no loading text for practice; no rule line entry; SVG in place of the icon font; only shapes, rings and colours this page draws; says what the practice band means; attachments in place of actions"
   },
   "src/lib/hide-done.ts": {
     "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
@@ -59,8 +59,8 @@
   },
   "src/lib/map-practice.ts": {
     "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
-    "sha256": "40263542f356d362246111ed65511aab13eec1731c7a0be97d3542a188e4b112",
-    "changed": "only the type: the sums read the activity store"
+    "sha256": "4c653319e9cbc2fe56d2fd1c1d53550e487e2626ef883efac9827334156fd644",
+    "changed": "the exercises come as ids with their days, not from the activity store; days before the 12 weeks are left out here; today can be given"
   },
   "src/lib/map-session.ts": {
     "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
