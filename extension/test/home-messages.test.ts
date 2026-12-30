@@ -42,3 +42,12 @@ test('the fixture has the fields of the real data', async () => {
     rmSync(folder, { recursive: true });
   }
 });
+
+test('a change to a focus session is checked field by field', () => {
+  const expect = { id: 's1', updatedAt: '2026-11-02T12:00:00.000Z', notesAt: null }, items = ['ex:loops/01-a'];
+  const read = (focus: object) => readMessage({ type: 'save', save: { focus: { ask: 1, ...focus } } });
+  for (const one of [{ do: 'create', title: '', items, active: true }, { do: 'rename', expect, title: 'x'.repeat(300) }, { do: 'notes', expect, notes: 'x'.repeat(20_000) },
+    { do: 'add', expect, items }, { do: 'order', expect, items: [] }, { do: 'delete', expect }]) assert.ok(read(one), one.do);
+  for (const one of [{ do: 'erase', expect }, { do: 'delete' }, { do: 'delete', expect, more: 1 }, { do: 'delete', expect: { ...expect, title: 'x' } }, { do: 'finish', expect, ask: 1.5 },
+    { do: 'rename', expect, title: '  ' }, { do: 'rename', expect, title: 'x'.repeat(301) }, { do: 'notes', expect, notes: 'x'.repeat(20_001) }, { do: 'add', expect, items: ['/etc'] }, { do: 'create', title: '', items }]) assert.equal(read(one), null, JSON.stringify(one).slice(0, 80));
+});

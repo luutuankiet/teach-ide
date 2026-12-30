@@ -145,3 +145,27 @@ test('a mark by hand is written and brings new data; one that cannot be saved is
     assert.deepEqual([fake.refreshes, fake.warned.length], [2, 1]);
   } finally { learner.end(); }
 });
+
+test('a focus change is saved, then new data, then the answer; it comes again when the tab is shown', async () => {
+  const { fake, types } = await start();
+  fake.commands['teachIde.home']();
+  const [panel] = fake.panels, learner = learnerFolder();
+  try {
+    await panel.say({ type: 'ready' });
+    fake.home.refresh = async () => { fake.newData(fake.home.current()); };
+    const focus = (change: object) => panel.say({ type: 'save', save: { focus: change } });
+    await focus({ ask: 5, do: 'create', title: 'Loops', items: [], active: true });
+    assert.deepEqual(types().slice(-4), ['busy', 'data', 'busy', 'saved']);
+    const { ask, session, problem } = fake.posted.at(-1);
+    assert.deepEqual([ask, session.title, problem], [5, 'Loops', null]);
+    const { id, notesAt } = session;
+    await focus({ ask: 6, do: 'finish', expect: { id, notesAt, updatedAt: '2026-01-01T00:00:00.000Z' } });
+    const refused = fake.posted.at(-1);
+    assert.deepEqual([refused.ask, refused.session, types().at(-3)], [6, null, 'data']);
+    assert.match(refused.problem, /changed somewhere else/);
+    fake.posted.length = 0;
+    panel.see(false);
+    panel.see(true);
+    assert.deepEqual(fake.posted.find((m: any) => m.type === 'saved'), refused);
+  } finally { learner.end(); }
+});
