@@ -1,0 +1,43 @@
+{
+  "id": "python-data",
+  "title": "Python for data work",
+  "source": "local",
+  "version": 1,
+  "nodes": [
+    {
+      "id": "python-data.generators",
+      "order": 1,
+      "title": "Generators",
+      "kind": "topic",
+      "requires": [],
+      "summary": "Generators"
+    },
+    {
+      "id": "python-data.context-managers",
+      "order": 2,
+      "title": "Context managers",
+      "kind": "topic",
+      "requires": [
+        "python-data.generators"
+      ],
+      "summary": "Context managers"
+    },
+    {
+      "id": "python-data.decorators",
+      "order": 3,
+      "title": "Decorators",
+      "kind": "topic",
+      "requires": [],
+      "summary": "Decorators"
+    },
+    {
+      "id": "python-data.metaclasses",
+      "order": 4,
+      "title": "Metaclasses",
+      "kind": "topic",
+      "requires": [],
+      "summary": "Metaclasses"
+    }
+  ],
+  "updatedAt": "2026-12-30T04:49:52.979Z"
+}

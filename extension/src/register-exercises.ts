@@ -1,0 +1,157 @@
+// The exercise half: lists, opening, checking, chatting about an exercise, roadmaps and setup.
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
+import * as vscode from 'vscode';
+import type { RegisterExercises } from './chat-api';
+import { setting, signedIn } from './claude';
+import { appendAttempt, readExercise, roadmapFolder, transcripts, type Exercise } from './exercises';
+import { grade, type GradeResult } from './grade';
+import { Setup } from './setup';
+import { ExerciseTree, RoadmapTree } from './tree';
+import { requireTrust } from './trust';
+
+const REFRESH_DELAY = 400;
+const exists = (file: string) => fs.stat(file).then(() => true, () => false);
+const inside = (file: string, dir: string) => file.startsWith(dir + path.sep);
+
+export const registerExercises: RegisterExercises = async (context, chats) => {
+  const tree = new ExerciseTree();
+  const roadmaps = new RoadmapTree();
+  const setup = new Setup(context, chats, () => tree.exercises.length);
+  const log = vscode.window.createOutputChannel('teach-ide');
+  const view = vscode.window.createTreeView('teachIde.exercises', { treeDataProvider: tree });
+  context.subscriptions.push(log, view, vscode.window.registerTreeDataProvider('teachIde.roadmaps', roadmaps));
+
+  const refresh = async (fresh = false) => {
+    await tree.refresh(fresh);
+    await vscode.commands.executeCommand('setContext', 'teachIde.hasExercises', tree.exercises.length > 0);
+  };
+
+  async function open(exercise: Exercise): Promise<void> {
+    const readme = path.join(exercise.dir, 'README.md');
+    const hasReadme = await exists(readme);
+    if (hasReadme) await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(readme), 'vscode.markdown.preview.editor', { viewColumn: vscode.ViewColumn.One, preview: false });
+    const now = await readExercise(exercise.dir);
+    if (now?.entry && now.entry !== 'README.md') {
+      await vscode.window.showTextDocument(vscode.Uri.file(path.join(exercise.dir, now.entry)), { viewColumn: hasReadme ? vscode.ViewColumn.Two : vscode.ViewColumn.One, preview: false });
+    }
+  }
+
+  async function check(exercise: Exercise): Promise<void> {
+    const { dir, name } = exercise;
+    if (tree.isChecking(dir) || !await requireTrust()) return;
+    const cancelled = new AbortController();
+    context.subscriptions.push({ dispose: () => cancelled.abort() });
+    tree.setChecking(dir, true);
+    let result: GradeResult;
+    try {
+      for (const doc of vscode.workspace.textDocuments) if (doc.isDirty && inside(doc.uri.fsPath, dir)) await doc.save();
+      const claude = await chats.claude();
+      if ('problem' in claude) return void showProblem(`Not checked. ${claude.problem}`);
+      const defaultPrompt = await fs.readFile(context.asAbsolutePath('dist/plugin/skills/teach-ide/grader-prompt.md'), 'utf8');
+      log.appendLine(`\n${new Date().toLocaleTimeString()} checking ${dir}`);
+      result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: `Checking ${name}`, cancellable: true }, (progress, token) => {
+        token.onCancellationRequested(() => cancelled.abort());
+        const onProgress = (message: string) => { progress.report({ message }); log.appendLine(message); };
+        return grade({ claude: claude.path, dir, model: setting('graderModel'), defaultPrompt, onProgress, signal: cancelled.signal });
+      });
+      if (result.verdict === null) {
+        if (result.reason === 'cancelled') return;
+        log.appendLine(result.detail);
+        if (result.reason === 'not-started') return void showProblem(`Not checked. Claude Code did not start: ${result.detail}`);
+        if (!await signedIn(claude.path)) return void showProblem('Not checked. Claude Code is not signed in. Run claude in a terminal, sign in, then press Check again.');
+        return void showProblem('Not checked. Claude ended without a result this extension can read. Your work was not graded; press Check again.');
+      }
+      log.appendLine(`${result.verdict}: ${result.message}`);
+      await appendAttempt(dir, { event: 'graded', verdict: result.verdict, message: result.message, session_id: result.sessionId });
+    } catch (error) {
+      return void showProblem(`Something went wrong while checking ${name}: ${(error as Error).message}`);
+    } finally {
+      tree.setChecking(dir, false);
+      await refresh();
+    }
+    void showVerdict(exercise, result);
+  }
+
+  async function showProblem(message: string): Promise<void> {
+    const answer = await vscode.window.showErrorMessage(message, 'Check my setup', 'Show details');
+    if (answer === 'Check my setup') await setup.check();
+    if (answer === 'Show details') log.show();
+  }
+
+  async function showVerdict(exercise: Exercise, result: GradeResult & { verdict: string }): Promise<void> {
+    const passed = result.verdict === 'pass';
+    const show = passed ? vscode.window.showInformationMessage : vscode.window.showWarningMessage;
+    const answer = await show(`${passed ? 'Passed' : 'Almost there'}: ${exercise.name}. ${(result as { message: string }).message}`, 'Chat about it');
+    if (answer) await chatAbout(exercise);
+  }
+
+  /** Continues the last check's own conversation when there is one, else starts a chat about the exercise. */
+  async function chatAbout(picked: Exercise): Promise<void> {
+    if (!await requireTrust()) return;
+    const exercise = await readExercise(picked.dir) ?? picked;
+    const { dir, name, lastSession, state } = exercise;
+    const running = chats.list().find((c) => c.exercise === dir && c.state === 'running' && (!lastSession || c.kind !== 'grading' || c.id === lastSession));
+    if (running && (!lastSession || running.id === lastSession)) return chats.focus(running.id);
+    const canResume = !!lastSession && (await transcripts(lastSession)).length > 0;
+    const note = canResume
+      ? 'The learner opened this chat to talk about the check you just did. If the talk or new code changes your verdict, record it once with the teach verdict command.'
+      : state === 'new' ? 'The learner has not had a check yet. Give hints, never the solution.' : undefined;
+    await chats.start({ kind: canResume ? 'grading' : 'exercise', cwd: dir, exercise: dir, title: name, note, resumeSession: canResume ? lastSession : undefined });
+  }
+
+  async function firstExercise(): Promise<void> {
+    if (!await requireTrust()) return;
+    const folder = vscode.workspace.workspaceFolders?.[0];
+    if (!folder) {
+      const answer = await vscode.window.showInformationMessage('Exercises live in a folder. Open one first.', 'Open Folder');
+      if (answer) await vscode.commands.executeCommand('vscode.openFolder');
+      return;
+    }
+    const topic = await vscode.window.showInputBox({ title: 'Make a first exercise', prompt: 'What do you want to learn?', placeHolder: 'For example: how Python generators save memory' });
+    if (topic?.trim()) await chats.start({ kind: 'general', cwd: folder.uri.fsPath, title: 'First exercise', prompt: `Use the teach-ide skill to build one small exercise about: ${topic.trim()}` });
+  }
+
+  // From the list a command gets the exercise; from the command palette it asks for one.
+  const onExercise = (id: string, title: string, action: (exercise: Exercise) => Promise<void>) => vscode.commands.registerCommand(id, async (given?: Exercise) => {
+    if (given?.dir) return action(given);
+    await refresh();
+    const picked = await vscode.window.showQuickPick(tree.exercises.map((exercise) => ({ label: exercise.name, description: exercise.topic, exercise })), { title });
+    if (picked) await action(picked.exercise);
+  });
+  context.subscriptions.push(
+    onExercise('teachIde.open', 'Open exercise', open),
+    onExercise('teachIde.check', 'Check solution', check),
+    onExercise('teachIde.chatAbout', 'Chat about this exercise', chatAbout),
+    vscode.commands.registerCommand('teachIde.refresh', async () => { roadmaps.refresh(); await refresh(true); }),
+    vscode.commands.registerCommand('teachIde.firstExercise', firstExercise),
+    vscode.commands.registerCommand('teachIde.setup', setup.openWalkthrough),
+    vscode.commands.registerCommand('teachIde.checkSetup', setup.check),
+    vscode.commands.registerCommand('teachIde.installPlugin', setup.installPlugin),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => void refresh(true)),
+    chats.onDidEnd(async ({ chat, transcriptDeleted }) => {
+      if (!transcriptDeleted || !chat.exercise || !await exists(chat.exercise)) return;
+      await appendAttempt(chat.exercise, { event: 'chat-deleted', session_id: chat.id });
+      await refresh();
+    }),
+  );
+
+  // A new or removed exercise needs a new search of the folders; a change inside a known one does not.
+  let timer: NodeJS.Timeout | undefined;
+  let searchAgain = false;
+  const onFile = (uri: vscode.Uri) => {
+    searchAgain ||= !tree.exercises.some((e) => inside(uri.fsPath, e.dir));
+    clearTimeout(timer);
+    timer = setTimeout(() => { const fresh = searchAgain; searchAgain = false; void refresh(fresh); }, REFRESH_DELAY);
+  };
+  const files = vscode.workspace.createFileSystemWatcher('**/teaching-exercises/**');
+  const maps = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(roadmapFolder()), '*.json'));
+  for (const watcher of [files, maps]) {
+    const react = watcher === files ? onFile : () => roadmaps.refresh();
+    context.subscriptions.push(watcher, watcher.onDidCreate(react), watcher.onDidChange(react), watcher.onDidDelete(react));
+  }
+  context.subscriptions.push({ dispose: () => clearTimeout(timer) });
+
+  void refresh().catch((error) => log.appendLine(String(error)));
+  await setup.firstRun();
+};

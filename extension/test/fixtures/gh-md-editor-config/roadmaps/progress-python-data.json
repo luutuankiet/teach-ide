@@ -1,0 +1,17 @@
+{
+  "python-data.generators": {
+    "state": "done",
+    "source": "exercise",
+    "at": "2026-12-30T10:00:00.000Z"
+  },
+  "python-data.context-managers": {
+    "state": "learning",
+    "source": "manual",
+    "at": "2026-12-30T10:00:00.000Z"
+  },
+  "python-data.metaclasses": {
+    "state": "skip",
+    "source": "manual",
+    "at": "2026-12-30T10:00:00.000Z"
+  }
+}

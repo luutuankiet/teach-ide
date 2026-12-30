@@ -8,7 +8,7 @@ import { createScanner, pool, withinScope } from './lib/exercise-scan.mjs';
 import { byTime, newEid, parseAttempts } from './lib/exercise-attempts.mjs';
 
 export interface Exercise { dir: string; topic: string; topicDir: string; name: string; entry: string | null; state: 'new' | 'attempted' | 'done'; tries: number; message?: string; lastSession?: string }
-interface Row { event?: string; verdict?: string; message?: string; session_id?: string }
+interface Row { event?: string; verdict?: string; message?: string; session_id?: string | null }
 
 export function summarise(log: string): Pick<Exercise, 'state' | 'tries' | 'message' | 'lastSession'> {
   const all: Row[] = byTime(parseAttempts(log));
@@ -82,10 +82,14 @@ export async function deleteTranscript(sessionId: string): Promise<void> {
   }
 }
 
+export function roadmapFolder(): string {
+  const home = process.env.GH_MD_EDITOR_HOME ? path.join(process.env.GH_MD_EDITOR_HOME, 'config') : path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'gh-md-editor');
+  return path.join(home, 'roadmaps');
+}
+
 /** Roadmaps gh-md-editor keeps on this machine. Never written here. */
 export async function readRoadmaps(): Promise<{ title: string; nodes: { title: string; state: string }[] }[]> {
-  const home = process.env.GH_MD_EDITOR_HOME ? path.join(process.env.GH_MD_EDITOR_HOME, 'config') : path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'gh-md-editor');
-  const dir = path.join(home, 'roadmaps');
+  const dir = roadmapFolder();
   const read = async (name: string) => JSON.parse(await fs.readFile(path.join(dir, name), 'utf8').catch(() => 'null'));
   const out = [];
   for (const file of (await fs.readdir(dir).catch(() => [])).sort()) {

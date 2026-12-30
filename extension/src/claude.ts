@@ -39,7 +39,10 @@ export async function findClaude(): Promise<ClaudeState> {
   return { path: file, version: version.out.trim() };
 }
 
-export const signedIn = async (claude: string) => (await run(claude, ['auth', 'status'])).ok;
+export async function signedIn(claude: string): Promise<boolean> {
+  const { out } = await run(claude, ['auth', 'status']);
+  try { return JSON.parse(out).loggedIn === true; } catch { return false; }
+}
 
 export async function pluginInstalled(claude: string): Promise<boolean> {
   const { out } = await run(claude, ['plugin', 'list', '--json']);
