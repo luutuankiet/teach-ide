@@ -46,7 +46,7 @@ export async function openPage({ html, name, theme = 'dark', width = 1000, heigh
   const send = (message: unknown) => page.evaluate((data) => window.postMessage(data, '*'), message);
   await page.exposeFunction('harnessSent', async (message: unknown) => {
     sent.push(message);
-    const reply = answer(message);
+    const reply = await answer(message);
     if (reply) await send(reply);
   });
   await page.addInitScript((saved) => {

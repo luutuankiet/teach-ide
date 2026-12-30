@@ -1,14 +1,25 @@
-// The one place where the exercise home writes the learner's files: marks by hand and focus sessions, later map pins.
+// The one place where the exercise home writes the learner's files: marks by hand, map pins and focus sessions.
 import { appendAttempt } from '../exercises';
 import type { HomeData } from './data';
 import * as focus from './focus-writer';
+import { changeMap, type MapChange } from './map-writer';
 import type { FocusChange, Save } from './messages';
 // @ts-ignore: plain JS shared with the plugin
 import { readExercise } from '../../../plugin/skills/teach-ide/scripts/learner-core.mjs';
 
-/** Says whether a file was written. Pins are not saved yet: a moved item stays where it is put only until the tab closes. */
+/** Says whether a file was written. */
 export async function saveChange(save: Save, data: HomeData | null): Promise<boolean> {
-  return 'mark' in save ? mark(save.mark, data) : false;
+  if ('mark' in save) return mark(save.mark, data);
+  return 'pins' in save ? pin(save.pins) : false;
+}
+
+let lastPins: Promise<unknown> = Promise.resolve();
+/** One after the other: of two quick moves of one item, the later one must win. */
+async function pin(pins: NonNullable<MapChange['pins']>): Promise<boolean> {
+  const saved = lastPins.then(() => changeMap({ pins }));
+  lastPins = saved.catch(() => {});
+  await saved;
+  return true;
 }
 
 /**

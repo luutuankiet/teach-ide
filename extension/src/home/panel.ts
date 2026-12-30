@@ -88,6 +88,7 @@ export function registerHome(context: vscode.ExtensionContext, { find, reveal, l
   async function onSave(save: Save): Promise<void> {
     if ('focus' in save) return onFocus(save.focus);
     try { if (!await saveChange(save, data)) return; } catch (error) {
+      if ('pins' in save) return post({ type: 'pinsRefused', pins: save.pins, message: (error as Error).message });
       return void vscode.window.showWarningMessage(`This was not saved. ${(error as Error).message}`);
     }
     await refresh();

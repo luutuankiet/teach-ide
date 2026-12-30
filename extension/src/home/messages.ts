@@ -12,8 +12,8 @@ export type HomeView = { page: PageId; pages: Partial<Record<PageId, PageView>> 
 
 export const EXERCISE_ACTIONS = ['open', 'check', 'chat', 'reveal'] as const;
 export type ExerciseAction = (typeof EXERCISE_ACTIONS)[number];
-/** Changes to the learner's own files, one kind in each message. `mark`: done by hand, or that undone. */
-export type Save = { pins: Record<string, Pin> } | { mark: { dir: string; done: boolean } } | { focus: FocusChange };
+/** Changes to the learner's own files, one kind in each message. `mark`: done by hand, or that undone. `pins`: only the items that changed, null puts one back. */
+export type Save = { pins: Record<string, Pin | null> } | { mark: { dir: string; done: boolean } } | { focus: FocusChange };
 /** `ask` is the number of the change: the answer `saved` has the same one. `expect` is the session as the page last read it. */
 export type FocusChange = { ask: number } & (
   | { do: 'create'; title: string; items: string[]; active: boolean }
@@ -43,6 +43,8 @@ export type ToHome =
   | { type: 'view'; view: HomeView }
   | { type: 'data'; data: HomeData }
   | { type: 'busy'; busy: boolean }
+  /** The pins of a save that was refused, and why. */
+  | { type: 'pinsRefused'; pins: Record<string, Pin | null>; message: string }
   | { type: 'failed'; message: string };
 export type FromHome =
   | { type: 'ready' }
@@ -80,7 +82,7 @@ function isFocusChange(value: unknown): value is FocusChange {
 
 const isSave = (value: unknown): value is Save => isObject(value) && (
   (hasKeys(value, 'focus') && isFocusChange(value.focus))
-  || (hasKeys(value, 'pins') && isObject(value.pins) && Object.values(value.pins).every(isPin))
+  || (hasKeys(value, 'pins') && isObject(value.pins) && Object.values(value.pins).every((pin) => pin === null || isPin(pin)))
   || (hasKeys(value, 'mark') && isObject(value.mark) && hasKeys(value.mark, 'dir', 'done') && typeof value.mark.dir === 'string' && !!value.mark.dir && typeof value.mark.done === 'boolean'));
 
 /** The view if it is one, else null. Also for one that was saved, maybe by another version. */

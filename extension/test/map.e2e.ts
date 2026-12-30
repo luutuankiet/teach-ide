@@ -35,11 +35,14 @@ async function frameTimes(count: number) {
     const next = (now: number) => { times.push(now - before); before = now; requestAnimationFrame(next); };
     requestAnimationFrame(next);
   });
-  await map.page.mouse.move(990, 10);
+  const before = (await view(map)).place;
+  await map.page.mouse.move(990, 80);
   await map.page.mouse.down();
-  for (let n = 0; n < 120; n++) await map.page.mouse.move(990 - n * 2, 10 + n);
+  for (let n = 0; n < 120; n++) await map.page.mouse.move(990 - n * 2, 80 + n);
   await map.page.mouse.up();
   const times = (await map.page.evaluate(() => (window as any).frames_ as number[])).slice(2).sort((a, b) => a - b);
+  await settle(map);
+  assert.notDeepEqual((await view(map)).place, before, 'the drag moved the map');
   assert.deepEqual(map.problems, []);
   if (pictures) await map.page.screenshot({ path: path.join(pictures, `map-${count}.png`) });
   await map.close();

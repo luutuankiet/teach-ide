@@ -1,8 +1,9 @@
 // What the exercise home does with messages, files and its tab, with stand-ins for the editor and the database.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { test } from 'node:test';
+import { test, type TestContext } from 'node:test';
 import { build } from 'esbuild';
 import { homeFixture } from './home-fixture.ts';
 import { learnerFolder } from './learner-folder.ts';
@@ -168,4 +169,58 @@ test('a focus change is saved, then new data, then the answer; it comes again wh
     panel.see(true);
     assert.deepEqual(fake.posted.find((m: any) => m.type === 'saved'), refused);
   } finally { learner.end(); }
+});
+
+/** The learner's map folder, in a temporary place. */
+function mapFolder(t: TestContext): string {
+  const before = { XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME, GH_MD_EDITOR_HOME: process.env.GH_MD_EDITOR_HOME };
+  const home = mkdtempSync(path.join(tmpdir(), 'teach-ide-pins-'));
+  process.env.GH_MD_EDITOR_HOME = home;
+  t.after(() => {
+    for (const [name, value] of Object.entries(before)) if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    rmSync(home, { recursive: true });
+  });
+  const folder = path.join(home, 'config', 'map');
+  mkdirSync(folder, { recursive: true });
+  return folder;
+}
+const pinAt = (dx: number) => ({ parent: 'r', dx, dy: 0 });
+const savePins = (fake: any, pins: unknown) => fake.panels[0].say({ type: 'save', save: { pins } });
+const refusals = (fake: any) => fake.posted.filter((m: any) => m.type === 'pinsRefused');
+
+test('quick moves are saved in their order, other pins stay, and null puts an item back', async (t) => {
+  const state = path.join(mapFolder(t), 'state.json'), { fake } = await start();
+  await fake.restore(fake.panel());
+  await Promise.all([savePins(fake, { other: pinAt(1), back: pinAt(1) }), ...Array.from({ length: 10 }, (_, n) => savePins(fake, { a: pinAt(n) })), savePins(fake, { back: null })]);
+  assert.deepEqual(JSON.parse(readFileSync(state, 'utf8')).pins, { other: pinAt(1), a: pinAt(9) });
+  assert.deepEqual(refusals(fake), []);
+});
+
+test('refused pins go back to the page with the reason, and the next save still works', async (t) => {
+  const folder = mapFolder(t), state = path.join(folder, 'state.json'), { fake } = await start();
+  const isRefused = async (pins: unknown, why: RegExp) => {
+    const before = refusals(fake).length;
+    await savePins(fake, pins);
+    const all = refusals(fake);
+    assert.equal(all.length, before + 1);
+    assert.deepEqual(all.at(-1).pins, pins);
+    assert.match(all.at(-1).message, why);
+  };
+  await fake.restore(fake.panel());
+  writeFileSync(state, '{ "version": 1, ');
+  await isRefused({ a: pinAt(1) }, /not valid JSON/);
+  rmSync(state);
+  await isRefused({ ['x'.repeat(501)]: pinAt(1) }, /needs the id of a map item/);
+  writeFileSync(path.join(folder, 'sync.json'), JSON.stringify({ docs: { 'map-state': { entries: { 'pins/a': {} } } } }));
+  await isRefused({ a: pinAt(1) }, /still has to put it back/);
+  rmSync(path.join(folder, 'sync.json'));
+  // Another program that takes the lock again and again.
+  const lock = `${state}.lock`, hold = () => writeFileSync(lock, 'other');
+  hold();
+  const holding = setInterval(hold, 200);
+  await isRefused({ a: pinAt(1) }, /Another program is saving/).finally(() => clearInterval(holding));
+  rmSync(lock);
+  assert.deepEqual([fake.warned, fake.refreshes], [[], 0]);
+  await savePins(fake, { a: pinAt(2) });
+  assert.deepEqual(JSON.parse(readFileSync(state, 'utf8')).pins, { a: pinAt(2) });
 });
