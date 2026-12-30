@@ -27,6 +27,7 @@ node --experimental-strip-types test/pane.e2e.ts <editor folder> teach-ide.vsix 
 | `terminal.e2e.ts` | links in the editor's own terminal | |
 | `exercises.e2e.ts` | lists, checks, setup | a sample folder with exercises |
 | `result.e2e.ts` | the result page and its fallbacks | a sample folder with exercises |
+| `help.e2e.ts` | the help page, every way in and its buttons | a sample folder with exercises |
 
 ## The harness, `extension/test/editor.ts`
 
