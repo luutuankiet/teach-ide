@@ -4,13 +4,13 @@ teach-ide is an extension for VS Code and VSCodium that helps you learn while yo
 
 Claude can write code faster than you can understand it. When you meet something you are not sure about, ask for a small exercise on it. You solve it in your own editor, Claude checks your answer, and you can talk about the result in a chat beside your code.
 
-![The exercise list on the left, an exercise in the middle and a Claude Code chat on the right](docs/images/overview.png)
+![The exercise list and the Files view on the left, an exercise in the middle and a Claude Code chat on the right](docs/images/overview.png)
 
 ## What you get
 
-- **Practice what you just met.** Ask for an exercise about a topic, or about a choice in the code you are working on. It appears in the list on the left, with instructions and a file to complete. Clicking one reopens the window on that exercise alone, and the first row of the list takes you back to your project; set `teachIde.reopenWindow` to `false` to stay where you are.
-- **Keep the exercise's files at hand.** The Files view under the list shows the files of the open exercise. It hides the solution.
-- **Know if you got it.** Press the check mark. Claude reads your work and answers "Passed" or "Almost there", with a short message that says why. The result of a check opens as a page at the front, with confetti on a pass. Set `teachIde.resultDisplay` to `notification` for the old way.
+- **Practice what you just met.** Ask for an exercise about a topic, or about a choice in the code you are working on. It appears in the list on the left, with instructions and a file to complete.
+- **Work on one thing at a time.** Click an exercise and the window reopens with only that exercise. The Files view under the list shows its files and hides the solution. "Back to" at the top of the list returns to your project. To stay in the same window, set `teachIde.reopenWindow` to `false`.
+- **Know if you got it.** Press **Check solution**, above your file or at the bottom right. Claude reads your work, and a page opens with "Passed" or "Almost there" and a short message that says why. A pass comes with confetti. If you prefer a small notification, set `teachIde.resultDisplay` to `notification`.
 - **Ask about the result.** Press "Chat about it" to go on from the check, or open a chat about any exercise at any time. If you fix your code while you talk, ask Claude to record a new verdict.
 - **Stop pasting your edits.** In exercise chats, Claude is told what changed in your files between its steps.
 - **Keep Claude beside your code.** The chat pane on the right runs Claude Code itself. Use it for exercises or for any other work.
@@ -20,7 +20,9 @@ Claude can write code faster than you can understand it. When you meet something
 - **Close the window without losing the chat.** With tmux, chats keep running. Without it, you can resume them later.
 - **See what to learn next.** Your learning roadmaps show in the left panel. The list is read-only; ask Claude in a chat to change one.
 
-![A checked exercise with the message from Claude](docs/images/verdict.png)
+![The exercise list with a row that leads back to the project, the Files view under it, and the exercise file open beside them](docs/images/files.png)
+
+![The result page after a check: Passed, a short message from Claude, and confetti](docs/images/verdict.png)
 
 ![A learning roadmap in the left panel](docs/images/roadmap.png)
 
@@ -108,7 +110,7 @@ Remote-SSH works: it is tested from Linux to a Linux server. Install the extensi
 |---|---|
 | Claude Code is not found | Run **Check my setup**. If `claude` is in an unusual place, put its path in the setting `teachIde.claudePath`. |
 | Claude Code is too old | Run `claude update`. |
-| "Not checked" after pressing the check mark | Run `claude` in a terminal and check that you are signed in, then check again. |
+| "Not checked" after pressing Check solution | Run `claude` in a terminal and check that you are signed in, then check again. |
 | No teach-ide panel in a new folder | Click the teach-ide icon in the bar on the left. |
 | No chat pane on the right | Run **New chat**. |
 | No exercises in the list | The list shows exercises inside the open folder, and those in the shared folder made for it. With no folder open it shows the whole shared folder. Open the right project, or run **teach-ide: Choose Exercise Folder** to see which shared folder is used. |

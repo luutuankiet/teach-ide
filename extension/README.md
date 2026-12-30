@@ -2,13 +2,13 @@
 
 Learn while you work with [Claude Code](https://code.claude.com/docs/en/overview). When you meet something you are not sure about, ask for a small exercise on it. Solve it in your own editor, let Claude check your answer, and talk about the result in a chat beside your code.
 
-![The exercise list on the left, an exercise in the middle and a Claude Code chat on the right](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.2.0/docs/images/overview.png)
+![The exercise list and the Files view on the left, an exercise in the middle and a Claude Code chat on the right](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.3.0/docs/images/overview.png)
 
 ## What you get
 
-- **Practice what you just met.** Exercises are made for your topic and appear in the list on the left. They live in one shared folder, `~/dev/exercises`; run **teach-ide: Choose Exercise Folder** to change it. Clicking one reopens the window on that exercise alone, and the first row of the list takes you back to your project; set `teachIde.reopenWindow` to `false` to stay where you are.
-- **Keep the exercise's files at hand.** The Files view under the list shows the files of the open exercise. It hides the solution.
-- **Know if you got it.** Press the check mark. Claude answers "Passed" or "Almost there" and says why.
+- **Practice what you just met.** Exercises are made for your topic and appear in the list on the left. They live in one shared folder, `~/dev/exercises`; run **teach-ide: Choose Exercise Folder** to change it.
+- **Work on one thing at a time.** Click an exercise and the window reopens with only that exercise and its files. "Back to" at the top of the list returns to your project. To stay in the same window, set `teachIde.reopenWindow` to `false`.
+- **Know if you got it.** Press **Check solution**. A page opens with "Passed" or "Almost there" and says why. A pass comes with confetti.
 - **Keep Claude beside your code.** The chat pane on the right runs Claude Code itself, for exercises or any other work.
 - **Go straight to the code.** Click a file name in a reply to open it.
 - **Copy by highlighting.** Highlight text in the chat and press **Copy** on the card.
@@ -16,7 +16,9 @@ Learn while you work with [Claude Code](https://code.claude.com/docs/en/overview
 - **Keep your chats.** With tmux they keep running after you close the editor. Without it, you can resume them.
 - **See what to learn next.** Your learning roadmaps show in the left panel, read-only.
 
-![A checked exercise with the message from Claude](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.2.0/docs/images/verdict.png)
+![The exercise list with a row that leads back to the project, the Files view under it, and the exercise file open beside them](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.3.0/docs/images/files.png)
+
+![The result page after a check: Passed, a short message from Claude, and confetti](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.3.0/docs/images/verdict.png)
 
 ## Set up
 
@@ -28,7 +30,7 @@ Run **Check my setup** at any time to see what is missing.
 
 Stuck, or not sure what to do? Run **How exercises work**, or press the question mark above the list.
 
-![The setup guide](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.2.0/docs/images/walkthrough.png)
+![The setup guide](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.3.0/docs/images/walkthrough.png)
 
 The extension asks once before it installs its Claude Code plugin. It never edits your `~/.claude/settings.json`.
 
