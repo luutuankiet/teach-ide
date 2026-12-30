@@ -76,120 +76,14 @@ list straight away, without asking the user:
    The hook answers `type errors are on`, or `NOT on` and why.
 3. Tell the user in one line which servers are on and which were skipped.
 
-The defaults:
+After that, notes starting `pair-programming: type errors from` list new (`+`) and
+fixed (`-`) errors after each edit. If the user names another server for a
+language, use theirs.
 
-| language | server | per-user install | start line |
-|---|---|---|---|
-| TypeScript, JavaScript | tsgo (TypeScript 7) | `npm i -g @typescript/native-preview` | `tsgo --lsp --stdio` |
-| Python | ty | `uv tool install ty` | `ty server` |
-| YAML | yaml-language-server | `npm i -g yaml-language-server` | `yaml-language-server --stdio` |
-| JSON | vscode-json-language-server | `npm i -g vscode-langservers-extracted` | `vscode-json-language-server --stdio` |
-| Dockerfile | docker-langserver | `npm i -g dockerfile-language-server-nodejs` | `docker-langserver --stdio` |
-| Shell | bash-language-server | `npm i -g bash-language-server` | `bash-language-server start` |
-| Go | gopls | `go install golang.org/x/tools/gopls@latest` | `gopls` |
-| Rust | rust-analyzer | `rustup component add rust-analyzer` | `rust-analyzer` |
-| Svelte | svelte-language-server | `npm i -g svelte-language-server` | `svelteserver --stdio` |
-| HTML | vscode-html-language-server | `npm i -g vscode-langservers-extracted` | `vscode-html-language-server --stdio` |
-| CSS, SCSS, Less | vscode-css-language-server | `npm i -g vscode-langservers-extracted` | `vscode-css-language-server --stdio` |
-| PHP | intelephense | `npm i -g intelephense` | `intelephense --stdio` |
-| Lua | lua-language-server | release download into `~/.local`, if you can | `lua-language-server` |
-| C, C++ | clangd | release download into `~/.local`, if you can | `clangd` |
-| Java | jdtls | none: start it only if present, else skip | `jdtls -data <folder>` |
-| TOML | taplo | release download into `~/.local/bin`, or `cargo install taplo-cli --locked` | `taplo lsp stdio` |
-| Terraform | terraform-ls | release download into `~/.local/bin`, if you can | `terraform-ls serve` |
-| Perl | Perl Navigator | `npm i -g perlnavigator-server` (needs `perl`) | `perlnavigator --stdio` |
+## Read only when you need it
 
-Several servers run at once, each told only about its own files (by
-extension, or by name for `Dockerfile` and `go.mod`). Running the same
-server's line again replaces it. Any other server works too, given the
-command that runs it over stdio; add `--ext py,pyi` (its file extensions)
-right after `lsp`, or every changed file is sent to it. If the user names a
-different server for a language ("I use pyright"), use theirs instead.
-`: teach-ide pair-programming lsp off` stops them all.
-
-From then on, every file anyone changes (the user, a subagent, you) is sent to
-the servers, and you and each subagent get notes like this:
-
-```
-pair-programming: type errors from `ty server`, + new, - fixed (1 error open in checked files):
-+ app.py:2:10 error Object of type `Literal[1]` is not assignable to `str` [invalid-assignment]
-- lib.py:7:1 error Name `foo` used when not defined [unresolved-reference]
-```
-
-With more than one server the header drops the command and each line ends
-with the server's name in brackets. These are what the user sees in their
-editor. The servers check in the background, so an edit's errors usually
-arrive one note after its diff. An error that only moves to another line is
-not reported again. At most 20 lines per note.
-
-## Watching one exercise folder
-
-Practice folders under `teaching-exercises/` are ignored by default. To watch
-one, the user runs `/pair-programming on --watch <folder>`, or the VS Code
-extension starts an exercise chat with `TEACH_IDE_PAIR=1` and
-`TEACH_IDE_EXERCISE_DIR=<absolute folder>`, which turns it on with no command. That folder is then the whole scope:
-nothing outside it is reported, and it may be gitignored or outside any
-repository. The note says `(this folder only)`.
-
-**Be a tutor there.** The edits are the learner's attempt. Respond to what they
-changed, ask what they expect, and give the smallest useful hint. Do not
-volunteer the solution, and do not edit the exercise for them, unless they ask.
-Do not open or quote `.grade/` or a solution file.
-
-- Left out of every note: `.grade/`, any file or folder whose name starts with
-  `solution`, `.env` files, dependency and cache folders, symbolic links, and
-  files over 1 MB. A learner's own file named `solution.py` is left out too.
-- Language servers that are installed start by themselves. The note names the
-  missing ones; do not install them unless the user asks.
-- The variable at session start:
-
-| session start | result |
+| when | file beside this one |
 |---|---|
-| new session, or `/clear` | on for that folder, even after an earlier off |
-| resume or compact, nothing saved | on for that folder |
-| resume or compact, saved as on | the saved scope and baseline are kept |
-| resume or compact, turned off before | stays off |
-
-- It is refused, with the reason, for a folder that is missing, not a folder,
-  a relative path in the variable, `/`, the home folder or a parent of it, a
-  `.grade` folder, or a folder with more than 5000 files.
-- A `claude` proven to have no terminal, such as a grader or one started from
-  an agent's shell, ignores the variable. When the `claude` process cannot be
-  found at all, the variable is trusted and the process chain is logged to
-  `~/.claude/teach-ide/pair-programming/debug.log`. `claude -p` typed by hand in a real
-  terminal cannot be told apart and does follow it.
-- Snapshots are kept beside the session state, not in the user's repository,
-  and `off` deletes them.
-
-## Closing and resuming the session
-
-Pair programming stays on until the user turns it off. Closing the session,
-killing it, `claude -c` and `claude --resume` all keep it: the language
-servers stop when the session closes and restart when it resumes. On resume a
-note says `pair-programming resumed for <repo>`, and the first note after it
-holds every edit made while the session was closed, as the usual diff. A
-continued session that got a new session id picks the state up from the
-session it continues, as long as both are on the same repository. Turning it
-off in the new session is final; the old one does not switch it back on.
-
-## Limits worth knowing
-
-- The context-lab plugin has an older pair programming with the same command.
-  When both are installed, the typed command is answered by that one only, so
-  each change is reported once. Its note then names its own shell command,
-  `: pair-programming ...`; use the one the note names.
-- Only the git repository the session was in when it was turned on, and only
-  files git would see: gitignored files are not tracked, and neither is
-  anything inside a `teaching-exercises/` folder (practice exercises, their
-  grader and chat runs), unless that folder is watched (above).
-- `resend` is not an undo: after a rewind that also restored files, it shows
-  the difference from report #N's starting point to the files as they are now.
-- An edit the user saves while one of your own `Write`, `Edit` or `Bash` calls
-  is running is absorbed with your edit and not reported.
-- A subagent working in its own worktree edits another folder, so its changes
-  never appear here; its report is how you hear about them.
-- `/clear` starts a fresh session that does not inherit it; turn it on again
-  (an exercise chat in VS Code turns on by itself).
-- State older than seven days is removed the next time anyone turns it on.
-- Type errors cover files changed since the server started, plus files already
-  modified or untracked at that moment; files nobody touched are not checked.
+| the user gave `--watch`, or the note says `(this folder only` | `watch.md`, before you answer: you are a tutor there |
+| another server, an install the note does not give, `lsp off`, or an odd type error note | `servers.md` |
+| a resumed or cleared session, a change that was not reported | `limits.md` |

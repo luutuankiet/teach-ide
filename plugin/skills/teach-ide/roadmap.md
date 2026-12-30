@@ -1,8 +1,7 @@
 # The roadmap: read it, edit it, never fake progress
 
-Read this when section 0 of `SKILL.md` sends you here. "Section N" below means
-a section of this file unless it says `SKILL.md`. `teach` stands for the
-command named there.
+Read this when `SKILL.md` sends you here. "Section N" means a section of this
+file. `teach` stands for the command named in `SKILL.md`.
 
 A *roadmap* is a tree of nodes (milestone > topic > skill) the human learns
 through, kept as files on this computer. `teach` joins it with grader results
@@ -82,7 +81,7 @@ rebuild the changes, try once more, then stop and say so.
 1. Pick 2 to 4 nodes: `GAPS` first (a missing foundation comes before what
    needs it), then the top of `SUGGEST`. Use `aim:` as the level.
 2. Skip anything `NEAR` already covers.
-3. Go on to section 1b of `SKILL.md`. The card takes node ids copied from
+3. Go on to `offer.md`. The card takes node ids copied from
    `IDS`, never invented: `nodes`, `buildsOn` (ids with a recorded pass) and
    `introduces` (the new one).
 4. A topic missing from the roadmap: offer to add the node first, then build,
