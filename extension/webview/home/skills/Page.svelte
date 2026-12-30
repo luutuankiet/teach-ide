@@ -17,7 +17,8 @@
   const toggle = (id: string) => show(open === id ? null : id);
   function counts({ id }: Step) {
     const { passed = 0, trying = 0, made = 0 } = data.skillCounts[id] ?? {};
-    return [[passed, 'passed'], [trying, 'in progress'], [made, 'not started']].flatMap(([n, what]) => (n ? `, ${n} ${what}` : [])).join('');
+    const parts = [[passed, 'passed'], [trying, 'in progress'], [made, 'not started']].flatMap(([n, what]) => (n ? `${n} ${what}` : []));
+    return parts.length ? `, exercises: ${parts.join(', ')}` : '';
   }
 </script>
 

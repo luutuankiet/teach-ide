@@ -29,10 +29,10 @@ test('every step is in the tree once, also with a missing parent or parents in a
   assert.deepEqual(ids(treeOf(stepsOf(roadmap(node('late', { order: 5 }), node('early', { order: 1 }))))), ['early', 'late']);
 });
 
-test('progress leaves out headings and skipped steps; an unknown state is new', () => {
-  const steps = stepsOf(roadmap(node('a', { state: 'solid' }), node('b', { parent: 'a', state: 'passed' }), node('c', { parent: 'a', state: 'claimed' }), node('d', { state: 'skip' }), node('e', { state: 'odd' })));
+test('progress leaves out milestones with steps, and skipped steps; an unknown state is new', () => {
+  const steps = stepsOf(roadmap(node('a', { kind: 'milestone' }), node('b', { parent: 'a', state: 'passed' }), node('b1', { parent: 'b' }), node('c', { parent: 'a', state: 'claimed' }), node('d', { state: 'skip' }), node('e', { state: 'odd' })));
   assert.equal(steps.at(-1)!.state, 'new');
-  assert.deepEqual(progressOf(steps), { done: 1, all: 3 });
+  assert.deepEqual(progressOf(steps), { done: 1, all: 4 });
 });
 
 test('the prompt names the id that makes the exercise count', () => {

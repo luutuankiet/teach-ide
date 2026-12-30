@@ -12,7 +12,7 @@
   const text = (value: unknown) => (typeof value === 'string' ? value : null);
   let chosen = $state(text(start.roadmap)), open = $state(text(start.open));
   let mode = $state(start.mode === 'graph' || start.mode === 'outline' ? start.mode : null);
-  let width = $state(1000);
+  let width = $state(0);   // 0 until the page is measured, so that the graph is drawn once, at its real size
 
   const narrow = $derived(width < 700);
   const shown = $derived(mode ?? (narrow ? 'outline' : 'graph'));
@@ -45,7 +45,7 @@
         <button class="button" aria-pressed={shown === one} onclick={() => { mode = one; keep(); }}>{one === 'graph' ? 'Graph' : 'Outline'}</button>
       {/each}
     </div>
-    <div class={{ split: true, narrow }}>
+    {#if width}<div class={{ split: true, narrow }}>
       <div class="steps">
         {#if shown === 'graph'}<Graph {roadmap} {steps} {open} onopen={toggle} />
         {:else}
@@ -54,7 +54,7 @@
         {/if}
       </div>
       {#if step && !(narrow && shown === 'outline')}<aside>{@render detail()}</aside>{/if}
-    </div>
+    </div>{/if}
   {:else}
     <p>{data.roadmapStatus.message ?? 'There is no roadmap to show.'}</p>
     {#if data.roadmapStatus.status === 'none'}

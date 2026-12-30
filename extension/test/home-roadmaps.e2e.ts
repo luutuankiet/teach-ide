@@ -83,7 +83,7 @@ const bakery = small.roadmaps[0].nodes.map(({ id }) => id);
 {
   const home = await open({ data: both });
   assert.equal(await home.button(/^Bakery/).getAttribute('aria-pressed'), 'true');
-  assert.match(await home.button(/^Bakery/).innerText(), /1 of 4 steps passed/);
+  assert.match(await home.button(/^Bakery/).innerText(), /2 of 5 steps passed/);
   await home.button(/^Mill/).click();
   assert.equal(await home.page.locator('[data-id]').count(), 150);
   await home.button('Outline').click();
@@ -96,6 +96,12 @@ const bakery = small.roadmaps[0].nodes.map(({ id }) => id);
   assert.equal(await again.button(/^Mill/).getAttribute('aria-pressed'), 'true');
   assert.equal(await again.step('mill.p9.t3.s2').getAttribute('aria-expanded'), 'true');
   await again.end();
+  const drawn = await open({ data: both, own: { ...kept, mode: 'graph' }, width: 400 });
+  assert.ok(await drawn.step('mill.p9.t3.s2').evaluate((el) => {
+    const step = el.getBoundingClientRect(), box = el.closest('.scroll')!.getBoundingClientRect();
+    return step.left >= box.left && step.right <= box.right && step.top >= box.top && step.bottom <= box.bottom;
+  }), 'the graph starts at the open step');
+  await drawn.end();
   const odd = await open({ data: both, own: { roadmap: 7, open: ['x'], mode: 'cube' } });
   assert.equal(await odd.button('Graph').getAttribute('aria-pressed'), 'true');
   await odd.end();

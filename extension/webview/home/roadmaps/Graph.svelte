@@ -1,5 +1,6 @@
 <!-- A roadmap drawn as boxes and lines, in a box that scrolls. Arrow keys go to the nearest step. -->
 <script lang="ts">
+  import { onMount } from 'svelte';
   import type { Roadmap } from '../../../src/lib/web/src/lib/roadmap';
   import { layoutRoadmap, nearestInDirection } from '../../../src/lib/web/src/lib/roadmap-graph';
   import { STATES, type Step } from './steps';
@@ -7,7 +8,15 @@
   const layout = $derived(layoutRoadmap(roadmap));
   const states = $derived(new Map(steps.map(({ id, state }) => [id, state])));
   const ARROWS: Record<string, 'up' | 'down' | 'left' | 'right'> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
-  let sheet: HTMLDivElement;
+  let sheet: HTMLDivElement, scroll: HTMLDivElement;
+
+  // The graph can be larger than its box: start at the open step, or at the first one.
+  onMount(() => {
+    const box = layout.boxes.find(({ id }) => id === open) ?? layout.boxes[0];
+    if (!box) return;
+    scroll.scrollLeft = box.x + box.w / 2 - scroll.clientWidth / 2;
+    if (box.id === open) scroll.scrollTop = box.y + box.h / 2 - scroll.clientHeight / 2;
+  });
 
   function key(e: KeyboardEvent, id: string) {
     if (!ARROWS[e.key]) return;
@@ -17,7 +26,7 @@
   }
 </script>
 
-<div class="scroll">
+<div class="scroll" bind:this={scroll}>
   <div class="sheet" bind:this={sheet} role="group" aria-label={`${roadmap.title}, as a graph`} style:width="{layout.width}px" style:height="{layout.height}px">
     <svg width={layout.width} height={layout.height} aria-hidden="true">
       {#each layout.edges as { from, to, kind, d } (`${kind} ${from} ${to}`)}<path class={kind} {d} />{/each}

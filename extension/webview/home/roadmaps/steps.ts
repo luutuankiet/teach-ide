@@ -41,10 +41,10 @@ export function treeOf(steps: Step[]): Branch[] {
   return under();
 }
 
-/** The steps to learn: no headings that only hold other steps, and none that is left out. */
+/** The steps to learn: no milestones that hold other steps, and none that is left out. A topic with skills under it counts: it can be passed itself. */
 export function progressOf(steps: Step[]) {
   const parents = new Set(steps.map((step) => step.parent));
-  const own = steps.filter((step) => !parents.has(step.id) && step.state !== 'skip');
+  const own = steps.filter((step) => !(step.kind === 'milestone' && parents.has(step.id)) && step.state !== 'skip');
   return { done: own.filter((step) => step.state === 'solid' || step.state === 'passed').length, all: own.length };
 }
 

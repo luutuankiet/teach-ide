@@ -69,6 +69,7 @@ One editor tab holds one Svelte app. The editor side sends the whole answer of `
 | a page | `webview/home/<id>/Page.svelte`, one folder each; the map draws with the copied `MapCanvas` |
 | search field in the header | `webview/home/search/`; `/` goes to it |
 | the exercise list: filters, topics, activity | `webview/home/exercises/`; `list.ts` has the rules, without page code |
+| steps, states and prompts of Roadmaps and Skills | `webview/home/roadmaps/`; the Skills page uses its outline and detail. The graph's places come from the copied `roadmap-graph.ts`, with one column in place of `dagre`; it scrolls and has no zoom |
 | parts that several pages use | `webview/home/shared/`; colours and buttons are in `webview/svelte-page.css` |
 
 **To fill a page**, work in its folder. It gets `data`, `view`, `setView` and `send` (`page-props.ts`). `view` is any small JSON object the page wants back after a reload or in a new tab. It may come from an older version, so check each field. Read it once at the start: the page is built again when the reader comes back to it.
@@ -91,6 +92,7 @@ The page is built again each time, also when it is already open. It reads `view.
 - A mark by hand is a `manual-complete` row in the exercise's attempts log, and undoing it a `reopened` row. `saves.ts` reads the log again first, as the page may be old.
 - The data does not say which exercises belong to the open project, so the list has no filter for it.
 - In a test, set `HOME` as well as `GH_MD_EDITOR_HOME` (`test/learner-folder.ts` does). Otherwise the shared exercise folder of the computer is read too.
+- A step's state comes from the plugin, and `test/home-roadmaps.e2e.ts` compares every one with `teach brief --node`. One difference is meant: a skill marked by hand counts on the page, not in `teach brief`.
 - The tab keeps running while hidden, but messages to it are lost then. `panel.ts` sends the data again when it is shown.
 
 ## Easy to miss

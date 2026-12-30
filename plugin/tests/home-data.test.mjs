@@ -52,7 +52,7 @@ test('exercises of every project are listed, each copy on its own, with both kin
 test('roadmap nodes keep the states of the core, and the graph gets the ones it knows', () => {
   const data = homeData([at.oven, at.shop]);
   assert.equal(data.roadmapStatus.status, 'ok');
-  assert.deepEqual(data.roadmaps[0].nodes.map((n) => n.state), ['new', 'solid', 'learning', 'new', 'claimed', 'skip']);
+  assert.deepEqual(data.roadmaps[0].nodes.map((n) => n.state), ['new', 'solid', 'learning', 'new', 'claimed', 'skip', 'passed']);
   assert.equal(data.progress['bakery.dough'], 'done');
   assert.equal(data.progress['bakery.till'], 'claimed');
 });
