@@ -95,8 +95,9 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
     const running = chats.list().find((c) => c.exercise === dir && c.state === 'running' && (!lastSession || c.kind !== 'grading' || c.id === lastSession));
     if (running && (!lastSession || running.id === lastSession)) return chats.focus(running.id);
     const canResume = !!lastSession && (await transcripts(lastSession)).length > 0;
+    const teach = context.asAbsolutePath('dist/plugin/skills/teach-ide/scripts/teach');
     const note = canResume
-      ? 'The learner opened this chat to talk about the check you just did. If the talk or new code changes your verdict, record it once with the teach verdict command.'
+      ? `The learner opened this chat to talk about the check you just did. The check is over: talk normally, and write no JSON line, because nothing reads it here. If the talk or new code changes your verdict, run this once, with pass or retry: "${teach}" verdict pass --exercise "${dir}" --message "<your message>"`
       : state === 'new' ? 'The learner has not had a check yet. Give hints, never the solution.' : undefined;
     await chats.start({ kind: canResume ? 'grading' : 'exercise', cwd: dir, exercise: dir, title: name, note, resumeSession: canResume ? lastSession : undefined });
   }
