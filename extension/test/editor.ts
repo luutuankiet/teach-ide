@@ -148,7 +148,11 @@ export class Editor {
   /** Closes the window the way a person does, so extensions are shut down properly. */
   async close() {
     const gone = new Promise((done) => this.child.once('exit', done));
-    await this.command('File: Exit').catch(() => {});
+    // The palette has no command to exit. The editor exits after its last window closes; killing it loses the layout and terminals.
+    const others = this.browser.contexts()[0].pages().filter((p) => p !== this.page && p.url().includes('workbench'));
+    for (const window of [...others.map((p) => new Editor(p, this.browser, this.child, this.launch)), this as Editor]) {
+      await Promise.race([window.command('View: Close Window').catch(() => {}), sleep(5000)]);
+    }
     if (await Promise.race([gone.then(() => true), sleep(15_000)]) !== true) { process.kill(-this.child.pid!, 'SIGTERM'); await gone; }
     await this.browser.close().catch(() => {});
   }
