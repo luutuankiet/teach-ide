@@ -7,6 +7,7 @@
 - A new command, "Choose Exercise Folder", changes the shared folder. It is also a button above the list.
 - "Make a first exercise" works with no folder open.
 - The result of a check opens as a page at the front, with confetti on a pass. Set `teachIde.resultDisplay` to `notification` for the old way.
+- A help page, "How exercises work": the steps, what to do when you are stuck, and phrases to copy. Open it with the question mark above the list or the chat, or with "Stuck?" at the bottom right while an exercise is open.
 
 ## 0.2.0
 

@@ -25,6 +25,8 @@ Learn while you work with [Claude Code](https://code.claude.com/docs/en/overview
 
 Run **Check my setup** at any time to see what is missing.
 
+Stuck, or not sure what to do? Run **How exercises work**, or press the question mark above the list.
+
 ![The setup guide](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.2.0/docs/images/walkthrough.png)
 
 The extension asks once before it installs its Claude Code plugin. It never edits your `~/.claude/settings.json`.

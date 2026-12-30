@@ -77,6 +77,8 @@ Highlight to copy works only in the chat pane. Terminals outside the editor stay
 
 Run **Make a first exercise** and type what you want to learn. You can also ask in any chat: "use the teach-ide skill to build an exercise about Python generators".
 
+Stuck, or not sure what to do? Run **How exercises work**, or press the question mark above the list.
+
 ### Check my setup
 
 Run **Check my setup** at any time. It lists each part as OK, optional or to do. Select a line that is not OK to get help with it.

@@ -22,6 +22,7 @@ verified: 2026-12-30
 | Check solution button | `check-button.ts`, with its states in `exercise-file.ts` |
 | running a check | `grade.ts`: one `claude -p` run in the exercise folder; `parseVerdict` in `claude-args.ts` reads the last JSON line with a verdict |
 | showing the result | `result.ts` opens it, `result-page.ts` and `webview/result.ts` draw it |
+| the help page | `help.ts` opens it; its words and the commands it may run are in `help-page.ts`; `webview/help.ts` runs in it |
 | first run and walkthrough | `setup.ts`, `marks.ts` |
 
 ## Easy to miss
