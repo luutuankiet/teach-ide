@@ -13,6 +13,26 @@ const real = (dir: string) => { try { return realpathSync(dir); } catch { return
 const some = (count: number, one: string, more: string) => (count === 1 ? one : `${count} ${more}`);
 const dirtyTabs = () => vscode.window.tabGroups.all.flatMap((group) => group.tabs).filter((tab) => tab.isDirty);
 
+const WELCOME_WAIT = 10_000;
+/** The editor's own Welcome page or walkthrough. Its tab has no input an extension can read, so the name decides. */
+const isWelcome = (tab: vscode.Tab) => tab.input === undefined && !tab.isPinned && /^(Welcome$|Walkthrough: )/.test(tab.label);
+
+/** Closes the Welcome tab the editor opens by itself in a new window, before or after the exercise. Once, and only for a few seconds. */
+export function closeWelcome(): vscode.Disposable {
+  let closing = false;
+  const look = async () => {
+    const tab = vscode.window.tabGroups.all.flatMap((group) => group.tabs).find(isWelcome);
+    if (!tab || closing) return;
+    closing = true;
+    if (await vscode.window.tabGroups.close(tab, true).then((closed) => closed, () => false)) watch.dispose();
+    closing = false;
+  };
+  const watch = vscode.window.tabGroups.onDidChangeTabs(() => void look());
+  const timer = setTimeout(() => watch.dispose(), WELCOME_WAIT);
+  void look();
+  return { dispose: () => { clearTimeout(timer); watch.dispose(); } };
+}
+
 export class ExerciseWindow {
   private readonly context: vscode.ExtensionContext;
   private readonly chats: ChatService;

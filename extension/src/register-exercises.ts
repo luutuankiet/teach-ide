@@ -7,7 +7,7 @@ import { activeFile, checkButton } from './check-button';
 import { setting, signedIn } from './claude';
 import { exerciseOf, inside } from './exercise-file';
 import { exerciseHome, sharedFolder } from './exercise-home';
-import { ExerciseWindow } from './exercise-window';
+import { closeWelcome, ExerciseWindow } from './exercise-window';
 import { appendAttempt, readExercise, roadmapFolder, transcripts, type Exercise } from './exercises';
 import { grade, type GradeResult } from './grade';
 import { registerHelp } from './help';
@@ -184,6 +184,7 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
   const arrived = await own.arrive();
   void refresh().catch((error) => log.appendLine(String(error)));
   if (arrived) {
+    context.subscriptions.push(closeWelcome());
     await vscode.commands.executeCommand('teachIde.exercises.focus'); // a folder opened for the first time starts on the Explorer
     const exercise = await readExercise(vscode.workspace.workspaceFolders![0].uri.fsPath);
     if (exercise) await openFile(exercise);

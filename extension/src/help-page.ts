@@ -24,7 +24,7 @@ export const isHelpCommand = (id: unknown): id is HelpCommand => typeof id === '
 export const NEEDS_EXERCISE: HelpCommand[] = ['teachIde.check', 'teachIde.chatAbout', 'teachIde.openReadme'];
 
 // How a click changes the window. The setting is teachIde.reopenWindow.
-const REOPEN_NOTE = 'The window then shows that exercise\'s folder; the Back button, or the first row of the list, "Back to" and your project\'s name, brings you back.';
+const REOPEN_NOTE = 'The window then shows that exercise\'s folder; the Back button, or the first row of the list, brings you back.';
 
 const ICONS: Record<string, string> = {
   check: '<path d="M3 8.5l3.5 3.5L13 4.5"/>',
