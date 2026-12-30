@@ -7,6 +7,7 @@ const plugin = process.env.TEACH_IDE_PLUGIN_SRC || '../plugin';
 rmSync('dist', { recursive: true, force: true });
 const common = { bundle: true, minify: true, logLevel: 'info' };
 await build({ ...common, entryPoints: ['src/extension.ts'], outfile: 'dist/extension.js', platform: 'node', format: 'cjs', target: 'node20', external: ['vscode'] });
+await build({ ...common, entryPoints: ['src/home/worker.ts'], outfile: 'dist/home-worker.js', platform: 'node', format: 'cjs', target: 'node20' });
 await build({ ...common, entryPoints: ['webview/pane.ts', 'webview/result.ts', 'webview/help.ts'], outdir: 'dist', platform: 'browser', format: 'iife', target: 'es2022' });
 await build({ ...common, entryPoints: ['webview/map.ts'], outdir: 'dist', platform: 'browser', format: 'iife', target: 'es2022', conditions: ['browser', 'svelte'], plugins: [svelte()] });
 copyFileSync('node_modules/@xterm/xterm/css/xterm.css', 'dist/xterm.css');
