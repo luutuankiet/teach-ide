@@ -12,6 +12,13 @@ export function activate(context: vscode.ExtensionContext) {
   const chats = new Chats(context);
   const pane = chats.screen = new Pane(context, chats);
 
+  // Claude started by hand in a terminal of this editor gets file links too, when the plugin is installed there.
+  // The editor keeps these for the next start, so a terminal it restores before we run has them as well.
+  const terminals = context.environmentVariableCollection;
+  terminals.description = 'Clickable file links in Claude Code';
+  terminals.replace('TEACH_IDE_LINK_BASE', chats.linkBase);
+  terminals.replace('TEACH_IDE_NODE', process.execPath);
+
   const newChat = async () => {
     const folders = vscode.workspace.workspaceFolders ?? [];
     const folder = folders.length > 1 ? await vscode.window.showWorkspaceFolderPick({ placeHolder: 'Folder for the chat' }) : folders[0];

@@ -14,7 +14,7 @@ const base = realpathSync(mkdtempSync(join(tmpdir(), 'run-sh-')));
 const withNode = join(base, 'with node');
 const without = join(base, 'without');
 const code = join(base, 'VS Code', 'code');
-const LINKS = { TEACH_IDE_CHAT: '1', TEACH_IDE_LINK_BASE: 'x://y' };
+const LINKS = { TEACH_IDE_LINK_BASE: 'x://y' };
 test.after(() => rmSync(base, { recursive: true, force: true }));
 
 // A copy of run.sh next to nothing: the fake runtimes only say how they were started.
@@ -35,9 +35,10 @@ function run(which, env = {}, folder = withNode, input = '{}') {
   return result.stdout.trim();
 }
 
-test('links start only in a chat the extension opened', () => {
+test('links start in a chat or a terminal of the editor, and nowhere else', () => {
   assert.equal(run('links', LINKS), 'path-node links.mjs electron=unset');
-  for (const name of Object.keys(LINKS)) assert.equal(run('links', { ...LINKS, [name]: '' }), '', `without ${name}`);
+  assert.equal(run('links'), '');
+  assert.equal(run('links', { TEACH_IDE_CHAT: '1' }), '', 'no address to link to');
 });
 
 test('the exercise hook starts for an exercise or a note', () => {

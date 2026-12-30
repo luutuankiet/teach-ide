@@ -1,7 +1,7 @@
 // Turns code references in Claude's replies into links that open in the editor.
 //
-// MessageDisplay hook, started by run.sh only in a chat the teach-ide extension
-// opened (TEACH_IDE_CHAT and TEACH_IDE_LINK_BASE are set). It changes what is
+// MessageDisplay hook, started by run.sh only where the teach-ide extension set
+// TEACH_IDE_LINK_BASE: in its chats and in the editor's own terminals. It changes what is
 // shown, never the transcript. A plain path (`src/app.py:22`, `/etc/hosts`), a
 // file name only one file has, and a symbol in backticks with one definition
 // become links to <base>?path=<absolute path>&line=N&endLine=M.
@@ -388,7 +388,7 @@ function display(ev) {
 
 try {
   const ev = JSON.parse(readFileSync(0, 'utf8'));
-  if (process.env.TEACH_IDE_CHAT && BASE && ev.hook_event_name === 'MessageDisplay') {
+  if (BASE && ev.hook_event_name === 'MessageDisplay') {
     const shown = display(ev);
     if (shown !== (ev.delta || '')) {
       process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'MessageDisplay', displayContent: shown } }));

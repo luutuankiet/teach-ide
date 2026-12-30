@@ -33,7 +33,7 @@ start() {
 }
 
 case "$1" in
-  links) [ -n "$TEACH_IDE_CHAT" ] && [ -n "$TEACH_IDE_LINK_BASE" ] || exit 0; script=links.mjs ;;
+  links) [ -n "$TEACH_IDE_LINK_BASE" ] || exit 0; script=links.mjs ;;
   exercise) [ -n "$TEACH_IDE_EXERCISE_DIR$TEACH_IDE_CHAT_NOTE" ] || exit 0; script=exercise-context.mjs ;;
   pair) [ -z "$TEACH_IDE_GRADER" ] || exit 0; script=pair-programming.mjs ;;
   tool) [ -z "$TEACH_IDE_GRADER" ] || exit 0; script=pair-programming.mjs ;;
