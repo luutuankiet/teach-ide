@@ -22,6 +22,7 @@ export class ExerciseTree implements vscode.TreeDataProvider<Node> {
   readonly onDidChangeTreeData = this.changed.event;
   private topics: Topic[] = [];
   private loading: Promise<void> | null = null;
+  private loaded = false;
   private again: 'no' | 'yes' | 'fresh' = 'no';
   private readonly checking = new Set<string>();
   private readonly cameFrom: () => Origin | undefined;
@@ -41,7 +42,10 @@ export class ExerciseTree implements vscode.TreeDataProvider<Node> {
         await this.load(lookAgain);
         lookAgain = (this.again as string) === 'fresh';
       } while ((this.again as string) !== 'no');
-    })().finally(() => { this.loading = null; });
+    })().finally(() => {
+      this.loading = null;
+      if (!this.loaded) { this.loaded = true; this.changed.fire(); } // reading failed: the way back still shows
+    });
     return this.loading;
   }
 
@@ -55,7 +59,8 @@ export class ExerciseTree implements vscode.TreeDataProvider<Node> {
     }
     // Only a real change redraws: while the editor redraws, a click on a row's button arrives without its exercise.
     const now = [...topics.values()];
-    if (JSON.stringify(now) === JSON.stringify(this.topics)) return;
+    if (this.loaded && JSON.stringify(now) === JSON.stringify(this.topics)) return;
+    this.loaded = true;
     this.topics = now;
     this.changed.fire();
   }
@@ -69,7 +74,7 @@ export class ExerciseTree implements vscode.TreeDataProvider<Node> {
 
   getChildren(node?: Node): Node[] {
     if (node) return 'exercises' in node ? node.exercises : [];
-    const back = this.cameFrom();
+    const back = this.loaded && this.cameFrom(); // together with the exercises: a second draw would swallow a click on it
     return back ? [{ back }, ...this.topics] : this.topics;
   }
   getParent(node: Node): Node | undefined { return 'back' in node || 'exercises' in node ? undefined : this.topics.find((t) => t.topicDir === node.topicDir); }
