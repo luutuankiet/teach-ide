@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readArrival } from '../src/arrival.ts';
+import { backLabel, readArrival } from '../src/arrival.ts';
 import { busyIn } from '../src/processes.ts';
 
 test('a note is for the window it names, once, and only for a short time', () => {
@@ -12,6 +12,14 @@ test('a note is for the window it names, once, and only for a short time', () =>
   assert.deepEqual(readArrival({ ...note, at: now - 3_600_000 }, 'file:///a', now), { mine: false, over: true }, 'too old');
   assert.deepEqual(readArrival({ ...note, at: now + 60_000 }, 'file:///a', now), { mine: false, over: true }, 'from the future');
   assert.deepEqual(readArrival(undefined, 'file:///a', now), { mine: false, over: false });
+});
+
+test('the way back is named after the project', () => {
+  const label = (uri: string | null) => backLabel({ uri, folders: [] });
+  assert.equal(label('file:///home/me/corner%20bakery'), 'Back to corner bakery');
+  assert.equal(label('vscode-remote://ssh-remote%2Bhost/work/shop/'), 'Back to shop');
+  assert.equal(label('file:///work/two.code-workspace'), 'Back to two');
+  assert.equal(label(null), 'Close this exercise', 'there was no project');
 });
 
 test('a waiting shell is not busy; one with a program in it, or a program on its own, is', () => {

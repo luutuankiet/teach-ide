@@ -1,6 +1,7 @@
 // The two lists on the left: exercises by topic folder, and roadmaps.
 import path from 'node:path';
 import * as vscode from 'vscode';
+import { backLabel, type Origin } from './arrival';
 import { readRoadmaps, type Exercise } from './exercises';
 import { listExercises } from './shared-exercises';
 
@@ -13,7 +14,8 @@ const STATUS = {
 const ROADMAP_ICON: Record<string, vscode.ThemeIcon> = { done: STATUS.done.icon, learning: STATUS.attempted.icon, skip: icon('circle-slash') };
 
 interface Topic { topicDir: string; exercises: Exercise[] }
-type Node = Topic | Exercise;
+type Back = { back: Origin };
+type Node = Back | Topic | Exercise;
 
 export class ExerciseTree implements vscode.TreeDataProvider<Node> {
   private readonly changed = new vscode.EventEmitter<void>();
@@ -22,9 +24,9 @@ export class ExerciseTree implements vscode.TreeDataProvider<Node> {
   private loading: Promise<void> | null = null;
   private again: 'no' | 'yes' | 'fresh' = 'no';
   private readonly checking = new Set<string>();
-  private readonly cameFrom: () => string[] | undefined;
-  /** `cameFrom`: the folders that were open before the window moved to an exercise. */
-  constructor(cameFrom: () => string[] | undefined = () => undefined) { this.cameFrom = cameFrom; }
+  private readonly cameFrom: () => Origin | undefined;
+  /** `cameFrom`: what was open before the window moved to an exercise. The first row leads back there. */
+  constructor(cameFrom: () => Origin | undefined = () => undefined) { this.cameFrom = cameFrom; }
 
   /** Reads the folders again. Calls that arrive while one runs are joined into one more run. */
   refresh(fresh = false): Promise<void> {
@@ -46,7 +48,7 @@ export class ExerciseTree implements vscode.TreeDataProvider<Node> {
   private async load(fresh: boolean): Promise<void> {
     const folders = (vscode.workspace.workspaceFolders ?? []).filter((f) => f.uri.scheme === 'file').map((f) => f.uri.fsPath);
     const topics = new Map<string, Topic>();
-    for (const exercise of await listExercises(folders, fresh, this.cameFrom())) {
+    for (const exercise of await listExercises(folders, fresh, this.cameFrom()?.folders)) {
       const topic = topics.get(exercise.topicDir) ?? { topicDir: exercise.topicDir, exercises: [] };
       topic.exercises.push(exercise);
       topics.set(exercise.topicDir, topic);
@@ -65,10 +67,21 @@ export class ExerciseTree implements vscode.TreeDataProvider<Node> {
     this.changed.fire();
   }
 
-  getChildren(node?: Node): Node[] { return !node ? this.topics : 'exercises' in node ? node.exercises : []; }
-  getParent(node: Node): Node | undefined { return 'exercises' in node ? undefined : this.topics.find((t) => t.topicDir === node.topicDir); }
+  getChildren(node?: Node): Node[] {
+    if (node) return 'exercises' in node ? node.exercises : [];
+    const back = this.cameFrom();
+    return back ? [{ back }, ...this.topics] : this.topics;
+  }
+  getParent(node: Node): Node | undefined { return 'back' in node || 'exercises' in node ? undefined : this.topics.find((t) => t.topicDir === node.topicDir); }
 
   getTreeItem(node: Node): vscode.TreeItem {
+    if ('back' in node) {
+      const item = new vscode.TreeItem(backLabel(node.back));
+      item.id = 'back';
+      item.iconPath = icon('arrow-left');
+      item.command = { command: 'teachIde.back', title: 'Back to Your Project' };
+      return item;
+    }
     if ('exercises' in node) {
       const item = new vscode.TreeItem(path.basename(node.topicDir), vscode.TreeItemCollapsibleState.Expanded);
       item.id = node.topicDir;

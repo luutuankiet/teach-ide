@@ -23,7 +23,7 @@ const REFRESH_DELAY = 400;
 const exists = (file: string) => fs.stat(file).then(() => true, () => false);
 
 export const registerExercises: RegisterExercises = async (context, chats) => {
-  const tree: ExerciseTree = new ExerciseTree(() => own.cameFrom?.folders);
+  const tree: ExerciseTree = new ExerciseTree(() => own.cameFrom);
   const own = new ExerciseWindow(context, chats, () => tree.exercises.some((e) => tree.isChecking(e.dir)));
   const roadmaps = new RoadmapTree();
   const setup = new Setup(context, chats, () => tree.exercises.length);
