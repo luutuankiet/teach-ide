@@ -13,7 +13,7 @@ const data = searchFixture(60), index = indexOf(data);
 async function open({ theme, width, isSilent }: { theme?: ThemeName; width?: number; isSilent?: boolean } = {}) {
   const home = await openPage({ html: homePage, name: 'home', theme, width, answer: (m) => (m.type === 'search' && !isSilent ? { type: 'found', id: m.id, found: search(index, m.query) } : null) });
   await home.send({ type: 'data', data });
-  const { page } = home, field = page.getByRole('combobox', { name: /^Search/ }), options = page.getByRole('option');
+  const { page } = home, field = page.getByRole('combobox', { name: /^Search/ }), options = page.locator('.box').getByRole('option');
   const find = async (text: string) => { await field.fill(text); await page.waitForTimeout(250); };
   const end = async () => {
     assert.deepEqual(home.problems, []);
@@ -35,7 +35,7 @@ async function open({ theme, width, isSilent }: { theme?: ThemeName; width?: num
   assert.equal(await field.getAttribute('aria-expanded'), 'true');
   assert.ok(await options.first().locator('mark').count() > 0);
   await page.keyboard.press('ArrowDown');
-  assert.equal(await field.getAttribute('aria-activedescendant'), await page.locator('[role=option][aria-selected=true]').getAttribute('id'));
+  assert.equal(await field.getAttribute('aria-activedescendant'), await page.locator('.box [role=option][aria-selected=true]').getAttribute('id'));
   await page.keyboard.press('Enter');
   const { hits } = search(index, 'cache');
   assert.deepEqual(last('exercise'), { type: 'exercise', action: 'open', dir: hits[1].id });
