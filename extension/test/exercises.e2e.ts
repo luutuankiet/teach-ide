@@ -26,7 +26,7 @@ writeFileSync(claudeSettings, '{"model":"mine"}');
 
 const topic = path.join(workspace, 'tmp/20261230/teaching-exercises/python-dictionaries');
 const attempts = (name: string) => { const file = path.join(topic, name, '.grade/attempts.jsonl'); return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []; };
-const events = () => readFileSync(stubLog, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+const events = () => readFileSync(stubLog, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
 const setMode = (word: string) => writeFileSync(mode, word);
 const settings = { 'security.workspace.trust.enabled': false, 'git.enabled': false, 'chat.disableAIFeatures': true };
 const start = (folder: string) => openEditor({ app, vsix, dir, workspace: folder, settings, scale: 2, env: { PATH: `${bin}:${process.env.PATH}`, TEACH_IDE_TMUX_SOCKET: socket, STUB_LOG: stubLog, STUB_MODE: mode } });
@@ -47,6 +47,7 @@ const toast = (words: string) => e.page.locator('.notification-toast', { hasText
 const question = () => e.page.locator('.quick-input-widget', { hasText: 'Install the teach-ide plugin' });
 const clear = () => e.command('Notifications: Clear All Notifications');
 
+writeFileSync(stubLog, '');
 setMode('pass');
 e = await start(empty);
 await check('first run: left panel, walkthrough and chat pane are open', async () => {
@@ -79,6 +80,7 @@ await check('second start: lists the exercises and does not ask again', async ()
   expect(!events().some((x) => x.event === 'install'), 'installed without consent');
 });
 await check('roadmaps are listed with their saved marks', async () => {
+  await e.page.locator('.part.sidebar .pane-header', { hasText: 'Roadmaps' }).click();
   await row('Python for data work').click();
   await rowSays('Generators', 'done');
   await rowSays('Context managers', 'learning');
