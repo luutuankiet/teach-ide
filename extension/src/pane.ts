@@ -5,8 +5,7 @@ import path from 'node:path';
 import * as vscode from 'vscode';
 import type { Chats, Screen } from './chats';
 import { parseLink, type FileLink } from './links';
-
-const done = (key: string) => vscode.commands.executeCommand('setContext', `teachIde.${key}`, true);
+import { mark } from './marks';
 
 export async function openFile(link: FileLink) {
   const isFile = (await fs.stat(link.path).catch(() => null))?.isFile();
@@ -14,7 +13,7 @@ export async function openFile(link: FileLink) {
   const [from, to] = [(link.line ?? 1) - 1, (link.endLine ?? link.line ?? 1) - 1];
   const selection = link.line ? new vscode.Range(from, 0, Math.max(from, to), 0) : undefined;
   await vscode.commands.executeCommand('vscode.open', vscode.Uri.file(link.path), { selection, preview: true });
-  void done('linkOpened');
+  void mark('linkOpened');
 }
 
 export class Pane implements vscode.WebviewViewProvider, Screen {
@@ -53,8 +52,8 @@ export class Pane implements vscode.WebviewViewProvider, Screen {
     switch (m?.type) {
       case 'ready':
         this.ready = true;
+        if (this.wantSample) await this.sample(); // first, or the page would go to a running chat
         this.state();
-        if (this.wantSample) await this.sample();
         return this.chats.refresh();
       case 'view': return this.chats.view(id, size(m.cols), size(m.rows));
       case 'resize': return this.chats.resize(id, size(m.cols), size(m.rows));
@@ -69,7 +68,7 @@ export class Pane implements vscode.WebviewViewProvider, Screen {
         if (!text) return;
         await vscode.env.clipboard.writeText(text);
         this.post({ type: 'copied' });
-        return done('textCopied');
+        return mark('textCopied');
       case 'paste': return this.post({ type: 'paste', data: await vscode.env.clipboard.readText() });
       case 'link': {
         const link = parseLink(text, this.chats.linkBase);

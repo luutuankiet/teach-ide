@@ -7,6 +7,7 @@ import type { ChatEnded, ChatInfo, ChatService, StartChat } from './chat-api';
 import { chatArgs, chatEnv, cleanEnv } from './claude-args';
 import { findClaude, type ClaudeState } from './claude';
 import { appendAttempt, deleteTranscript, transcripts } from './exercises';
+import { mark } from './marks';
 import { ptySpawn, type Pty } from './pty';
 import { attachArgs, clientEnv, findTmux, killTmux, listTmux, startTmux, tmuxHas } from './tmux';
 
@@ -120,7 +121,7 @@ export class Chats implements ChatService, vscode.Disposable {
     chat.state = 'running';
     this.chats.set(chat.id, chat);
     await this.context.globalState.update(ROW + chat.id, chat);
-    void vscode.commands.executeCommand('setContext', 'teachIde.chatStarted', true);
+    void mark('chatStarted');
     this.changed.fire();
     await this.focus(chat.id);
     return chat;

@@ -3,10 +3,12 @@ import path from 'node:path';
 import * as vscode from 'vscode';
 import { Chats } from './chats';
 import { parseDecoded } from './links';
+import { loadMarks } from './marks';
 import { openFile, Pane } from './pane';
 import { registerExercises } from './register-exercises';
 
 export function activate(context: vscode.ExtensionContext) {
+  loadMarks(context.globalState);
   const chats = new Chats(context);
   const pane = chats.screen = new Pane(context, chats);
 

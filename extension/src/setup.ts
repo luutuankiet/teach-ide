@@ -3,11 +3,10 @@ import * as vscode from 'vscode';
 import type { ChatService } from './chat-api';
 import { PLUGIN_COMMAND } from './claude-args';
 import { findProgram, pluginInstalled, run, signedIn } from './claude';
+import { mark, openWalkthrough } from './marks';
 import { requireTrust } from './trust';
 
-const WALKTHROUGH = 'luutuankiet.teach-ide#setup';
 const MANUAL_INSTALL = `claude ${PLUGIN_COMMAND.join(' ')}`;
-const setKey = (key: string, value: boolean) => vscode.commands.executeCommand('setContext', `teachIde.${key}`, value);
 
 interface Status { claude: string | null; version: string; problem: string; signedIn: boolean; plugin: boolean; node: string | null; tmux: string | null }
 
@@ -47,12 +46,12 @@ export class Setup {
     const found = await this.chats.claude(fresh);
     const claude = 'path' in found ? found.path : null;
     const [isIn, plugin, node, tmux] = await Promise.all([claude ? signedIn(claude) : false, claude ? pluginInstalled(claude) : false, findProgram('node'), this.chats.tmux()]);
-    await Promise.all([setKey('claudeReady', isIn), setKey('pluginInstalled', plugin), setKey('tmuxFound', !!tmux)]);
+    await Promise.all([mark('claudeReady', isIn), mark('pluginInstalled', plugin), mark('tmuxFound', !!tmux)]);
     if (isIn && plugin) await this.context.globalState.update('setupDone', true);
     return { claude, version: 'version' in found ? found.version : '', problem: 'problem' in found ? found.problem : '', signedIn: isIn, plugin, node, tmux };
   }
 
-  openWalkthrough = () => vscode.commands.executeCommand('workbench.action.openWalkthrough', WALKTHROUGH, false);
+  openWalkthrough = openWalkthrough;
 
   installPlugin = async (): Promise<void> => {
     if (!await requireTrust()) return;
@@ -60,7 +59,7 @@ export class Setup {
     if ('problem' in found) return void vscode.window.showErrorMessage(found.problem);
     const result = await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Installing the teach-ide plugin' }, () => run(found.path, PLUGIN_COMMAND, 120_000));
     const installed = await pluginInstalled(found.path);
-    await setKey('pluginInstalled', installed);
+    await mark('pluginInstalled', installed);
     if (installed) return void vscode.window.showInformationMessage('The teach-ide plugin is installed. New Claude Code sessions in any terminal can use it.');
     const why = (result.err || result.out).trim().split('\n').at(-1)?.slice(0, 200);
     const answer = await vscode.window.showErrorMessage(`The plugin was not installed. ${why ?? ''} You can run this in a terminal: ${MANUAL_INSTALL}`, 'Copy command');

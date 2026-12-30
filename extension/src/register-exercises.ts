@@ -6,6 +6,7 @@ import type { RegisterExercises } from './chat-api';
 import { setting, signedIn } from './claude';
 import { appendAttempt, readExercise, roadmapFolder, transcripts, type Exercise } from './exercises';
 import { grade, type GradeResult } from './grade';
+import { mark } from './marks';
 import { Setup } from './setup';
 import { ExerciseTree, RoadmapTree } from './tree';
 import { requireTrust } from './trust';
@@ -24,7 +25,7 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
 
   const refresh = async (fresh = false) => {
     await tree.refresh(fresh);
-    await vscode.commands.executeCommand('setContext', 'teachIde.hasExercises', tree.exercises.length > 0);
+    await mark('hasExercises', tree.exercises.length > 0);
   };
 
   async function open(exercise: Exercise): Promise<void> {
