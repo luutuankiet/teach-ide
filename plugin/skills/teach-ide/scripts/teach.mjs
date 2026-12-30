@@ -6,8 +6,13 @@ import { randomUUID } from 'node:crypto';
 import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
+import {
+  LEVELS, SET, allExercises, configHome, entries, exercisesFor, isDir, isObject, nodeStates, pace, readText, remember, skillCounts, skillMap,
+} from './learner-core.mjs';
 
 const USAGE = `teach brief [--topic WORDS] [--roadmap ID] [--limit N] [--project DIR]
+teach brief --skills [--topic WORDS]
+teach brief --node ID
 teach search WORDS [--project DIR]
 teach where --project DIR [--new TOPIC/NN-SLUG]
 teach new --project DIR --new TOPIC/NN-SLUG
@@ -15,9 +20,6 @@ teach check EXERCISE
 teach finish EXERCISE
 teach verdict pass|retry --exercise DIR --message TEXT
 teach roadmap list | show ID | create --file F | edit ID --version N --file OPS`;
-const SKIP = new Set(['node_modules', '.git', '.venv', 'venv', '__pycache__', 'dist', 'build', 'target', '.cache', '.grade']);
-const SET = 'teaching-exercises';
-const LEVELS = ['intro', 'core', 'stretch'];
 const KINDS = ['milestone', 'topic', 'skill'];
 const ROADMAP_ID = /^[a-z0-9-]{1,40}$/;
 const NODE_ID = /^[a-z0-9-]+(\.[a-z0-9-]+)*$/;
@@ -27,10 +29,6 @@ const EXIT = { usage: 2, nothing: 3, stale: 4 };
 class Stop extends Error { constructor(code, message) { super(message); this.code = code; } }
 const stop = (message, code = EXIT.usage) => { throw new Stop(code, message); };
 const say = (line = '') => console.log(line);
-const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
-const isDir = (p) => { try { return statSync(p).isDirectory(); } catch { return false; } };
-const readText = (p) => { try { return readFileSync(p, 'utf8'); } catch { return null; } };
-const entries = (p) => { try { return readdirSync(p, { withFileTypes: true }); } catch { return []; } };
 
 function readJson(file, fallback) {
   const text = readText(file);
@@ -49,10 +47,6 @@ function writeJson(file, value) {
 
 // ---------- exercises ----------
 
-const configHome = () => process.env.GH_MD_EDITOR_HOME
-  ? path.join(process.env.GH_MD_EDITOR_HOME, 'config')
-  : path.join(process.env.XDG_CONFIG_HOME || path.join(homedir(), '.config'), 'gh-md-editor');
-
 /** The exercise folder at or above `start`, or null. */
 function exerciseAt(start) {
   for (let at = start; at !== path.dirname(at); at = path.dirname(at)) if (isDir(path.join(at, '.grade'))) return at;
@@ -70,55 +64,6 @@ function projectOf(start) {
   const holder = path.resolve(exercise, '../../..');
   const tmp = path.dirname(holder);
   return /^\d{8}$/.test(path.basename(holder)) && path.basename(tmp) === 'tmp' ? path.dirname(tmp) : holder;
-}
-
-/** Every teaching-exercises folder below `start`. */
-function setsBelow(start, depth = 8) {
-  if (path.basename(start) === SET) return [start];
-  if (depth === 0) return [];
-  return entries(start).filter((e) => e.isDirectory() && !SKIP.has(e.name)).flatMap((e) => setsBelow(path.join(start, e.name), depth - 1));
-}
-
-function readExercise(dir) {
-  let card = null;
-  try { card = JSON.parse(readText(path.join(dir, '.grade', 'lesson.json')) ?? 'null'); } catch { /* `teach check` reports it */ }
-  const rows = (readText(path.join(dir, '.grade', 'attempts.jsonl')) ?? '').split('\n').flatMap((line) => {
-    try { const row = JSON.parse(line); return row?.event === 'graded' ? [row] : []; } catch { return []; }
-  }).sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
-  const passes = rows.filter((r) => r.verdict === 'pass').map((r) => String(r.ts));
-  return {
-    dir, card: isObject(card) ? card : {}, passes, tries: rows.length,
-    name: path.relative(path.resolve(dir, '../..'), dir),
-    level: LEVELS.includes(card?.difficulty) ? card.difficulty : 'core',
-    firstTry: rows[0]?.verdict === 'pass', last: String(rows.at(-1)?.ts ?? ''),
-  };
-}
-
-/** Exercises in this project, in ~/dev/exercises, and those gh-md-editor has opened. */
-function allExercises(project) {
-  const dirs = [project, path.join(homedir(), 'dev', 'exercises')].flatMap((p) => setsBelow(p))
-    .flatMap((set) => entries(set).filter((t) => t.isDirectory()).flatMap((topic) => entries(path.join(set, topic.name))
-      .filter((e) => e.isDirectory()).map((e) => path.join(set, topic.name, e.name))));
-  const records = path.join(configHome(), 'exercises');
-  for (const { name } of entries(records)) {
-    if (!/^[0-9a-f]{16}\.json$/.test(name)) continue;
-    try { dirs.push(JSON.parse(readText(path.join(records, name))).path); } catch { /* not ours to repair */ }
-  }
-  const real = dirs.filter((d) => typeof d === 'string' && isDir(path.join(d, '.grade'))).map((d) => realpathSync(d));
-  return [...new Set(real)].map(readExercise);
-}
-
-/** Mastered: 2 exercises passed, on 2 days, one of them above intro. */
-const isSolid = (list) => {
-  const passed = list.filter((e) => e.passes.length);
-  return passed.length >= 2 && new Set(passed.map((e) => e.passes[0].slice(0, 10))).size >= 2 && passed.some((e) => e.level !== 'intro');
-};
-
-function pace(exercises) {
-  const recent = exercises.filter((e) => e.tries).sort((a, b) => b.last.localeCompare(a.last)).slice(0, 6);
-  const rate = recent.length ? recent.filter((e) => e.firstTry).length / recent.length : 0;
-  const shift = recent.length < 4 ? 0 : rate > 0.85 ? 1 : rate < 0.7 ? -1 : 0;
-  return { recent: recent.length, rate: Math.round(rate * 100), aim: recent.length ? LEVELS[1 + shift] : 'intro' };
 }
 
 // ---------- roadmaps ----------
@@ -205,22 +150,7 @@ function applyOp(nodes, op) {
   }
 }
 
-/** Each node with its state: solid, passed, learning, new, claimed or skip. */
-function nodeStates(roadmap, exercises) {
-  const progress = readJson(path.join(roadmapDir(), `progress-${roadmap.id}.json`), {});
-  return roadmap.nodes.map((node) => {
-    const mine = exercises.filter((e) => [e.card.nodes ?? []].flat().includes(node.id)
-      || [e.card.skills ?? []].flat().some((s) => (node.aliases ?? []).includes(s)));
-    const mark = progress[node.id];
-    let state = 'new';
-    if (node.tailoring?.priority === 'skip' || mark?.state === 'skip') state = 'skip';
-    else if (isSolid(mine)) state = 'solid';
-    else if (mine.some((e) => e.passes.length)) state = 'passed';
-    else if (mark?.state === 'done' && mark.source !== 'exercise') state = 'claimed';
-    else if (mark?.state === 'learning' || mine.some((e) => e.tries)) state = 'learning';
-    return { ...node, state };
-  });
-}
+const statesOf = (r, exercises) => nodeStates(r, exercises, readJson(path.join(roadmapDir(), `progress-${r.id}.json`), {}));
 
 // ---------- commands ----------
 
@@ -233,10 +163,16 @@ function best(list, words, textOf) {
   if (!words.length) return list;
   return list.map((item) => [hits(words, textOf(item)), item]).filter(([n]) => n).sort((a, b) => b[0] - a[0]).map(([, item]) => item);
 }
-const exerciseLine = (e) => {
-  const result = e.passes.length ? `passed ${e.passes[0].slice(0, 10)}` : e.tries ? `${e.tries} tries, no pass` : 'not started';
-  return `${e.name} (${e.level}, ${result}): ${e.card.pattern ?? 'no card'}  ${e.dir}`;
-};
+const tries = (n) => (n === 1 ? '1 try' : `${n} tries`);
+function resultOf(e) {
+  if (e.state === 'passed') return `passed ${e.passes[0]?.slice(0, 10) ?? 'on an unknown day'}`;
+  if (e.state === 'marked') return 'marked done by hand, no pass';
+  return e.state === 'made' ? 'not started' : `${tries(e.tries)}, no pass, last ${e.last.slice(0, 10) || 'unknown'}`;
+}
+const shortLine = (e) => `${e.name} (${e.level}, ${resultOf(e)}): ${e.card.pattern ?? 'no card'}`;
+const exerciseLine = (e) => `${shortLine(e)}  ${e.dir}`;
+const nodeLine = (n) => `${n.id} [${n.state}]: ${n.title}`;
+const inState = (exercises, state) => exercises.filter((e) => e.state === state).sort((a, b) => b.last.localeCompare(a.last));
 function section(title, lines, limit) {
   if (!lines.length) return;
   say(title);
@@ -244,31 +180,59 @@ function section(title, lines, limit) {
   if (lines.length > limit) say(`  (${lines.length - limit} more)`);
 }
 
+function skills(exercises, words, limit) {
+  const all = skillCounts(exercises).filter((s) => !s.isGroup);
+  const rows = best(all, words, nodeText).map((s) => {
+    const counts = [[s.passed, 'passed'], [s.trying, 'in progress'], [s.made, 'not started']].filter(([n]) => n).map(([n, what]) => `${n} ${what}`);
+    return `${s.aliases?.[0] ?? s.id}${counts.length ? ` [${s.state}] ${counts.join(', ')}` : ''}: ${s.title}`;
+  });
+  section(`SKILLS, ${all.filter((s) => s.passed).length} of ${all.length} with a pass`, rows, limit);
+  return rows.length ? 0 : EXIT.nothing;
+}
+
+/** What the exercises prove about one topic of a roadmap, or one skill. */
+function topicEvidence(id, exercises, limit) {
+  const maps = [...allRoadmaps().map((r) => statesOf(r, exercises)), nodeStates(skillMap(), exercises)];
+  const nodes = maps.find((list) => list.some((n) => n.id === id || n.id === `skills.${id}`)) ?? stop(`no topic or skill ${id}`);
+  const node = nodes.find((n) => n.id === id || n.id === `skills.${id}`);
+  const mine = exercisesFor(node, exercises);
+  say(nodeLine(node));
+  say(`${mine.length} exercises, ${tries(mine.reduce((sum, e) => sum + e.tries, 0))}, ${mine.filter((e) => e.passes.length).length} passed`);
+  section('EXERCISES', [...mine].sort((a, b) => b.last.localeCompare(a.last)).map((e) => {
+    const passes = e.passes.map((ts) => ts.slice(0, 10)).join(', ');
+    return passes ? `${e.name} (${e.level}, ${tries(e.tries)}, passed ${passes}): ${e.card.pattern ?? 'no card'}  ${e.dir}` : exerciseLine(e);
+  }), limit);
+  section('PREREQUISITES', nodes.filter((n) => (node.prereqs ?? []).includes(n.id)).map(nodeLine), limit);
+  return 0;
+}
+
 function brief(opt) {
   const limit = opt.limit === undefined ? 8 : Number(opt.limit);
   if (!Number.isInteger(limit) || limit < 1) stop('--limit must be a whole number above 0');
   const words = wordsOf(opt.topic);
   const exercises = allExercises(projectOf(path.resolve(opt.project ?? '.')));
+  if (opt.node) return topicEvidence(opt.node, exercises, limit);
+  if (opt.skills) return skills(exercises, words, opt.limit ? limit : Infinity);
   const roadmaps = opt.roadmap ? [loadRoadmap(opt.roadmap)] : allRoadmaps();
-  if (!exercises.length && !roadmaps.length) { say('nothing yet: no exercises and no roadmap. aim: intro'); return EXIT.nothing; }
-  const nodes = roadmaps.flatMap((r) => nodeStates(r, exercises));
+  if (!exercises.length && !roadmaps.length) { say('nothing yet: no exercises and no roadmap. aim: intro. `teach brief --skills` lists skills to start from'); return EXIT.nothing; }
+  const nodes = roadmaps.flatMap((r) => statesOf(r, exercises));
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const proven = (id) => ['solid', 'passed', 'skip'].includes(byId.get(id)?.state);
   const open = (n) => !proven(n.id) && n.kind !== 'milestone';
   const near = best(nodes, words, nodeText);
   const gaps = [...new Set(near.flatMap((n) => n.prereqs ?? []))].filter((id) => byId.has(id) && !proven(id)).map((id) => byId.get(id));
-  const nodeLine = (n) => `${n.id} [${n.state}]: ${n.title}`;
   const p = pace(exercises);
-  say(`${exercises.length} exercises, ${exercises.filter((e) => e.passes.length).length} passed; roadmaps: ${roadmaps.map((r) => r.id).join(', ') || 'none'}`);
+  say(`${exercises.length} exercises, ${inState(exercises, 'passed').length} passed; roadmaps: ${roadmaps.map((r) => r.id).join(', ') || 'none, see `teach brief --skills`'}`);
   say(p.recent ? `PACE first try ${p.rate}% over the last ${p.recent}` : 'PACE nothing graded yet');
   say(`aim: ${p.aim}`);
+  section('IN PROGRESS (offer to resume)', inState(exercises, 'trying').map(exerciseLine), limit);
+  section('NOT STARTED (do not build again)', inState(exercises, 'made').map(exerciseLine), limit);
   section('SUGGEST', near.filter((n) => open(n) && (n.prereqs ?? []).every(proven)).map(nodeLine), limit);
   section('GAPS (a prerequisite with no pass)', gaps.map(nodeLine), limit);
   section('SOLID', nodes.filter((n) => n.state === 'solid').map(nodeLine), limit);
   section('PRACTICING', nodes.filter((n) => n.state === 'passed').map(nodeLine), limit);
-  section('STRUGGLES', exercises.filter((e) => e.tries >= 3 && !e.passes.length).map(exerciseLine), limit);
-  section('PASSED', exercises.filter((e) => e.passes.length).sort((a, b) => b.last.localeCompare(a.last)).map(exerciseLine), limit);
-  section('NEAR', best(exercises, words, exerciseText).map(exerciseLine), limit);
+  section('PASSED', inState(exercises, 'passed').map(shortLine), limit);
+  if (words.length) section('NEAR', best(exercises, words, exerciseText).map(exerciseLine), limit);
   section('IDS', near.map(nodeLine), limit * 3);
   return 0;
 }
@@ -278,7 +242,7 @@ function search(opt, args) {
   if (!words.length) stop('search needs a word');
   const exercises = allExercises(projectOf(path.resolve(opt.project ?? '.')));
   const foundExercises = best(exercises, words, exerciseText);
-  const foundNodes = best(allRoadmaps().flatMap((r) => nodeStates(r, exercises)), words, nodeText);
+  const foundNodes = best(allRoadmaps().flatMap((r) => statesOf(r, exercises)), words, nodeText);
   section('EXERCISES', foundExercises.map(exerciseLine), 12);
   section('ROADMAP', foundNodes.map((n) => `${n.id} [${n.state}]: ${n.title}`), 12);
   if (foundExercises.length || foundNodes.length) return 0;
@@ -318,6 +282,8 @@ function cardProblems(file) {
   const listOk = (key, max, ok) => card[key] === undefined || (Array.isArray(card[key]) && card[key].length <= max && card[key].every((v) => typeof v === 'string' && ok(v)));
   if (!listOk('prerequisites', 6, (v) => v.length <= 120)) out.push('lesson.json: prerequisites must be at most 6 short texts');
   if (!listOk('tags', 8, (v) => /^[a-z0-9-]{1,32}$/.test(v))) out.push('lesson.json: tags must be at most 8 lowercase words');
+  const skillIds = new Set([skillMap(), ...allRoadmaps()].flatMap((r) => r.nodes.flatMap((n) => n.aliases ?? [])));
+  if (!listOk('skills', 4, (v) => skillIds.has(v))) out.push('lesson.json: skills must be at most 4 ids from `teach brief --skills`');
   const known = new Set(allRoadmaps().flatMap((r) => r.nodes.map((n) => n.id)));
   for (const key of ['nodes', 'buildsOn', 'introduces']) {
     if (!listOk(key, 8, (v) => CARD_NODE.test(v))) out.push(`lesson.json: ${key} must be at most 8 roadmap node ids`);
@@ -370,6 +336,7 @@ function create(opt) {
   if (existsSync(dir)) stop(`${dir} exists already`);
   mkdirSync(path.join(dir, '.grade'), { recursive: true });
   cpSync(path.join(import.meta.dirname, '..', 'grader-prompt.md'), path.join(dir, '.grade', 'prompt.md'));
+  remember(dir);
   say(`made: ${dir}`);
   say(`createdAt: ${day.join('-')}`);
   let remote = '';
@@ -412,6 +379,7 @@ function finish(args) {
   const dir = path.resolve(args[0] ?? stop('finish needs an exercise folder'));
   if (!isDir(path.join(dir, '.grade'))) stop(`${dir} is not an exercise folder`);
   if (existsSync(path.join(dir, '.grade', 'attempts.jsonl'))) stop('the learner has already tried this one; its starting files stay as they are');
+  remember(dir);
   const starter = path.join(dir, '.grade', 'starter');
   rmSync(starter, { recursive: true, force: true });
   copyVisible(dir, starter);
@@ -438,6 +406,7 @@ function verdict(opt, args) {
   const torn = readText(file)?.match(/[^\n]$/) ? '\n' : '';
   const row = { ts: new Date().toISOString(), eid: randomUUID(), event: 'graded', verdict: args[0], message: opt.message, session_id: null };
   appendFileSync(file, `${torn}${JSON.stringify(row)}\n`);
+  remember(dir);
   say(`recorded ${args[0]}`);
   return 0;
 }
@@ -463,7 +432,7 @@ function roadmap(opt, [action, id]) {
 }
 
 const OPTIONS = {
-  brief: ['topic', 'roadmap', 'limit', 'project'], search: ['project'], where: ['project', 'new'],
+  brief: ['topic', 'roadmap', 'limit', 'project', 'node', 'skills'], search: ['project'], where: ['project', 'new'],
   new: ['project', 'new'], check: [], finish: [], verdict: ['exercise', 'message'], roadmap: ['file', 'version'],
 };
 function main([command, ...rest]) {
@@ -475,6 +444,7 @@ function main([command, ...rest]) {
     if (!rest[i].startsWith('--')) { args.push(rest[i]); continue; }
     const key = rest[i].slice(2);
     if (!OPTIONS[command].includes(key)) stop(`${command} has no option --${key}\n${USAGE}`);
+    if (key === 'skills') { opt.skills = true; continue; }
     if (rest[++i] === undefined) stop(`--${key} needs a value`);
     opt[key] = rest[i];
   }
