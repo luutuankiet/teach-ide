@@ -16,6 +16,8 @@ export interface Options {
   workspace: string;
   env?: Record<string, string>;
   settings?: object;
+  /** Lets the editor open its own Welcome tab, as it does for a person. */
+  welcome?: boolean;
   /** Device pixels per CSS pixel: 2 for screenshots. */
   scale?: number;
 }
@@ -172,7 +174,7 @@ export async function openEditor(o: Options): Promise<Editor> {
   const binary = ['code', 'codium'].map((n) => path.join(o.app, n)).find(existsSync)!;
   const port = await freePort();
   const child = spawn('xvfb-run', ['-a', '-s', '-screen 0 2880x1800x24', binary, '--no-sandbox', '--disable-gpu', '--user-data-dir', data, '--extensions-dir', extensions,
-    `--remote-debugging-port=${port}`, `--force-device-scale-factor=${o.scale ?? 1}`, '--window-size=1440,900', '--disable-updates', '--disable-telemetry', '--skip-welcome', o.workspace], { env, stdio: 'ignore', detached: true });
+    `--remote-debugging-port=${port}`, `--force-device-scale-factor=${o.scale ?? 1}`, '--window-size=1440,900', '--disable-updates', '--disable-telemetry', ...(o.welcome ? [] : ['--skip-welcome']), o.workspace], { env, stdio: 'ignore', detached: true });
   const browser = await until('the editor', () => chromium.connectOverCDP(`http://127.0.0.1:${port}`), 60_000);
   const page = await until('the window', () => browser.contexts()[0]?.pages().find((p) => p.url().includes('workbench')), 60_000);
   await page.locator('.monaco-workbench').waitFor({ timeout: 60_000 });

@@ -29,7 +29,7 @@ writeFileSync(path.join(shared, 'README.md'), '# shared\n');
 writeFileSync(path.join(shared, '.grade/root.json'), JSON.stringify({ version: 1, root: workspace, within: '' }));
 
 const base = { 'security.workspace.trust.enabled': false, 'git.enabled': false, 'chat.disableAIFeatures': true, 'window.menuStyle': 'custom', 'files.simpleDialog.enable': true, 'window.dialogStyle': 'custom', 'window.title': '${rootPath}', 'terminal.integrated.defaultProfile.linux': 'bash' };
-const start = (folder: string, settings: object = base, profile = dir) => openEditor({ app, vsix, dir: profile, workspace: folder, settings, env: { PATH: `${bin}:${process.env.PATH}`, TEACH_IDE_TMUX_SOCKET: socket, STUB_LOG: stubLog, STUB_MODE: mode } });
+const start = (folder: string, settings: object = base, profile = dir, welcome = false) => openEditor({ welcome, app, vsix, dir: profile, workspace: folder, settings, env: { PATH: `${bin}:${process.env.PATH}`, TEACH_IDE_TMUX_SOCKET: socket, STUB_LOG: stubLog, STUB_MODE: mode } });
 const set = (extra: object) => writeFileSync(path.join(dir, 'data/User/settings.json'), JSON.stringify({ ...base, ...extra }));
 
 let failed = 0;
@@ -42,7 +42,10 @@ async function check(name: string, body: () => Promise<unknown>) {
 const expect = (ok: unknown, what: string) => { if (!ok) throw new Error(what); };
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const row = (words: string) => e.page.locator('.part.sidebar .monaco-list-row', { hasText: words }).first();
-const rows = async () => (await e.page.locator('.part.sidebar .monaco-list-row .label-name').allInnerTexts()).join('|');
+const BACK = 'Back to corner-bakery';
+const allRows = async () => (await e.page.locator('.part.sidebar .monaco-list-row .label-name').allInnerTexts()).join('|');
+/** The exercises, without the row that leads back. */
+const rows = async () => (await allRows()).split('|').filter((name) => name !== BACK).join('|');
 const tabs = async () => (await e.page.locator('.tab .label-name').allInnerTexts()).join('|');
 const dialog = () => e.page.locator('.monaco-dialog-box');
 const answer = (name: string) => dialog().getByRole('button', { name, exact: true }).click();
@@ -88,6 +91,18 @@ await check('an exercise in the shared folder opens the same way, and Back retur
   await goBack();
   expect(!await back().count(), 'Back shows in the project');
   await until('the same list', async () => await rows() === projectRows);
+});
+await check('the first row leads back, with no mouse over the list, and is not there in the project', async () => {
+  expect(!(await allRows()).includes('Back to'), 'the row shows in the project');
+  await click('01-missing-key', one);
+  await e.page.mouse.move(700, 500);
+  expect((await allRows()).startsWith(`${BACK}|`), `the list is ${await allRows()}`);
+  await shot('back-row');
+  await markPage();
+  await row(BACK).click();
+  await isOn(workspace);
+  await showList();
+  await until('the row to go', async () => !(await allRows()).includes('Back to'));
 });
 await check('unsaved file: asked first, Cancel keeps it, Save All saves it', async () => {
   await click('01-missing-key', one);
@@ -189,7 +204,7 @@ await check('measured: what the editor alone does with an unsaved file and a pro
   await input.waitFor();
   await input.fill(`${one}/`);
   await pause(1000);
-  await e.page.locator('.quick-input-widget .monaco-button', { hasText: 'Open' }).first().click();
+  await e.page.locator('.quick-input-widget .monaco-button', { hasText: 'OK' }).first().click();
   const asked = await dialog().waitFor({ timeout: 6000 }).then(() => true, () => false);
   const words = asked ? (await dialog().innerText()).replace(/\s+/g, ' ').slice(0, 140) : 'nothing';
   await shot('editor-alone');
@@ -231,8 +246,23 @@ await check('from a window with no folder: opens, and Back closes the folder', a
   await row('90-shared').click();
   await isOn(shared);
   await until('ex.py alone', async () => await tabs() === 'ex.py', 30_000);
-  await pressBack();
+  await pause(2000); // a click in the very moment the list is first drawn can be lost
+  await row('Close this exercise').click();
   await until('no folder', async () => !(await e.page.title()).includes('90-shared'), 30_000);
+});
+await e.close();
+
+const newDir = path.join(scratch, 'new-profile');
+cpSync(path.join(dir, 'home'), path.join(newDir, 'home'), { recursive: true });
+e = await start(workspace, base, newDir, true);
+await check('a new user: the editor\'s Welcome tab does not open beside the exercise', async () => {
+  await until('a Welcome tab in the project', async () => await tabs());
+  const before = await tabs();
+  await showList();
+  await click('01-missing-key', one);
+  await pause(6000);
+  expect(await tabs() === 'ex.py', `open: ${await tabs()}`);
+  return `the project shows ${before}, the exercise only ex.py`;
 });
 await e.close();
 

@@ -20,7 +20,7 @@ cpSync(path.join(import.meta.dirname, 'stub-claude.mjs'), path.join(bin, 'claude
 writeFileSync(path.join(bin, 'claude'), `#!/bin/sh\nexec node ${bin}/claude.mjs "$@"\n`);
 chmodSync(path.join(bin, 'claude'), 0o755);
 
-const base = { 'security.workspace.trust.enabled': false, 'git.enabled': false, 'chat.disableAIFeatures': true, 'window.menuStyle': 'custom' };
+const base = { 'security.workspace.trust.enabled': false, 'git.enabled': false, 'chat.disableAIFeatures': true, 'window.menuStyle': 'custom', 'teachIde.reopenWindow': false };
 const setMode = (word: string) => writeFileSync(mode, word);
 const start = () => openEditor({ app, vsix, dir, workspace, settings: base, scale: 2, env: { PATH: `${bin}:${process.env.PATH}`, TEACH_IDE_TMUX_SOCKET: socket, STUB_MODE: mode } });
 /** Changes the settings of the running editor, and gives it time to read them. */
@@ -178,6 +178,25 @@ await check('a result left open at the front is gone after a restart', async () 
   await restart();
 });
 await e.close();
+
+setMode('pass');
+e = await start();
+await check('a check pressed as soon as the window has reopened on an exercise shows its result, and closing it leaves the file', async () => {
+  await set({ 'teachIde.reopenWindow': true });
+  if (!await row('02-').waitFor({ timeout: 10_000 }).then(() => true, () => false)) await e.page.locator('.part.activitybar').getByRole('tab', { name: /teach-ide/i }).click();
+  await e.page.evaluate(() => { (window as any).samePage = true; });
+  await row('02-').click();
+  await until('a reload', () => e.page.evaluate(() => !(window as any).samePage), 40_000);
+  await e.page.locator('.statusbar-item', { hasText: /Check (solution|again)/ }).click({ timeout: 40_000 });
+  const page = await result('Passed');
+  await shot('result-after-reopen');
+  await close(page);
+  await e.page.waitForTimeout(2000);
+  expect(await tabs() === 'ex.py' && !(await pages()).length, `open: ${await tabs()}`);
+  await typing();
+});
+await e.close();
+await set({}).catch(() => {});
 
 const extensions = path.join(dir, 'extensions');
 const code = path.join(extensions, readdirSync(extensions).find((name) => /teach-ide/.test(name))!, 'dist/extension.js');

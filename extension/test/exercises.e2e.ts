@@ -28,7 +28,7 @@ const topic = path.join(workspace, 'tmp/20261230/teaching-exercises/python-dicti
 const attempts = (name: string) => { const file = path.join(topic, name, '.grade/attempts.jsonl'); return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []; };
 const events = () => readFileSync(stubLog, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
 const setMode = (word: string) => writeFileSync(mode, word);
-const settings = { 'security.workspace.trust.enabled': false, 'git.enabled': false, 'chat.disableAIFeatures': true, 'window.menuStyle': 'custom', 'files.simpleDialog.enable': true, 'window.dialogStyle': 'custom' };
+const settings = { 'security.workspace.trust.enabled': false, 'git.enabled': false, 'chat.disableAIFeatures': true, 'window.menuStyle': 'custom', 'files.simpleDialog.enable': true, 'window.dialogStyle': 'custom', 'teachIde.reopenWindow': false }; // window.e2e.ts covers the reopening
 const start = (folder: string) => openEditor({ app, vsix, dir, workspace: folder, settings, scale: 2, env: { PATH: `${bin}:${process.env.PATH}`, TEACH_IDE_TMUX_SOCKET: socket, STUB_LOG: stubLog, STUB_MODE: mode } });
 
 let failed = 0;
