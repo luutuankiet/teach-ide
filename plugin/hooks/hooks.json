@@ -33,7 +33,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" pair",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" tool",
             "timeout": 15
           }
         ]
@@ -45,7 +45,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" pair",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" tool",
             "timeout": 15
           }
         ]

@@ -12,7 +12,7 @@ claude plugin install teach-ide@teach-ide
 ```
 
 The extension's chat pane brings its own copy of this plugin, so chats there work without the install. Install it to use the
-skills in your other terminals too. With both copies present, each hook should still answer once.
+skills in your other terminals too. With both copies present, each hook still answers once.
 
 The hooks need `node`. In the chat pane they fall back to the one inside VS Code. In a plain terminal without `node` they
 stay silent. Tested on Linux; macOS and WSL are expected to work but are untested.
@@ -30,7 +30,8 @@ stay silent. Tested on Linux; macOS and WSL are expected to work but are unteste
   editor. Nothing changes in other terminals.
 - **Exercise context.** A chat about an exercise starts with the instructions of the repository the exercise was made for:
   its `CLAUDE.md` files and rules, cut at about 9,900 characters.
-- **Pair programming.** On from the start in exercise chats, off in grading chats. Everywhere else it waits for you.
+- **Pair programming.** On from the start in exercise chats, off in grading chats. Everywhere else it waits for you:
+  while it is off, a tool call costs a few milliseconds, because Node.js is not started.
 
 ## Turn things off
 
@@ -43,4 +44,5 @@ stay silent. Tested on Linux; macOS and WSL are expected to work but are unteste
 ## Good to know
 
 - Claude Code shows one plugin's version of a reply. If another plugin also changes how replies look, it can hide these links.
-- The older `context-lab` plugin has its own pair programming. With both installed, only one of them answers.
+- The older `context-lab` plugin has its own pair programming. With both installed, only the
+  older one answers, so you get one report. This does not cover a `context-lab` loaded with `--plugin-dir`: then both answer.

@@ -26,8 +26,10 @@ for (const [path, name] of [[join(withNode, 'node'), 'path-node'], [code, 'vscod
   chmodSync(path, 0o755);
 }
 
-function run(which, env = {}, folder = withNode) {
-  const result = spawnSync('/bin/sh', [join(base, 'run.sh'), which], { input: '{}', encoding: 'utf8', env: { PATH: folder, ...env } });
+const TOOLS = `${withNode}:/usr/bin:/bin`; // the tool check also needs cat
+
+function run(which, env = {}, folder = withNode, input = '{}') {
+  const result = spawnSync('/bin/sh', [join(base, 'run.sh'), which], { input, encoding: 'utf8', env: { PATH: folder, ...env } });
   assert.equal(result.status, 0);
   assert.equal(result.stderr, '');
   return result.stdout.trim();
@@ -49,6 +51,41 @@ test('pair programming never starts in a grading chat, and an unknown name does 
   assert.equal(run('pair'), 'path-node pair-programming.mjs electron=unset');
   assert.equal(run('pair', { TEACH_IDE_GRADER: '1' }), '');
   assert.equal(run('nonsense'), '');
+});
+
+test('around a tool call, node starts only when pair programming has something to do', () => {
+  const config = join(base, 'my config');
+  const sessions = join(config, 'teach-ide', 'pair-programming', 'sessions');
+  const NODE = 'path-node pair-programming.mjs electron=unset';
+  const call = (event, env = {}) => run('tool', { CLAUDE_CONFIG_DIR: config, ...env }, TOOLS, JSON.stringify(event));
+  const mine = { session_id: 'aaa-1', tool_name: 'Edit' };
+  const subagent = { ...mine, agent_id: 'x' };
+
+  assert.equal(call(mine), '', 'never used on this machine');
+  assert.equal(call({ ...mine, tool_input: { command: ': teach-ide pair-programming on' } }), NODE, 'a shell line can turn it on');
+  assert.equal(call({ ...mine, tool_input: { content: 'x'.repeat(70000) } }), NODE, 'too big to search');
+
+  mkdirSync(sessions, { recursive: true });
+  writeFileSync(join(sessions, 'bbb-2.json'), '{"root":"/r"}');
+  assert.equal(call(mine), '', 'on in another session only');
+  assert.equal(call(subagent), NODE, "a subagent's edit is labelled for the other session");
+
+  writeFileSync(join(sessions, 'aaa-1.json'), '{"root":"/r"}');
+  assert.equal(call(mine), NODE, 'on here');
+  assert.equal(call(mine, { TEACH_IDE_GRADER: '1' }), '', 'never in a grading chat');
+
+  for (const name of ['aaa-1', 'bbb-2']) writeFileSync(join(sessions, `${name}.json`), '{"off":true,"since":1}');
+  assert.equal(call(mine), '', 'turned off here');
+  assert.equal(call(subagent), '', 'off everywhere');
+});
+
+test('the tool check hands the event to node unchanged', () => {
+  const event = JSON.stringify({ tool_input: { command: ': pair-programming \\n %s \\\\ "é" $HOME' } });
+  const cat = join(base, 'cat node');
+  mkdirSync(cat);
+  writeFileSync(join(cat, 'node'), '#!/bin/sh\nexec /bin/cat\n');
+  chmodSync(join(cat, 'node'), 0o755);
+  assert.equal(run('tool', {}, `${cat}:/usr/bin:/bin`, event), event);
 });
 
 test("without node, VS Code's own runtime is used, told to act as node", () => {

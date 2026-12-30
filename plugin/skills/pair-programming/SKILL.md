@@ -26,6 +26,10 @@ the user gave `--watch <folder>`, run `: teach-ide pair-programming on --watch '
 with the folder in quotes.) Tell the user in one line what the note said: on for
 which repo and branch, on for one folder and why, off, or why it did not turn on.
 
+If the note's own commands start with `: pair-programming` instead, the older
+`context-lab` plugin is the one answering. Use its form, without `teach-ide`,
+for every command on this page.
+
 Plain `on` in a folder git cannot see (gitignored, under `teaching-exercises/`,
 or not in any repository) watches that folder directly; the note says
 `(this folder only, watched directly because ...)`. A repository root or a
