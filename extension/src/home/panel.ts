@@ -64,6 +64,13 @@ export function registerHome(context: vscode.ExtensionContext, { find, reveal, l
     await vscode.commands.executeCommand(COMMANDS[action], exercise);
   }
 
+  async function onSearch(id: number, query: string): Promise<void> {
+    try { post({ type: 'found', id, found: await (await source()).search(query) }); } catch (error) {
+      log(`Exercise home, search: ${error}`);
+      post({ type: 'found', id, found: null });
+    }
+  }
+
   async function onMessage(raw: unknown): Promise<void> {
     const message = readMessage(raw);
     if (!message) return log('Exercise home: a message that is not valid was refused.');
@@ -79,6 +86,7 @@ export function registerHome(context: vscode.ExtensionContext, { find, reveal, l
       case 'view': return void await context.globalState.update(VIEW_KEY, message.view);
       case 'exercise': return onExercise(message.action, message.dir);
       case 'save': return saveChange(message.save);
+      case 'search': return onSearch(message.id, message.query);
     }
   }
 

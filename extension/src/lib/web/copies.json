@@ -7,6 +7,10 @@
     "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
     "sha256": "14a1ade23748d4f297e88e2d217359de47469088f7b80629ab3c8b4841a6e21d"
   },
+  "server/learner-search-rank.mjs": {
+    "commit": "854bcd634d830525e29822ee8440166f286ec9ce",
+    "sha256": "0459e1be06aaa9c5790e9b92876799cdddd050e3318d799dc868c27767d0b92c"
+  },
   "server/select-syntax.d.mts": {
     "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
     "sha256": "90915c72af29c599a1b564f8dff22481d4f203d0f2642f1ab4f348b03b788bda"

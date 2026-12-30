@@ -2,6 +2,7 @@
 // extension uses only this file of the folder. No editor code.
 import { Worker } from 'node:worker_threads';
 import type { HomeData } from './read.ts';
+import type { Found } from './messages.ts';
 import type { Question, Reply, Setup } from './worker.ts';
 
 export type { HomeData } from './read.ts';
@@ -62,6 +63,9 @@ export class Home {
   /** The saved answer, without looking at the small files. */
   async load(): Promise<void> { this.take(await this.ask('load')); }
 
+  /** Looks in the newest answer this window has, with or without a database file. */
+  async search(query: string): Promise<Found> { return (await this.ask('search', query)).found!; }
+
   private async check(): Promise<HomeData> {
     const reply = await this.ask('refresh');
     this.status = { didRead: reply.didRead, storage: reply.storage, note: reply.note };
@@ -76,10 +80,10 @@ export class Home {
     return true;
   }
 
-  private async ask(ask: Question['ask']): Promise<Reply> {
+  private async ask(ask: Question['ask'], query?: string): Promise<Reply> {
     if (this.isClosed) throw new Error('the home is closed');
     this.worker ??= this.start();
-    const question: Question = { id: ++this.count, ask, projects: this.options.projects(), shown: this.digest };
+    const question: Question = { id: ++this.count, ask, projects: this.options.projects(), shown: this.digest, query };
     const reply = await new Promise<Reply>((done, fail) => {
       this.waiting.set(question.id, { done, fail });
       this.worker!.postMessage(question);

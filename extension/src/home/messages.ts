@@ -14,7 +14,18 @@ export type ExerciseAction = (typeof EXERCISE_ACTIONS)[number];
 /** Changes to the learner's own files. */
 export type Save = { pins: Record<string, Pin> };
 
+export type HitKind = 'exercise' | 'roadmap' | 'milestone' | 'topic' | 'skill';
+/** `id` is the folder of an exercise, or the item's own id. `marks` are the words to show as found. */
+export type Hit = { kind: HitKind; id: string; title: string; place: string; state: string | null; line: string; marks: string[] };
+/** `isExact`: a hit holds every word that was typed, not only a similar spelling. */
+export type Found = { hits: Hit[]; total: number; isExact: boolean };
+/** In the view of the page that a search result opens, under the key `target`. An exercise opens by itself and has none. */
+export type Target = { kind: Exclude<HitKind, 'exercise'>; id: string };
+export const MAX_QUERY = 300;
+
 export type ToHome =
+  /** `id` is the number of the question. `found` is null when the search failed. */
+  | { type: 'found'; id: number; found: Found | null }
   | { type: 'view'; view: HomeView }
   | { type: 'data'; data: HomeData }
   | { type: 'busy'; busy: boolean }
@@ -25,7 +36,8 @@ export type FromHome =
   | { type: 'firstExercise' }
   | { type: 'view'; view: HomeView }
   | { type: 'exercise'; action: ExerciseAction; dir: string }
-  | { type: 'save'; save: Save };
+  | { type: 'save'; save: Save }
+  | { type: 'search'; id: number; query: string };
 
 const MAX_VIEW = 200_000;
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -56,6 +68,9 @@ export function readMessage(value: unknown): FromHome | null {
         ? value as FromHome : null;
     case 'save':
       return hasKeys(value, 'type', 'save') && isObject(value.save) && hasKeys(value.save, 'pins') && isObject(value.save.pins) && Object.values(value.save.pins).every(isPin)
+        ? value as FromHome : null;
+    case 'search':
+      return hasKeys(value, 'type', 'id', 'query') && Number.isSafeInteger(value.id) && typeof value.query === 'string' && value.query.length <= MAX_QUERY
         ? value as FromHome : null;
     default: return null;
   }

@@ -1,8 +1,105 @@
-<!-- The place for search in the header. It finds nothing yet. -->
-<input type="search" disabled placeholder="Search (not ready yet)" aria-label="Search, not ready yet">
+<!-- Keyword search over everything in the home. The editor side finds and orders; this draws. -->
+<script lang="ts">
+  import { MAX_QUERY, type Found, type FromHome, type Hit, type Target } from '../../../src/home/messages';
+  import { KINDS, STATES, parts } from './words';
+
+  let { send, go }: { send: (message: FromHome) => void; go: (target: Target) => void } = $props();
+  const WAIT = 80; // ms after the last key
+  let query = $state(''), isOpen = $state(false), isFailed = $state(false), at = $state(0);
+  let found = $state.raw<Found | null>(null);
+  let field: HTMLInputElement, box: HTMLElement;
+  let asked = 0, timer: ReturnType<typeof setTimeout> | undefined;
+
+  const hits = $derived(found?.hits ?? []);
+  const isShown = $derived(isOpen && query.trim() !== '' && (found !== null || isFailed));
+  const status = $derived(!isShown ? '' : isFailed ? 'The search failed. Try again.' : !hits.length ? 'Nothing found. Try fewer or other words.'
+    : `${found!.total > hits.length ? `Best ${hits.length} of ${found!.total}` : hits.length} result${found!.total === 1 ? '' : 's'}${found!.isExact ? '' : '. No result has all your words'}`);
+
+  /** The answer to an older question is not used. */
+  export function receive(id: number, answer: Found | null) {
+    if (id !== asked) return;
+    found = answer; isFailed = !answer; at = 0;
+  }
+  function typed() {
+    clearTimeout(timer);
+    const id = ++asked;
+    isOpen = true;
+    if (!query.trim()) { found = null; isFailed = false; return; }
+    timer = setTimeout(() => send({ type: 'search', id, query: query.slice(0, MAX_QUERY) }), WAIT);
+  }
+  function choose(hit: Hit | undefined, isReveal = false) {
+    if (!hit) return;
+    isOpen = false;
+    if (hit.kind === 'exercise') send({ type: 'exercise', action: isReveal ? 'reveal' : 'open', dir: hit.id });
+    else go({ kind: hit.kind, id: hit.id });
+  }
+  function move(to: number) {
+    at = (to + hits.length) % hits.length;
+    box.querySelectorAll('[role=option]')[at]?.scrollIntoView({ block: 'nearest' });
+  }
+  function key(event: KeyboardEvent) {
+    if (event.isComposing) return;
+    if (event.key === 'Escape') { if (isShown) isOpen = false; else { query = ''; typed(); } }
+    else if (event.key === 'Enter' && isShown) choose(hits[at], event.shiftKey);
+    else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && hits.length) {
+      if (isShown) move(at + (event.key === 'ArrowDown' ? 1 : -1)); else isOpen = true;
+    } else return;
+    event.preventDefault();
+  }
+  function slash(event: KeyboardEvent) {
+    const from = event.target as HTMLElement;
+    if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
+    if (from.isContentEditable || from.closest?.('input, textarea, select')) return;
+    event.preventDefault();
+    field.focus();
+    field.select();
+  }
+</script>
+
+<svelte:window onkeydown={slash} />
+<div class="search" role="search" onfocusout={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) isOpen = false; }}>
+  <input type="search" role="combobox" placeholder="Search ( / )" aria-label="Search exercises, roadmaps and skills" maxlength={MAX_QUERY} autocomplete="off" spellcheck="false"
+    aria-autocomplete="list" aria-haspopup="listbox" aria-controls="search-results" aria-expanded={isShown} aria-activedescendant={isShown && hits.length ? `search-${at}` : undefined}
+    bind:this={field} bind:value={query} oninput={typed} onkeydown={key} onfocus={() => (isOpen = true)}>
+  <!-- A click on the box must not take the focus from the field. -->
+  <div class="box" class:shown={isShown} bind:this={box} role="presentation" onmousedown={(e) => e.preventDefault()}>
+    <p class="status" role="status">{status}</p>
+    <ul id="search-results" role="listbox" aria-label="Search results">
+      {#if isShown}{#each hits as hit, n (`${hit.kind} ${hit.id}`)}
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <li id={`search-${n}`} role="option" aria-selected={n === at} onclick={(e) => choose(hit, e.shiftKey)}>
+          <span class="top"><b>{@render marked(hit.title, hit.marks)}</b>
+            <span class="kind">{KINDS[hit.kind]}{hit.state ? `, ${STATES[hit.state] ?? hit.state}` : ''}</span>
+            {#if hit.kind === 'exercise'}<button class="button" tabindex="-1" aria-hidden="true" onclick={(e) => { e.stopPropagation(); choose(hit, true); }}>Show in list</button>{/if}</span>
+          {#if hit.place}<span class="place">{@render marked(hit.place, hit.marks)}</span>{/if}
+          {#if hit.line}<span class="line">{@render marked(hit.line, hit.marks)}</span>{/if}
+        </li>
+      {/each}{/if}
+    </ul>
+    {#if hits.length}<p class="keys">Enter opens. Shift+Enter shows an exercise in the list.</p>{/if}
+  </div>
+</div>
+
+{#snippet marked(text: string, marks: string[])}{#each parts(text, marks) as part}{#if part.isMark}<mark>{part.text}</mark>{:else}{part.text}{/if}{/each}{/snippet}
 
 <style>
-  input { box-sizing: border-box; flex: 0 1 190px; min-width: 110px; padding: 4px 6px; border: 1px solid var(--vscode-input-border, var(--line)); border-radius: 2px;
+  .search { flex: 0 1 190px; min-width: 110px; }
+  input { box-sizing: border-box; width: 100%; padding: 4px 6px; border: 1px solid var(--vscode-input-border, var(--line)); border-radius: 2px;
     background: var(--vscode-input-background); color: var(--vscode-input-foreground); font: inherit; }
-  input:disabled { opacity: .7; }
+  .box { display: none; position: absolute; z-index: 20; top: 100%; right: 12px; box-sizing: border-box; width: min(500px, calc(100vw - 24px)); max-height: 70vh; flex-direction: column;
+    border: 1px solid var(--line); border-radius: 3px; background: var(--vscode-editorWidget-background, var(--bg)); box-shadow: 0 4px 14px var(--vscode-widget-shadow, transparent); }
+  .box.shown { display: flex; }
+  p { margin: 0; padding: 6px 10px; color: var(--dim); font-size: 12px; }
+  ul { min-height: 0; margin: 0; padding: 0; overflow: auto; list-style: none; }
+  li { padding: 6px 10px; border-top: 1px solid var(--line); cursor: pointer; overflow-wrap: anywhere; }
+  li:hover { background: var(--vscode-list-hoverBackground); }
+  li[aria-selected=true] { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; background: var(--vscode-list-hoverBackground); }
+  .top { display: flex; align-items: baseline; gap: 8px; }
+  b { flex: 1; font-weight: 600; }
+  .kind, .place, .line { color: var(--dim); font-size: 12px; }
+  .kind { flex: none; }
+  .place, .line { display: block; margin-top: 2px; }
+  .top .button { flex: none; padding: 0 6px; font-size: 12px; }
+  mark { background: var(--vscode-editor-findMatchHighlightBackground, transparent); color: inherit; font-weight: 600; text-decoration: underline; }
+  .keys { border-top: 1px solid var(--line); }
 </style>

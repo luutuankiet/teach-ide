@@ -1,7 +1,7 @@
 <script lang="ts">
   // The frame: navigation, refresh, loading and problems. What a page shows is the page's own.
   import type { HomeData } from '../../src/home/data';
-  import type { FromHome, HomeView, PageId, ToHome } from '../../src/home/messages';
+  import type { FromHome, HomeView, PageId, Target, ToHome } from '../../src/home/messages';
   import { PAGES } from './pages';
   import SearchField from './search/SearchField.svelte';
   import Problems from './shared/Problems.svelte';
@@ -13,6 +13,7 @@
   let busy = $state(false), failed = $state('');
   // The page is drawn again when a saved view arrives after it, so that it starts from that view.
   let restored = $state(0);
+  let field: SearchField;
 
   const now = $derived<HomeView>(view ?? { page: 'exercises', pages: {} });
   const page = $derived(PAGES.find(({ id }) => id === now.page)!);
@@ -21,10 +22,17 @@
     if (message.type === 'data') { data = message.data; failed = ''; }
     if (message.type === 'busy') busy = message.busy;
     if (message.type === 'failed') failed = message.message;
+    if (message.type === 'found') field.receive(message.id, message.found);
     if (message.type === 'view' && !view) { view = message.view; restored++; }
   }
   function change(next: HomeView) { view = next; keep(next); }
   const go = (id: PageId) => change({ ...now, page: id });
+  /** The page reads its view when it is built, so it is built again even when it is already open. */
+  function goTo(target: Target) {
+    const id: PageId = target.kind === 'skill' ? 'skills' : 'roadmaps';
+    change({ page: id, pages: { ...now.pages, [id]: { ...now.pages[id], target } } });
+    restored++;
+  }
 </script>
 
 <header>
@@ -33,7 +41,7 @@
       <button class="tab" aria-current={id === page.id ? 'page' : undefined} onclick={() => go(id)}>{title}</button>
     {/each}
   </nav>
-  <SearchField />
+  <SearchField bind:this={field} {send} go={goTo} />
   <button class="button" disabled={busy} onclick={() => send({ type: 'refresh' })}>Refresh</button>
 </header>
 {#if failed}<p class="failed" role="alert">The exercises could not be read: {failed}</p>{/if}
@@ -47,7 +55,7 @@
 </main>
 
 <style>
-  header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); }
+  header { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); }
   nav { display: flex; flex-wrap: wrap; margin-right: auto; }
   .tab { padding: 6px 9px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--dim); font: inherit; cursor: pointer; }
   .tab:hover { color: var(--fg); }
