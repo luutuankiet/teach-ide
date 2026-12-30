@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A stand-in for `claude`, so the pane can be tested without an account.
 // STUB_PLAIN=1 prints like an ordinary program; otherwise it is a full screen one. STUB_LOG gets one JSON line per event.
-// STUB_MODE names a file with one word: pass, retry, unreadable or slow (how a check ends), or signed-out.
+// STUB_MODE names a file with one word: pass, long (a pass with a long message), retry, unreadable or slow (how a check ends), or signed-out.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -32,8 +32,8 @@ if (args.includes('-p')) {
   line({ type: 'system', subtype: 'init' });
   line({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command: 'python3 .grade/check.py' } }] } });
   await new Promise((done) => setTimeout(done, mode === 'slow' ? 60_000 : 2500));
-  const message = { pass: 'Your submission is correct! get() returns 0 for a name that is not on the menu.', retry: 'Close! "bagel" is not on the menu yet, so the lookup stops there. Which dictionary method takes a default?' }[mode];
-  line({ type: 'result', result: message ? `Ran the check.\n${JSON.stringify({ verdict: mode, message })}` : 'I could not decide.' });
+  const message = { pass: 'Your submission is correct! get() returns 0 for a name that is not on the menu.', retry: 'Close! "bagel" is not on the menu yet, so the lookup stops there. Which dictionary method takes a default?', long: `Yes! ${'x'.repeat(400)} ${'Every order gets its line. '.repeat(120)}` }[mode];
+  line({ type: 'result', result: message ? `Ran the check.\n${JSON.stringify({ verdict: mode === 'long' ? 'pass' : mode, message })}` : 'I could not decide.' });
   process.exit(0);
 }
 

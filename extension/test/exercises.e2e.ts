@@ -44,6 +44,21 @@ const row = (words: string) => e.page.locator('.part.sidebar .monaco-list-row', 
 const rowSays = (name: string, words: string, ms = 15_000) => until(`row ${name} says ${words}`, async () => (await row(name).innerText()).includes(words), ms);
 const press = async (name: string, button: string) => { await row(name).hover(); await row(name).getByRole('button', { name: button }).click(); };
 const toast = (words: string) => e.page.locator('.notification-toast', { hasText: words }).first();
+/** The frame of the open result page, once it says these words. */
+const result = (words: string) => until(`a result page with "${words}"`, async () => {
+  for (const frame of e.page.frames()) if ((await frame.locator('main #title').allInnerTexts().catch(() => []))[0]?.includes(words)) return frame;
+});
+const noResult = () => until('no result page', async () => { for (const frame of e.page.frames()) if (await frame.locator('main #title').count().catch(() => 0)) return false; return true; });
+/** Escape closes the result, and the next key goes into the exercise file. */
+const escapeAndType = async () => {
+  await e.page.waitForTimeout(700);
+  await e.page.keyboard.press('Escape');
+  await noResult();
+  await e.page.waitForTimeout(500);
+  await e.page.keyboard.type('QZ');
+  await until('typing in ex.py', async () => await frontTab() === 'ex.py' && (await group(0).locator('.view-lines').innerText()).includes('QZ'), 5000);
+  for (let i = 0; i < 2; i++) await e.page.keyboard.press('Backspace');
+};
 const question = () => e.page.locator('.quick-input-widget', { hasText: 'Install the teach-ide plugin' });
 const tabs = async () => (await e.page.locator('.tab .label-name').allInnerTexts()).join('|');
 const group = (n: number) => e.page.locator('.editor-group-container').nth(n);
@@ -206,20 +221,23 @@ await check('check can be cancelled and records nothing', async () => {
 await check('needs work: verdict shown, saved, and marked', async () => {
   setMode('retry');
   await e.page.locator('.statusbar-item', { hasText: 'Check solution' }).click();
-  await toast('Almost there').waitFor();
+  const page = await result('Almost there');
+  expect((await page.locator('footer').innerText()).includes('1 check so far') && !await page.locator('canvas').count(), 'tries or confetti');
+  await shot('verdict-retry');
+  await escapeAndType();
   await buttonSays('Check again');
   await rowSays('01-missing-key', 'almost there');
   const [saved] = attempts('01-missing-key');
   expect(saved.event === 'graded' && saved.verdict === 'retry' && saved.session_id && saved.message, JSON.stringify(saved));
-  await shot('verdict-retry');
   return JSON.stringify(saved).slice(0, 160);
 });
 await check('chat about it resumes the check with the exercise folder', async () => {
-  await toast('Almost there').getByRole('button', { name: 'Chat about it' }).click();
+  await e.page.locator('.statusbar-item', { hasText: 'Check again' }).click();
+  await (await result('Almost there')).getByRole('button', { name: 'Chat about it' }).click();
   await e.see('resumed', 30_000);
   const last = events().filter((x) => x.event === 'start').at(-1);
   expect(last.env.TEACH_IDE_EXERCISE_DIR === path.join(topic, '01-missing-key') && last.env.TEACH_IDE_GRADER === '1', JSON.stringify(last.env));
-  expect(last.args.includes(attempts('01-missing-key')[0].session_id), 'another session');
+  expect(last.args.includes(attempts('01-missing-key').at(-1).session_id), 'another session');
   await shot('chat-about');
   return `note: ${last.env.TEACH_IDE_CHAT_NOTE.slice(0, 200)}`;
 });
@@ -233,11 +251,16 @@ await check('chat before any check: exercise environment, no repo instructions a
 await check('pass: verdict shown, saved, and marked', async () => {
   setMode('pass');
   await group(0).locator('.editor-actions .action-item', { hasText: 'Check again' }).click();
-  await toast('Passed').waitFor();
-  await buttonSays('Check solution');
-  await rowSays('01-missing-key', 'passed, 2 checks');
-  await rowSays('python-dictionaries', '1 of 3 passed');
+  const page = await result('Passed');
   await shot('verdict-pass');
+  const popup = await e.page.locator('.modal-editor-part').count();
+  expect(await page.locator('canvas').count() === 1, 'no confetti');
+  await page.locator('#close').click();
+  await noResult();
+  await buttonSays('Check solution');
+  await rowSays('01-missing-key', 'passed, 3 checks');
+  await rowSays('python-dictionaries', '1 of 3 passed');
+  return popup ? 'in the pop-up' : 'in a tab';
 });
 await check('a verdict from a chat refreshes the row', async () => {
   const file = path.join(topic, '02-count-per-item/.grade/attempts.jsonl');
