@@ -48,7 +48,7 @@ const dialog = () => e.page.locator('.monaco-dialog-box');
 const answer = (name: string) => dialog().getByRole('button', { name, exact: true }).click();
 const back = () => e.page.locator('.part.sidebar').getByRole('button', { name: 'Back to Your Project' });
 const pressBack = async () => { await e.page.locator('.part.sidebar .pane-header', { hasText: /exercises/i }).first().hover(); await back().click(); };
-const isOn = (folder: string) => until(`the window is on ${folder}`, async () => (await e.page.title()).startsWith(folder) && await e.page.locator('.monaco-workbench').count(), 40_000);
+const isOn = (folder: string) => until(`the window is on ${folder}`, async () => [folder, folder.replace(/^.*profile\/home(?=\/)/, '~')].includes((await e.page.title()).trim()) && await e.page.locator('.monaco-workbench').count(), 40_000);
 /** A mark in the page goes away with a reload. */
 const markPage = () => e.page.evaluate(() => { (window as any).samePage = true; });
 const reloaded = () => e.page.evaluate(() => !(window as any).samePage).catch(() => true);
@@ -232,13 +232,14 @@ await check('from a window with no folder: opens, and Back closes the folder', a
   await isOn(shared);
   await until('ex.py alone', async () => await tabs() === 'ex.py', 30_000);
   await pressBack();
-  await until('no folder', async () => !(await e.page.title()).includes(shared), 30_000);
+  await until('no folder', async () => !(await e.page.title()).includes('90-shared'), 30_000);
 });
 await e.close();
 
 const trustDir = path.join(scratch, 'trust-profile');
 cpSync(path.join(dir, 'home'), path.join(trustDir, 'home'), { recursive: true });
 const trustedShared = path.join(trustDir, 'home/dev/exercises');
+const trustedOne = path.join(trustedShared, path.relative(path.join(dir, 'home/dev/exercises'), shared));
 const trustSettings = { ...base, 'security.workspace.trust.enabled': true, 'security.workspace.trust.startupPrompt': 'always' };
 const prompt = async () => (await dialog().waitFor({ timeout: 12_000 }).then(() => true, () => false)) ? (await dialog().innerText()).replace(/\s+/g, ' ').slice(0, 330) : '';
 e = await start(workspace, trustSettings, trustDir);
@@ -250,7 +251,7 @@ await check('trust: an exercise inside a trusted project does not ask again, a s
   await isOn(one);
   const inside = await prompt();
   await row('90-shared').click();
-  await isOn(path.join(trustedShared, 'corner-bakery'));
+  await isOn(trustedOne);
   const outside = await prompt();
   await shot('trust-shared');
   if (outside) await dialog().getByRole('button', { name: /^No/ }).click();
@@ -264,7 +265,7 @@ await check('trust: trusting the shared folder once covers the exercises in it',
   await dialog().getByRole('button', { name: /^Yes/ }).click();
   if (!await row('90-shared').waitFor({ timeout: 10_000 }).then(() => true, () => false)) await e.page.locator('.part.activitybar').getByRole('tab', { name: /teach-ide/i }).click();
   await row('90-shared').click();
-  await isOn(path.join(trustedShared, 'corner-bakery'));
+  await isOn(trustedOne);
   expect(!await prompt(), 'asked again');
   await until('ex.py alone', async () => await tabs() === 'ex.py', 30_000);
 });
