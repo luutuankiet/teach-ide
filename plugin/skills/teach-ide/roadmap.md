@@ -13,10 +13,17 @@ shape and point at the next step.
     teach brief [--roadmap <id>] [--topic <words>] [--limit N]
 
 It prints a header, `PACE` with `aim:` (the level for the next exercise), then
-`SUGGEST`, `GAPS`, `SOLID`, `PRACTICING`, `STRUGGLES`, `PASSED`, `NEAR` and
-`IDS`. Each node shows its state: `solid`, `passed`, `learning`, `new`,
+`IN PROGRESS`, `NOT STARTED`, `SUGGEST`, `GAPS`, `SOLID`, `PRACTICING`,
+`PASSED`, `NEAR` (with `--topic`) and `IDS`. Each node shows its state: `solid`, `passed`, `learning`, `new`,
 `claimed` or `skip`. Exit codes: `0` ok, `2`
 wrong use, `3` nothing yet (offer to draft a roadmap, section 3).
+
+    teach brief --node <id>                 the tries and passes for one topic or skill
+    teach brief --skills [--topic <words>]  a starter list of skills, with their passes
+
+It counts exercises from every project on this computer. Unfinished work comes
+before a new topic. With no roadmap, suggest from the skills list: what is in
+progress first, then a skill close to one that is passed.
 
 Never read or edit a roadmap file by hand. Another program on this computer may
 use the same files, and `teach` keeps what it does not know and refuses to

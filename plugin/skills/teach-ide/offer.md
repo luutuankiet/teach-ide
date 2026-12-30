@@ -75,7 +75,15 @@ exercises on this computer:
 - `PACE` and `aim:` give the level for the next exercise.
 - `SOLID` is mastered: 2 exercises passed, on 2 days, one above `intro`.
   `PRACTICING` is passed but not there yet. `PASSED` lists the exercises.
-  `STRUGGLES` is 3 or more tries without a pass.
+  `IN PROGRESS` is tried without a pass, with the tries and the last day.
+- **Resume before you build.** When `IN PROGRESS` or `NOT STARTED` has an
+  exercise on this concept, offer that one first, with its folder. Never build
+  a second one with the same pattern. After 3 or more tries without a pass,
+  offer a smaller step on the same idea instead.
+- `teach brief --node <id>` shows every try and pass for one topic or skill.
+  Use it when the level is unclear: no pass yet means `intro` or `core`, passes
+  only at `intro` mean `core`, a mastered topic means `stretch` or the next topic.
+- With no roadmap, `teach brief --skills --topic <words>` finds the skill.
 - `NEAR` is what exists already. `GAPS` and `SUGGEST` come from the roadmap,
   when there is one. `IDS` are the node ids you may use.
 - Levels in order: `intro` (one idea, guided), `core` (one idea in real code),

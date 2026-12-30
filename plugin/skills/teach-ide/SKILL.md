@@ -21,7 +21,8 @@ Add `--project <project>` when the current folder is not the project.
     teach brief --topic <concept>
     teach search <subject words>
 
-`brief` says what they have proven, at what pace, and what comes next. `search`
+`brief` says what they have proven in any project, at what pace, what is
+unfinished and what comes next. Offer to resume before you build. `search`
 lists their exercises and roadmap topics on a subject. Run them before you
 advise, once per concept. Grep only when `search` finds nothing.
 

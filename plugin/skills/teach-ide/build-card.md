@@ -40,6 +40,7 @@ than guess.
   },
   "prerequisites": ["<NN-slug of an exercise in this topic, topic/NN-slug, or a plain-text skill>"],
   "nodes": ["<roadmap node ids this exercise counts toward>"],
+  "skills": ["<ids from teach brief --skills, at most 4>"],
   "buildsOn": ["<roadmap node ids it leans on, each with a pass>"],
   "introduces": ["<roadmap node ids it is the first to teach>"],
   "difficulty": "intro | core | stretch",
