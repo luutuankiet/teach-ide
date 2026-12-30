@@ -10,7 +10,7 @@ Claude can write code faster than you can understand it. When you meet something
 
 - **Practice what you just met.** Ask for an exercise about a topic, or about a choice in the code you are working on. It appears in the list on the left, with instructions and a file to complete.
 - **Know if you got it.** Press the check mark. Claude reads your work and answers "Passed" or "Almost there", with a short message that says why.
-- **Ask about the result.** Press "Chat about it" to go on from the check, or open a chat about any exercise at any time.
+- **Ask about the result.** Press "Chat about it" to go on from the check, or open a chat about any exercise at any time. If you fix your code while you talk, ask Claude to record a new verdict.
 - **Stop pasting your edits.** In exercise chats, Claude is told what changed in your files between its steps.
 - **Keep Claude beside your code.** The chat pane on the right runs Claude Code itself. Use it for exercises or for any other work.
 - **Go straight to the code.** File names in a reply are links. A click opens the file in the editor, at the right line when there is one.
@@ -85,7 +85,7 @@ Run **Check my setup** at any time. It lists each part as OK, optional or to do.
 | editor | desktop VS Code or VSCodium, 1.106 or newer. Tested with VS Code 1.151 and VSCodium 1.143. Browser versions do not work. |
 | system | Linux is tested. WSL and macOS are not tested. Windows without WSL is not supported. |
 | Claude Code | installed and signed in. Checks and chats use your own Claude account and count toward its usage. |
-| tmux | recommended, 3.4 or newer. Keeps chats running after you close the editor. |
+| tmux | optional. Keeps chats running after you close the window. File links in those chats need tmux 3.4 or newer. |
 | exercise language | what the exercise needs to run, for example `python3`. |
 
 Remote-SSH is not tested yet.
@@ -93,7 +93,7 @@ Remote-SSH is not tested yet.
 ## Good to know
 
 - Chats and checks start only in a folder you trust.
-- A check lets Claude read files and run commands without asking you each time. Check only exercises you trust.
+- A check lets Claude read files and run commands in the exercise without asking you each time. Check only exercises you trust.
 - Stopping a chat about a checked result also deletes its transcript. Other chats keep theirs.
 
 ## Troubleshooting

@@ -33,11 +33,12 @@ The extension asks once before it installs its Claude Code plugin. It never edit
 - Desktop VS Code or VSCodium, 1.106 or newer. Browser versions do not work.
 - Linux. WSL, macOS and Remote-SSH are not tested yet.
 - Claude Code, signed in. Checks and chats use your own Claude account and count toward its usage.
-- tmux 3.4 or newer is recommended.
+- tmux is optional. It keeps chats running after you close the window. File links in those chats need tmux 3.4 or newer.
 
 ## Good to know
 
 - Links and highlight to copy work only in the teach-ide chat pane, not in ordinary terminals.
-- A check lets Claude read files and run commands without asking you each time. Check only exercises you trust.
+- Chats and checks start only in a folder you trust.
+- A check lets Claude read files and run commands in the exercise without asking you each time. Check only exercises you trust.
 
 [Full guide and troubleshooting](https://github.com/luutuankiet/teach-ide#readme) | [Report a problem](https://github.com/luutuankiet/teach-ide/issues)
