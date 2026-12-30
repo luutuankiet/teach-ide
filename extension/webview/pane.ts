@@ -36,6 +36,7 @@ let rows: Row[] = [];
 let shown: string | null = null; // the chat, or the sample, on the page now
 let attached: string | null = null; // the chat we asked the extension to draw
 let replaying = false;
+let mouseY = 0;
 
 const css = (name: string) => getComputedStyle(document.body).getPropertyValue(`--vscode-${name}`).trim() || undefined;
 function theme(): ITheme {
@@ -63,6 +64,8 @@ const input = (data: string) => { if (attached && !replaying) send('input', { id
 term.onData(input);
 term.onBinary(input);
 term.attachCustomKeyEventHandler((e) => {
+  // The command palette stays the editor's, as it is in the editor's own terminal.
+  if (e.key === 'F1' || (e.key.toLowerCase() === 'p' && e.shiftKey && (e.ctrlKey || e.metaKey))) return false;
   const paste = e.key.toLowerCase() === 'v' && (e.ctrlKey || e.metaKey) && !e.altKey;
   const newline = e.key === 'Enter' && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;
   if (!paste && !newline) return true;
@@ -80,6 +83,7 @@ function offerCopy(text: string) {
   const actions = make('div', 'card-actions', card);
   button('copy', actions, 'Copy', () => send('copy', { data: text }));
   button('dismiss', actions, 'Close', () => { hideCard(); term.focus(); });
+  card.classList.toggle('low', mouseY < document.body.clientHeight / 2); // away from the text just highlighted
   card.classList.add('open');
 }
 const hideCard = () => card.classList.remove('open');
@@ -92,6 +96,7 @@ term.parser.registerOscHandler(52, (data) => {
   return true;
 });
 box.addEventListener('mousedown', hideCard, true);
+document.addEventListener('mouseup', (e) => { mouseY = e.clientY; }, true);
 document.addEventListener('mouseup', () => setTimeout(() => { if (term.hasSelection()) offerCopy(term.getSelection()); }));
 
 function layout() {

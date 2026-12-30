@@ -33,7 +33,18 @@ export class Editor {
   readonly page: Page;
   private browser: Browser;
   private child: ChildProcess;
-  constructor(page: Page, browser: Browser, child: ChildProcess) { this.page = page; this.browser = browser; this.child = child; }
+  private launch: { binary: string; flags: string[]; env: Record<string, string> };
+  constructor(page: Page, browser: Browser, child: ChildProcess, launch: Editor['launch']) { this.page = page; this.browser = browser; this.child = child; this.launch = launch; }
+
+  /** Hands a vscode:// or vscodium:// address to the running editor, as the operating system does, and allows it. */
+  async openUri(uri: string) {
+    const { binary, flags, env } = this.launch;
+    const sent = spawn('xvfb-run', ['-a', binary, '--no-sandbox', '--disable-gpu', ...flags, '--open-url', '--', uri], { env, stdio: 'ignore' });
+    const allow = this.page.locator('.monaco-dialog-box').getByRole('button', { name: 'Open', exact: true });
+    await allow.waitFor({ timeout: 30_000 });
+    await allow.click();
+    if (sent.exitCode === null) await Promise.race([new Promise((done) => sent.once('exit', done)), sleep(10_000)]);
+  }
 
   /** The chat page, once its terminal code has run. */
   pane(): Promise<Frame> {
@@ -47,6 +58,16 @@ export class Editor {
     await this.page.locator('.quick-input-list .monaco-list-row').first().waitFor();
     await sleep(400);
     await this.page.keyboard.press('Enter');
+  }
+  /** Drags the edge between the editor and the pane to the left. */
+  async widenPane(by: number) {
+    const box = (await this.page.locator('.part.auxiliarybar').boundingBox())!;
+    const y = box.y + box.height / 2;
+    await this.page.mouse.move(box.x - 1, y);
+    await sleep(500);
+    await this.page.mouse.down();
+    await this.page.mouse.move(box.x - by, y, { steps: 10 });
+    await this.page.mouse.up();
   }
   /** What the terminal shows, line by line. */
   async text() { return (await this.pane()).evaluate(() => [...document.querySelectorAll('.xterm-rows > div')].map((d) => d.textContent ?? '').join('\n')); }
@@ -140,5 +161,5 @@ export async function openEditor(o: Options): Promise<Editor> {
     await sleep(1000);
     await page.keyboard.press('Escape');
   }
-  return new Editor(page, browser, child);
+  return new Editor(page, browser, child, { binary, flags: ['--user-data-dir', data, '--extensions-dir', extensions], env });
 }

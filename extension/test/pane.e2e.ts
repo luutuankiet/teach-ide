@@ -17,7 +17,7 @@ function options(name: string, tmux: boolean, env: Record<string, string> = {}) 
   const workspace = path.join(dir, 'practice & notes'); // a name that needs care in links
   mkdirSync(workspace, { recursive: true });
   writeFileSync(path.join(workspace, 'solution.py'), Array.from({ length: 20 }, (_, i) => `value_${i + 1} = ${i + 1}`).join('\n'));
-  const settings = { 'teachIde.claudePath': stub, 'teachIde.tmux': tmux, 'security.workspace.trust.enabled': false, 'workbench.startupEditor': 'none' };
+  const settings = { 'teachIde.claudePath': stub, 'teachIde.tmux': tmux, 'security.workspace.trust.enabled': false, 'workbench.startupEditor': 'none', 'git.enabled': false };
   return { app, vsix, dir, workspace, settings, env: { TEACH_IDE_TMUX_SOCKET: socket, STUB_LOG: path.join(dir, 'stub.log'), ...env } };
 }
 const events = (o: { env: Record<string, string> }) => readFileSync(o.env.STUB_LOG, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
@@ -37,7 +37,7 @@ async function fullScreen(name: string, tmux: boolean) {
   const o = options(name, tmux);
   let e = await openEditor(o);
   await check(`${name}: chat starts full screen`, async () => { await newChat(e); await e.see('history line 3'); await e.shot(path.join(shots, `${name}-chat.png`)); const s = events(o).find((x) => x.event === 'start'); expect(!!s.env.TMUX === tmux, 'tmux use is wrong'); return Object.keys(s.env).join(' '); }, e);
-  await check(`${name}: resize`, async () => { const size = async () => /size (\d+x\d+)/.exec(await e.text())?.[1]; const a = await size(); await e.command('View: Toggle Panel Visibility'); return until('a new size', async () => { const b = await size(); return b && b !== a && `${a} to ${b}`; }); }, e);
+  await check(`${name}: resize`, async () => { const size = async () => /size (\d+x\d+)/.exec(await e.text())?.[1]; const a = await size(); await e.widenPane(160); return until('a new size', async () => { const b = await size(); return b && b !== a && `${a} to ${b}`; }); }, e);
   await check(`${name}: wheel`, async () => { const p = await e.at('history line 3'); await e.page.mouse.move(p.x, p.y); await e.page.mouse.wheel(0, 400); await until('scrolling', async () => !(await e.text()).includes('history line 0\n')); }, e);
   await check(`${name}: Shift+Enter`, async () => { await e.click('history line 5'); await e.page.keyboard.type('one'); await e.page.keyboard.press('Shift+Enter'); await e.page.keyboard.type('two'); await e.page.keyboard.press('Enter'); await e.see('sent "one\\ntwo"'); }, e);
   await check(`${name}: OSC 52 copy card`, async () => { await e.page.keyboard.type('copy'); await e.page.keyboard.press('Enter'); const press = await copies(e, 'copied by the full screen program: café'); await e.shot(path.join(shots, `${name}-card.png`)); return press(); }, e);
@@ -45,7 +45,7 @@ async function fullScreen(name: string, tmux: boolean) {
   await e.close();
   e = await openEditor(o);
   await check(`${name}: after closing the window`, async () => {
-    await e.command('Chat: Focus on Chat View').catch(() => {});
+    await e.page.locator('.part.auxiliarybar .composite.title .action-item.checked', { hasText: 'teach-ide chat' }).waitFor(); // the pane is back by itself
     const pane = await e.pane();
     if (tmux) { await e.see('sent "copy"'); expect(events(o).filter((x) => x.event === 'start').length === 1, 'claude was started again'); }
     else { await pane.locator('#resume').click(); await e.see('resumed'); const [a, b] = events(o).filter((x) => x.event === 'start'); expect(b.args.includes('--resume') && a.args.includes(b.args[b.args.indexOf('--resume') + 1]), 'another session id'); }
@@ -60,6 +60,13 @@ async function plain(name: string, tmux: boolean) {
   const e = await openEditor(o);
   await check(`${name}: drag to copy`, async () => { await newChat(e); await e.drag('plain line can be copied'); const press = await copies(e, 'plain line can be copied'); await e.shot(path.join(shots, `${name}-card.png`)); return press(); }, e);
   await check(`${name}: link`, async () => { await e.click('solution.py:7'); await until('line 7', async () => /solution\.py.*Ln 7\b/.test(await e.place())); return e.place(); }, e);
+  await check(`${name}: editor link from outside`, async () => {
+    const base = events(o).find((x) => x.event === 'start').env.TEACH_IDE_LINK_BASE;
+    await e.openUri(`${base}?path=${encodeURIComponent(path.join(o.workspace, 'solution.py'))}&line=12&endLine=14`);
+    await until('line 12', async () => /solution\.py.*Ln 1[2-4]\b/.test(await e.place()));
+    await e.shot(path.join(shots, `${name}-uri.png`));
+    return `${base} ${await e.place()}`;
+  }, e);
   await e.close();
 }
 
