@@ -19,11 +19,20 @@ verified: 2026-12-30
 | reading exercises and roadmaps | `exercises.ts`; which ones are listed is `shared-exercises.ts` |
 | the shared exercise folder | `exercise-home.ts` |
 | the lists on the left | `tree.ts` |
+| the Files view | `files-view.ts`; what it hides, its order and which exercise it follows are in `files.ts` |
+| the side bar opening by itself | `show-panel.ts`, with its rule in `files.ts` |
+| reopening the window on an exercise, and Back | `exercise-window.ts`; the note one window leaves for the next is `arrival.ts`; `processes.ts` finds terminals that still run a program |
 | Check solution button | `check-button.ts`, with its states in `exercise-file.ts` |
 | running a check | `grade.ts`: one `claude -p` run in the exercise folder; `parseVerdict` in `claude-args.ts` reads the last JSON line with a verdict |
 | showing the result | `result.ts` opens it, `result-page.ts` and `webview/result.ts` draw it |
 | the help page | `help.ts` opens it; its words and the commands it may run are in `help-page.ts`; `webview/help.ts` runs in it |
 | first run and walkthrough | `setup.ts`, `marks.ts` |
+
+## When the side bar opens by itself
+
+- Opened from the list or the command palette, or the window just reopened on the exercise: always.
+- Opened any other way: only for a kept tab in front, and once per exercise per window. An extension cannot ask which view the side bar shows. A single click in Explorer or Search opens a preview tab, so a preview never counts, and neither does any tab when `workbench.editor.enablePreview` is off. A file link in a chat also opens a preview. Making a file in an exercise with Explorer uses up its one time.
+- `reveal` with `focus: false` shows it, so the keyboard stays in the editor. `teachIde.showPanel` turns all of this off.
 
 ## Easy to miss
 

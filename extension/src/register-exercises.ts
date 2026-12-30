@@ -8,6 +8,7 @@ import { setting, signedIn } from './claude';
 import { exerciseOf, inside } from './exercise-file';
 import { exerciseHome, sharedFolder } from './exercise-home';
 import { closeWelcome, ExerciseWindow } from './exercise-window';
+import { FilesView } from './files-view';
 import { appendAttempt, readExercise, roadmapFolder, transcripts, type Exercise } from './exercises';
 import { grade, type GradeResult } from './grade';
 import { registerHelp } from './help';
@@ -16,6 +17,7 @@ import { NewFolders } from './new-folders';
 import { ResultPage } from './result';
 import { resultTitle } from './result-page';
 import { Setup } from './setup';
+import { ShowPanel } from './show-panel';
 import { ExerciseTree, RoadmapTree } from './tree';
 import { requireTrust } from './trust';
 
@@ -30,7 +32,9 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
   const log = vscode.window.createOutputChannel('teach-ide');
   const page = new ResultPage(vscode.Uri.joinPath(context.extensionUri, 'dist'), (text) => log.appendLine(text));
   const view = vscode.window.createTreeView('teachIde.exercises', { treeDataProvider: tree });
-  context.subscriptions.push(log, page, view, checkButton(tree), vscode.window.registerTreeDataProvider('teachIde.roadmaps', roadmaps));
+  const files = new FilesView(tree);
+  const panel: ShowPanel = new ShowPanel(tree, view, () => view.visible || files.visible);
+  context.subscriptions.push(log, page, view, files, panel, checkButton(tree), vscode.window.registerTreeDataProvider('teachIde.roadmaps', roadmaps));
 
   context.subscriptions.push(registerHelp(context, () => tree.exercises.length > 0));
 
@@ -39,7 +43,7 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
     await mark('hasExercises', tree.exercises.length > 0);
   };
 
-  const open = async (exercise: Exercise) => { if (await own.open(exercise) === 'here') await openFile(exercise); };
+  const open = async (exercise: Exercise) => { if (await own.open(exercise) !== 'here') return; await openFile(exercise); await panel.show(exercise); };
 
   async function openFile(exercise: Exercise): Promise<void> {
     const entry = (await readExercise(exercise.dir))?.entry;
@@ -171,12 +175,12 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
     clearTimeout(timer);
     timer = setTimeout(() => { const fresh = searchAgain; searchAgain = false; void refresh(fresh); }, REFRESH_DELAY);
   };
-  const files = vscode.workspace.createFileSystemWatcher('**/teaching-exercises/**');
+  const sets = vscode.workspace.createFileSystemWatcher('**/teaching-exercises/**');
   const maps = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(roadmapFolder()), '*.json'));
   const folders = new NewFolders((file) => onFile(vscode.Uri.file(file)));
-  context.subscriptions.push(folders, files.onDidCreate((uri) => folders.follow(uri.fsPath)), files.onDidDelete((uri) => folders.follow(uri.fsPath)));
-  for (const watcher of [files, maps]) {
-    const react = watcher === files ? onFile : () => roadmaps.refresh();
+  context.subscriptions.push(folders, sets.onDidCreate((uri) => folders.follow(uri.fsPath)), sets.onDidDelete((uri) => folders.follow(uri.fsPath)));
+  for (const watcher of [sets, maps]) {
+    const react = watcher === sets ? onFile : () => roadmaps.refresh();
     context.subscriptions.push(watcher, watcher.onDidCreate(react), watcher.onDidChange(react), watcher.onDidDelete(react));
   }
   context.subscriptions.push(exerciseHome(onFile, () => void refresh(true)), { dispose: () => clearTimeout(timer) });
@@ -185,7 +189,8 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
   void refresh().catch((error) => log.appendLine(String(error)));
   if (arrived) {
     context.subscriptions.push(closeWelcome());
-    await vscode.commands.executeCommand('teachIde.exercises.focus'); // a folder opened for the first time starts on the Explorer
+    panel.arrived(vscode.workspace.workspaceFolders![0].uri.fsPath);
+    if (setting<boolean>('showPanel')) await vscode.commands.executeCommand('teachIde.exercises.focus'); // a folder opened for the first time starts on the Explorer
     const exercise = await readExercise(vscode.workspace.workspaceFolders![0].uri.fsPath);
     if (exercise) await openFile(exercise);
   }

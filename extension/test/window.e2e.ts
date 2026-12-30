@@ -43,7 +43,8 @@ const expect = (ok: unknown, what: string) => { if (!ok) throw new Error(what); 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const row = (words: string) => e.page.locator('.part.sidebar .monaco-list-row', { hasText: words }).first();
 const BACK = 'Back to corner-bakery';
-const allRows = async () => (await e.page.locator('.part.sidebar .monaco-list-row .label-name').allInnerTexts()).join('|');
+const list = () => e.page.locator('.part.sidebar .pane', { has: e.page.locator('.pane-header', { hasText: 'Exercises' }) }).first(); // the Files view has rows too
+const allRows = async () => (await list().locator('.monaco-list-row .label-name').allInnerTexts()).join('|');
 /** The exercises, without the row that leads back. */
 const rows = async () => (await allRows()).split('|').filter((name) => name !== BACK).join('|');
 const tabs = async () => (await e.page.locator('.tab .label-name').allInnerTexts()).join('|');

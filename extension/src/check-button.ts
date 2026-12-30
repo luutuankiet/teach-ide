@@ -10,7 +10,7 @@ const ITEM: Record<ButtonState, { text: string; command?: string }> = {
 };
 
 /** The file a tab shows. A README opened as a preview is a custom editor, so it has no text editor. */
-function tabFile(tab?: vscode.Tab): string | undefined {
+export function tabFile(tab?: vscode.Tab): string | undefined {
   const input = tab?.input;
   const uri = input instanceof vscode.TabInputText || input instanceof vscode.TabInputCustom ? input.uri : undefined;
   return uri?.scheme === 'file' ? uri.fsPath : undefined;

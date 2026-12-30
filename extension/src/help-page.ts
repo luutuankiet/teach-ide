@@ -62,7 +62,7 @@ export function helpPage({ script, style, source, nonce }: PageFiles): string {
 <h2>The four steps</h2>
 <ol class="steps">
 <li><b>Ask.</b> Tell Claude what you want to learn. The new exercise appears in the list on the left. ${run('teachIde.firstExercise')}</li>
-<li><b>Solve.</b> Click the exercise in the list and write your answer in the file that opens. ${escape(REOPEN_NOTE)}</li>
+<li><b>Solve.</b> Click the exercise in the list and write your answer in the file that opens. Its other files are under the list, in <b>Files</b>. ${escape(REOPEN_NOTE)}</li>
 <li><b>Check.</b> Press <b>Check solution</b>, at the top right of the file or in green at the bottom right.</li>
 <li><b>Go on.</b> "Almost there" comes with a hint: change your answer and press <b>Check again</b>. After "Passed", ask Claude what to learn next.</li>
 </ol>

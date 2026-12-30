@@ -83,6 +83,11 @@
           "name": "Exercises"
         },
         {
+          "id": "teachIde.files",
+          "name": "Files",
+          "when": "teachIde.hasFiles"
+        },
+        {
           "id": "teachIde.roadmaps",
           "name": "Roadmaps",
           "visibility": "collapsed"
@@ -206,6 +211,34 @@
         "title": "Back to Your Project",
         "category": "teach-ide",
         "icon": "$(arrow-left)"
+      },
+      {
+        "command": "teachIde.files.newFile",
+        "title": "New File...",
+        "category": "teach-ide",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "teachIde.files.newFolder",
+        "title": "New Folder...",
+        "category": "teach-ide",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "teachIde.files.refresh",
+        "title": "Refresh Files",
+        "category": "teach-ide",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "teachIde.files.rename",
+        "title": "Rename...",
+        "category": "teach-ide"
+      },
+      {
+        "command": "teachIde.files.delete",
+        "title": "Delete",
+        "category": "teach-ide"
       }
     ],
     "menus": {
@@ -239,6 +272,21 @@
           "command": "teachIde.back",
           "when": "view == teachIde.exercises && teachIde.canGoBack",
           "group": "navigation@0"
+        },
+        {
+          "command": "teachIde.files.newFile",
+          "when": "view == teachIde.files",
+          "group": "navigation@1"
+        },
+        {
+          "command": "teachIde.files.newFolder",
+          "when": "view == teachIde.files",
+          "group": "navigation@2"
+        },
+        {
+          "command": "teachIde.files.refresh",
+          "when": "view == teachIde.files",
+          "group": "navigation@3"
         }
       ],
       "view/item/context": [
@@ -261,6 +309,26 @@
           "command": "teachIde.openReadme",
           "when": "viewItem =~ /^exercise/",
           "group": "1_open"
+        },
+        {
+          "command": "teachIde.files.newFile",
+          "when": "view == teachIde.files",
+          "group": "1_new@1"
+        },
+        {
+          "command": "teachIde.files.newFolder",
+          "when": "view == teachIde.files",
+          "group": "1_new@2"
+        },
+        {
+          "command": "teachIde.files.rename",
+          "when": "view == teachIde.files",
+          "group": "2_change@1"
+        },
+        {
+          "command": "teachIde.files.delete",
+          "when": "view == teachIde.files",
+          "group": "2_change@2"
         }
       ],
       "commandPalette": [
@@ -283,6 +351,26 @@
         {
           "command": "teachIde.back",
           "when": "teachIde.canGoBack"
+        },
+        {
+          "command": "teachIde.files.newFile",
+          "when": "teachIde.hasFiles"
+        },
+        {
+          "command": "teachIde.files.newFolder",
+          "when": "teachIde.hasFiles"
+        },
+        {
+          "command": "teachIde.files.refresh",
+          "when": "teachIde.hasFiles"
+        },
+        {
+          "command": "teachIde.files.rename",
+          "when": "false"
+        },
+        {
+          "command": "teachIde.files.delete",
+          "when": "false"
         }
       ],
       "editor/title": [
@@ -373,6 +461,11 @@
           "type": "boolean",
           "default": true,
           "description": "Clicking an exercise reopens this window on the exercise's own folder. Off: the exercise opens in the current window."
+        },
+        "teachIde.showPanel": {
+          "type": "boolean",
+          "default": true,
+          "description": "Opening an exercise shows the teach-ide side bar."
         }
       }
     },
