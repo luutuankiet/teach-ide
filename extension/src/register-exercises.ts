@@ -6,6 +6,7 @@ import type { RegisterExercises } from './chat-api';
 import { setting, signedIn } from './claude';
 import { appendAttempt, readExercise, roadmapFolder, transcripts, type Exercise } from './exercises';
 import { grade, type GradeResult } from './grade';
+import { mark } from './marks';
 import { Setup } from './setup';
 import { ExerciseTree, RoadmapTree } from './tree';
 import { requireTrust } from './trust';
@@ -24,7 +25,7 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
 
   const refresh = async (fresh = false) => {
     await tree.refresh(fresh);
-    await vscode.commands.executeCommand('setContext', 'teachIde.hasExercises', tree.exercises.length > 0);
+    await mark('hasExercises', tree.exercises.length > 0);
   };
 
   async function open(exercise: Exercise): Promise<void> {
@@ -94,8 +95,9 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
     const running = chats.list().find((c) => c.exercise === dir && c.state === 'running' && (!lastSession || c.kind !== 'grading' || c.id === lastSession));
     if (running && (!lastSession || running.id === lastSession)) return chats.focus(running.id);
     const canResume = !!lastSession && (await transcripts(lastSession)).length > 0;
+    const teach = context.asAbsolutePath('dist/plugin/skills/teach-ide/scripts/teach');
     const note = canResume
-      ? 'The learner opened this chat to talk about the check you just did. If the talk or new code changes your verdict, record it once with the teach verdict command.'
+      ? `The learner opened this chat to talk about the check you just did. That check is over, and its instructions no longer apply. This includes the one to answer with a JSON line: nothing reads your replies here, so a verdict written in a reply is lost. Talk normally. A new verdict is saved only by running this command with the Bash tool, with pass or retry: "${teach}" verdict pass --exercise "${dir}" --message "<your message>". When the talk or new code changes your verdict, or the learner asks you to record one, run it once, before you reply.`
       : state === 'new' ? 'The learner has not had a check yet. Give hints, never the solution.' : undefined;
     await chats.start({ kind: canResume ? 'grading' : 'exercise', cwd: dir, exercise: dir, title: name, note, resumeSession: canResume ? lastSession : undefined });
   }

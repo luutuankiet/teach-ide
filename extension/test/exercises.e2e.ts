@@ -168,6 +168,8 @@ await check('check my setup lists every item', async () => {
 await check('set up teach-ide opens the walkthrough, try links and copying shows the sample', async () => {
   await e.command('teach-ide: Set up teach-ide');
   await e.page.getByText('From nothing to your first checked exercise.').first().waitFor();
+  for (const title of ['Open a chat on the right', 'Make a first exercise']) await e.page.locator('.getting-started-step', { hasText: title }).locator('.codicon.complete').first().waitFor({ timeout: 10_000 });
+  await e.page.waitForTimeout(1500); // the walkthrough takes the focus as it opens, which closes the command palette
   await e.command('teach-ide: Try links and copying');
   await until('the sample', async () => /sample/.test(await e.text()));
   await shot('sample');

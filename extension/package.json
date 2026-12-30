@@ -88,7 +88,7 @@
     "viewsWelcome": [
       {
         "view": "teachIde.exercises",
-        "contents": "No exercises in this folder yet.\n\nRun `claude` in any terminal, or start a chat here, and say: use the teach-ide skill to build an exercise about a topic you want to learn.\n[Start a chat](command:teachIde.newChat)\n[Set up teach-ide](command:teachIde.setup)",
+        "contents": "No exercises in this folder yet.\n\nRun claude in any terminal, or start a chat here, and say: use the teach-ide skill to build an exercise about a topic you want to learn.\n[Start a chat](command:teachIde.newChat)\n[Set up teach-ide](command:teachIde.setup)",
         "when": "workspaceFolderCount > 0"
       },
       {
@@ -227,7 +227,7 @@
           {
             "id": "claude",
             "title": "Get Claude Code ready",
-            "description": "teach-ide uses the `claude` program and your own Claude account.\n[Check my setup](command:teachIde.checkSetup)\n[How to install Claude Code](https://code.claude.com/docs/en/setup)",
+            "description": "teach-ide uses the claude program and your own Claude account.\n[Check my setup](command:teachIde.checkSetup)\n[How to install Claude Code](https://code.claude.com/docs/en/setup)",
             "media": {
               "markdown": "media/walkthrough/claude.md"
             },
