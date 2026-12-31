@@ -122,6 +122,15 @@ try {
     break;
   }
   await until('two picks', async () => /2 exercises picked/.test(await bar.innerText()));
+  // More room for the picture: without the chat pane, and the Map moved to the right, so no name is cut by its edge.
+  await e.command('View: Toggle Secondary Side Bar Visibility');
+  await e.page.waitForTimeout(500);
+  const area = (await frame.locator('canvas').boundingBox())!;
+  await e.page.mouse.move(area.x + 60, area.y + area.height * 0.7);
+  await e.page.mouse.down();
+  await e.page.mouse.move(area.x + 210, area.y + area.height * 0.7, { steps: 8 });
+  await e.page.mouse.up();
+  assert.match(await bar.innerText(), /2 exercises picked/, 'moving the Map keeps the picks');
   await shot('map-picks');
   assert.deepEqual(sessions(), [], 'nothing is saved before the button');
   await bar.getByRole('button', { name: 'Start a new session' }).click();
