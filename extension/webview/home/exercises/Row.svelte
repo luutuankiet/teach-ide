@@ -18,14 +18,20 @@
   const item = () => ({ id, title: e.title, exercise: e, from: 'page' as const, send });
   const run = (action: ExerciseAction) => send({ type: 'exercise', action, dir: e.dir });
   const isMarked = $derived(e.coreState === 'marked');
+  let isMore = $state(false); // the narrow row shows its details
+  let isCut = $state(false);
+  const measure = (event: Event) => { const own = event.currentTarget as HTMLElement; isCut = own.scrollWidth > own.clientWidth; };
   const shortDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 </script>
 
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<li data-dir={e.dir} oncontextmenu={(event) => itemMenu.onContext(event, item())} onkeydown={(event) => itemMenu.onKey(event, item(), event.currentTarget)}>
+<li data-dir={e.dir} class:open={isMore} oncontextmenu={(event) => itemMenu.onContext(event, item())} onkeydown={(event) => itemMenu.onKey(event, item(), event.currentTarget)}>
   <input type="checkbox" title="Pick it for a focus session" aria-label="Pick: {e.title}" checked={changes.picks.includes(id)} onchange={(event) => changes.setPicked(id, event.currentTarget.checked)} />
-  <button class="title" data-stop title="Open {e.name}" onclick={() => run('open')}>{e.title}</button>
+  <button class="title" data-stop title="{e.title}
+Open {e.name}" onfocus={measure} onclick={() => run('open')}>{e.title}</button>
+  {#if isCut}<span class="full" aria-hidden="true">{e.title}</span>{/if}
   <span class="state {e.coreState}"><span class="sign" aria-hidden="true">{SIGNS[e.coreState]}</span> {STATE_NAMES[e.coreState]}</span>
+  <button class="more" aria-expanded={isMore} aria-label="Details: {e.title}" title={isMore ? 'Hide the details' : 'Show the details'} onclick={() => { isMore = !isMore; }}><span aria-hidden="true">{isMore ? '▴' : '▾'}</span></button>
   <span class="facts">
     {#if e.level}<span class="level">{e.level}</span>{/if}
     <span class="tries">{e.tries === 1 ? '1 try' : `${e.tries} tries`}</span>
@@ -46,7 +52,11 @@
   li:hover, li:focus-within { background: var(--vscode-list-hoverBackground); }
   button { padding: 3px 6px; border: 0; background: none; color: var(--dim); font: inherit; font-size: 12px; cursor: pointer; }
   button:hover { color: var(--fg); text-decoration: underline; }
-  .title { justify-self: start; max-width: 100%; padding: 4px 2px; color: var(--fg); font-size: 13px; text-align: left; overflow-wrap: anywhere; }
+  .title { justify-self: start; max-width: 100%; padding: 4px 2px; color: var(--fg); font-size: 13px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .more, .full { display: none; }
+  /* The keyboard gets the full title of a cut one; the mouse has the tooltip. */
+  .title:focus-visible + .full { position: absolute; z-index: 2; top: 100%; left: 28px; right: 12px; display: block; box-sizing: border-box; width: fit-content; max-width: calc(100% - 40px); max-height: 8em; overflow: hidden; padding: 4px 8px; border: 1px solid var(--vscode-editorHoverWidget-border, var(--line)); color: var(--vscode-editorHoverWidget-foreground, var(--fg)); background: var(--vscode-editorHoverWidget-background, var(--bg)); font-size: 12px; overflow-wrap: anywhere; }
+  .level { overflow: hidden; text-overflow: ellipsis; }
   .state { white-space: nowrap; color: var(--dim); }
   .sign { display: inline-block; width: 14px; font-style: normal; text-align: center; }
   .passed { color: var(--accent); }
@@ -57,8 +67,12 @@
   .actions { display: flex; white-space: nowrap; }
   @media (max-width: 800px) {
     input { top: 9px; }
-    li { grid-template-columns: minmax(0, 1fr) auto; padding: 4px 12px 4px 26px; }
-    .facts { display: flex; grid-column: 1 / -1; padding-left: 2px; }
-    .actions { grid-column: 1 / -1; flex-wrap: wrap; margin-left: -4px; }
+    li { grid-template-columns: minmax(0, 1fr) auto auto; padding: 4px 8px 4px 26px; }
+    .more { display: block; }
+    .facts { display: flex; grid-column: 1 / -1; min-width: 0; padding-left: 2px; }
+    /* Closed, the row is two lines. Open, it has the whole title and the actions. */
+    .actions { display: none; grid-column: 1 / -1; flex-wrap: wrap; margin-left: -4px; }
+    .open .actions { display: flex; }
+    .open .title { max-height: 9em; overflow-y: auto; overflow-wrap: anywhere; white-space: normal; }
   }
 </style>

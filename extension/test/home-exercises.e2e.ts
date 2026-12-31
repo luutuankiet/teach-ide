@@ -15,10 +15,12 @@ import { homeData } from '../../plugin/skills/teach-ide/scripts/home-data.mjs';
 
 const pictures = process.argv[2];
 const ok = (what: string) => console.log(`ok: ${what}`);
-async function open(data: HomeData, { state, theme, width }: { state?: unknown; theme?: ThemeName; width?: number } = {}) {
+/** A long list starts closed: `asIs` leaves it so, as does a saved state. */
+async function open(data: HomeData, { state, theme, width, asIs = !!state }: { state?: unknown; theme?: ThemeName; width?: number; asIs?: boolean } = {}) {
   const home = await openPage({ html: homePage, name: 'home', state, theme, width });
   await home.send({ type: 'data', data });
-  await home.page.locator('main section').first().waitFor();
+  if (data.exercises.length) await home.page.locator('main section').first().waitFor();
+  if (!asIs && data.exercises.length > 30) await home.page.getByRole('button', { name: 'Expand all' }).click();
   const end = async () => {
     assert.deepEqual(home.problems, []);
     for (const message of home.sent) assert.ok(readMessage(message), JSON.stringify(message));
@@ -104,29 +106,134 @@ function busy(count: number): HomeData {
   await home.page.locator('main').evaluate((main) => { main.scrollTop = 150; });
   await home.page.waitForTimeout(500);
   const state = await home.page.evaluate(() => (window as any).savedState);
-  const rows = await home.rows.count();
   await home.end();
   const again = await open(busy(60), { state });
   await again.page.waitForTimeout(100);
-  assert.deepEqual([await again.rows.count(), await again.page.locator('main').evaluate((main) => main.scrollTop)], [rows, 150]);
+  assert.deepEqual([await again.rows.count(), await again.page.locator('main').evaluate((main) => main.scrollTop)], [20, 150], 'the topic closed under the filter is open again');
   await again.end();
-  ok('filters, keys, and a reload brings back filters, folds and scroll');
+  ok('filters, keys, and a reload brings back filters and scroll');
 }
 {
   const home = await open(busy(1000));
   const time = (act: string) => home.page.evaluate(async (what) => {
     const from = performance.now(), field = document.querySelector<HTMLInputElement>('.filters input')!;
-    if (what === 'fold') [...document.querySelectorAll<HTMLElement>('.filters button')].at(-1)!.click();
+    const button = [...document.querySelectorAll<HTMLElement>('.filters button')].find(({ textContent }) => textContent === what);
+    if (button) button.click();
     else { field.value = what; field.dispatchEvent(new Event('input', { bubbles: true })); }
     await new Promise((done) => { requestAnimationFrame(() => setTimeout(done)); });
     return Math.round(performance.now() - from);
   }, act);
-  const times = { filter: await time('9'), clear: await time(''), fold: await time('fold'), unfold: await time('fold') };
+  const times = { filter: await time('9'), clear: await time(''), collapse: await time('Collapse all'), expand: await time('Expand all') };
   assert.equal(await home.rows.count(), 1000);
   console.log('1000 exercises, ms:', JSON.stringify(times));
   for (const [what, ms] of Object.entries(times)) assert.ok(ms < 1000, `${what} took ${ms} ms`);
   await home.end();
   ok('1000 exercises');
+}
+
+/** Invented exercises with the worst names: a long sentence, and one word without a break. */
+function longNames(): HomeData {
+  const data = busy(200);
+  data.exercises.forEach((e, n) => { if (n % 3) e.title = n % 3 === 1 ? 'Count the words of a long sentence that never seems to end '.repeat(6) : 'averyveryverylongname'.repeat(20); });
+  const [{ topicPath }] = data.exercises;
+  data.topicMeta = { [topicPath]: { title: 'A topic with a name as long as a whole sentence '.repeat(5) } } as any;
+  return data;
+}
+for (const width of [1000, 700, 400, 280]) {
+  const home = await open(longNames(), { width });
+  const seen = await home.page.evaluate(() => ({
+    row: Math.max(...[...document.querySelectorAll('li[data-dir]')].map((li) => li.getBoundingClientRect().height)),
+    header: Math.max(...[...document.querySelectorAll('h3')].map((h3) => h3.getBoundingClientRect().height)),
+    sideways: document.querySelector('main')!.scrollWidth - document.querySelector('main')!.clientWidth,
+  }));
+  assert.ok(seen.row <= 60 && seen.header <= 32 && seen.sideways === 0, `${width} px: ${JSON.stringify(seen)}`);
+  const long = home.rows.filter({ hasText: 'averyvery' }).first();
+  assert.ok((await long.locator('.title').getAttribute('title'))!.startsWith('averyveryverylongname'.repeat(20)), 'the mouse gets the whole title');
+  await long.locator('.title').focus();
+  await home.page.keyboard.press('ArrowDown');
+  await home.page.keyboard.press('ArrowUp');
+  await long.locator('.full').waitFor();
+  assert.equal(await home.page.evaluate(() => document.querySelector('main')!.scrollWidth > document.querySelector('main')!.clientWidth), false, 'nor does the whole title stick out');
+  await home.shot(`long-names-${width}`);
+  if (width <= 800) {
+    const more = long.getByRole('button', { name: /^Details/ }), mark = long.getByRole('button', { name: /^(Check):/ });
+    assert.equal(await mark.isVisible(), false);
+    await more.focus();
+    await home.page.keyboard.press('Enter');
+    assert.deepEqual([await more.getAttribute('aria-expanded'), await mark.isVisible()], ['true', true]);
+    assert.ok(await long.evaluate((li) => li.getBoundingClientRect().height < 320), 'open, the row is bounded too');
+    await home.shot(`details-${width}`);
+  }
+  await home.end();
+}
+ok('rows of at most 60 px and headers of one line, whatever the names are');
+{
+  const home = await open(busy(200), { asIs: true }), headers = home.page.locator('h3 button');
+  const states = () => headers.evaluateAll((all) => all.map((one) => one.getAttribute('aria-expanded') === 'true'));
+  const topics = await headers.count();
+  assert.ok(topics > 2);
+  assert.deepEqual([await home.rows.count(), (await states()).includes(true)], [0, false], 'a long list starts closed');
+  await home.shot('closed');
+  await headers.nth(1).click();
+  const search = home.page.getByLabel('Filter by title or topic');
+  await search.fill('exercise 1');
+  assert.ok((await states()).every(Boolean), 'a filter opens what it found');
+  await headers.nth(0).click();
+  assert.equal((await states())[0], false);
+  await search.fill('exercise');
+  assert.ok((await states()).every(Boolean), 'the next filter opens it again');
+  await home.page.getByRole('button', { name: 'Collapse all' }).click();
+  assert.ok(!(await states()).includes(true));
+  await home.page.getByRole('button', { name: 'Clear filters' }).click();
+  const own = Array.from({ length: topics }, (_, n) => n === 1);
+  assert.deepEqual(await states(), own, 'closing under a filter is not remembered');
+  await home.page.waitForTimeout(400);
+  const state = await home.page.evaluate(() => (window as any).savedState);
+  await home.end();
+  const again = await open(busy(200), { state });
+  assert.deepEqual(await again.page.locator('h3 button').evaluateAll((all) => all.map((one) => one.getAttribute('aria-expanded') === 'true')), own);
+  await again.end();
+  ok('a long list starts closed, a filter opens it, and the choices come back after a reload');
+}
+for (const width of [1000, 400]) {
+  const home = await open(busy(200), { width });
+  /** What the reader sees at the edges of a title: the row itself, or something lying over it. */
+  const covered = () => home.page.evaluate(() => {
+    const own = document.activeElement!, { left, top, bottom } = own.getBoundingClientRect();
+    return [top + 1, bottom - 1].some((y) => !own.contains(document.elementFromPoint(left + 5, y)));
+  });
+  const titles = home.page.locator('li [data-stop]'), last = 25;
+  await titles.nth(last).focus();
+  for (let n = 0; n < last; n++) {
+    await home.page.keyboard.press('ArrowUp');
+    assert.equal(await covered(), false, `${width} px: ${await home.focused()} is under a header`);
+  }
+  await home.page.locator('li input[type=checkbox]').first().check();
+  await home.page.getByRole('group', { name: 'Picked exercises' }).waitFor();
+  await titles.first().focus();
+  for (let n = 0; n < last; n++) {
+    await home.page.keyboard.press('ArrowDown');
+    assert.equal(await covered(), false, `${width} px: ${await home.focused()} is under the picks bar`);
+  }
+  const header = home.page.locator('h3').first();
+  await home.page.locator('main').evaluate((main) => { main.scrollTop = 420; });
+  const filters = (await home.page.locator('.filters').boundingBox())!, stuck = (await header.boundingBox())!;
+  assert.ok(Math.abs(stuck.y - filters.y - filters.height) <= 1, 'the header sticks under the filters');
+  await home.shot(`stuck-${width}`);
+  await header.getByRole('button').click();
+  await home.page.waitForTimeout(100);
+  assert.ok(Math.abs((await header.boundingBox())!.y - stuck.y) <= 1, 'closed from there, it stays where it was');
+  await home.end();
+}
+ok('no row under a stuck header or the picks bar');
+{
+  const home = await open(homeFixture(0));
+  assert.match(await home.page.locator('main').innerText(), /No exercises yet/);
+  await home.send({ type: 'data', data: busy(200) });
+  await home.page.locator('main section').first().waitFor();
+  assert.doesNotMatch(await home.page.locator('main').innerText(), /No exercise/, 'closed topics are not an empty list');
+  await home.end();
+  ok('the empty messages show only when they are true');
 }
 for (const [theme, width] of [['dark', 1000], ['light', 1000], ['high-contrast', 1000], ['dark', 400]] as const) {
   const home = await open(busy(60), { theme, width });

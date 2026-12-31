@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { build } from 'esbuild';
 import type { HomeData } from '../src/home/data.ts';
 import { readMessage } from '../src/home/messages.ts';
-import { filterTopics, readListView, topicsOf, weeksOf } from '../webview/home/exercises/list.ts';
+import { filterTopics, isOpen, readListView, topicsOf, weeksOf } from '../webview/home/exercises/list.ts';
 import { homeFixture } from './home-fixture.ts';
 import { learnerFolder } from './learner-folder.ts';
 // @ts-ignore: plain JS shared with the plugin
@@ -13,7 +13,17 @@ import { homeData } from '../../plugin/skills/teach-ide/scripts/home-data.mjs';
 
 test('a view from another version keeps the fields that are right', () => {
   assert.deepEqual(readListView({ text: 7, state: 'gone', level: 'core', folded: ['/a', 3], scroll: -1 }),
-    { text: '', state: 'all', level: 'core', folded: ['/a'], days: false, scroll: 0 });
+    { text: '', state: 'all', level: 'core', groups: { '/a': false }, days: false, scroll: 0 });
+  assert.deepEqual(readListView({ groups: { '/a': true, '/b': 'no' }, folded: ['/a'] }).groups, { '/a': true });
+  for (const groups of [null, [], 'x']) assert.deepEqual(readListView({ groups }).groups, {});
+});
+
+test('a long list starts closed, a short one or a single topic open, and a choice holds', () => {
+  const long = topicsOf(homeFixture(60)), short = topicsOf(homeFixture(30)), [{ path: first }, { path: second }] = long;
+  assert.ok(short.length > 1 && short.every(({ path }) => isOpen({}, short, path)));
+  assert.ok(long.every(({ path }) => !isOpen({}, long, path)));
+  assert.ok(isOpen({}, [{ ...long[0], total: 500 }], first));
+  assert.deepEqual([isOpen({ [first]: true }, long, first), isOpen({ [first]: true }, long, second), isOpen({ [first]: false }, short, first)], [true, false, false]);
 });
 
 test('filters keep the counts of the whole topic, and equal names show their folder', () => {

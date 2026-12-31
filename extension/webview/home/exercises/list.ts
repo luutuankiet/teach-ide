@@ -8,20 +8,28 @@ const LEVEL_ORDER = ['intro', 'core', 'stretch'];
 
 /** `todo` leaves out what is passed or marked. */
 export type StateFilter = 'all' | 'todo' | CoreState;
-export type ListView = { text: string; state: StateFilter; level: string; folded: string[]; days: boolean; scroll: number };
+export type ListView = { text: string; state: StateFilter; level: string; groups: Record<string, boolean>; days: boolean; scroll: number };
 export type Topic = { path: string; title: string; place: string; rows: HomeExercise[]; total: number; passed: number; marked: number };
 
-/** Each field alone: the view may come from another version. */
-export function readListView({ text, state, level, folded, days, scroll }: PageView): ListView {
+const isFolds = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+
+/** Each field alone: the view may come from another version. `folded` is how 0.4.1 and older saved the closed topics. */
+export function readListView({ text, state, level, groups, folded, days, scroll }: PageView): ListView {
   return {
     text: typeof text === 'string' ? text : '',
     state: ['all', 'todo', ...Object.keys(STATE_NAMES)].includes(state as string) ? state as StateFilter : 'all',
     level: typeof level === 'string' ? level : '',
-    folded: Array.isArray(folded) ? folded.filter((path) => typeof path === 'string') : [],
+    groups: isFolds(groups) ? Object.fromEntries(Object.entries(groups).filter((one): one is [string, boolean] => typeof one[1] === 'boolean'))
+      : Array.isArray(folded) ? Object.fromEntries(folded.filter((path) => typeof path === 'string').map((path) => [path, false])) : {},
     days: days === true,
     scroll: typeof scroll === 'number' && scroll > 0 ? scroll : 0,
   };
 }
+
+const LONG = 30;
+/** Is this topic open? What the learner chose holds. Else a long list starts closed, so that its topics can be seen at once. */
+export const isOpen = (groups: ListView['groups'], topics: Topic[], path: string): boolean =>
+  (Object.hasOwn(groups, path) ? groups[path] : topics.length < 2 || topics.reduce((sum, { total }) => sum + total, 0) <= LONG);
 
 export function countStates(exercises: HomeExercise[]): Record<CoreState, number> {
   const counts = { made: 0, trying: 0, passed: 0, marked: 0 };
