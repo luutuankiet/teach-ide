@@ -1,6 +1,6 @@
 {
   "name": "teach-ide",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Turn what you are unsure about into small coding exercises, keep a learning roadmap, and pair program with Claude Code.",
   "author": { "name": "luutuankiet" },
   "homepage": "https://github.com/luutuankiet/teach-ide",

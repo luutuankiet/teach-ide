@@ -14,7 +14,7 @@ Claude can write code faster than you can understand it. When you meet something
 - **Ask about the result.** Press "Chat about it" to go on from the check, or open a chat about any exercise at any time. If you fix your code while you talk, ask Claude to record a new verdict.
 - **Stop pasting your edits.** In exercise chats, Claude is told what changed in your files between its steps.
 - **Keep Claude beside your code.** The chat pane on the right runs Claude Code itself. Use it for exercises or for any other work.
-- **Go straight to the code.** File names in a reply are links. A click opens the file in the editor, at the right line when there is one.
+- **Go straight to the code.** File names in a reply are links. A click opens the file in the editor, at the right line when there is one. This also works after you fork the chat with `/fork`.
 - **Copy without a fight.** Highlight text in the chat and press **Copy** on the card.
 - **Read at the size you like.** Buttons beside the chat zoom the text, scroll up and down, and jump to the newest message.
 - **Close the window without losing the chat.** With tmux, chats keep running. Without it, you can resume them later.
