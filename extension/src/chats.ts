@@ -16,7 +16,7 @@ const ROW = 'chat:'; // one saved key per chat, so two windows do not overwrite 
 
 /** What the pane shows. The manager calls it; it never calls back except through the public methods. */
 export interface Screen {
-  show(): Promise<void>;
+  show(keepFocus?: boolean): Promise<void>;
   sample(): Promise<void>;
   /** Clears the page, then draws `replay` without reacting to what is in it. */
   reset(chatId: string, replay: string): void;
@@ -238,6 +238,8 @@ export class Chats implements ChatService, vscode.Disposable {
     }
     await this.screen?.show();
   }
+  /** Shows the pane and leaves the keyboard where it is: taking it would close a command list the person just opened. */
+  async showQuietly() { await this.screen?.show(true); }
   async showSample() { this.detachView(); await this.screen?.show(); await this.screen?.sample(); this.changed.fire(); }
 
   /** tmux chats go on without us; the others end with the window and stay in the list as stopped. */

@@ -93,7 +93,7 @@ export class Pane implements vscode.WebviewViewProvider, Screen {
     }
   }
 
-  async show() { await vscode.commands.executeCommand('teachIde.chat.focus'); this.state(); }
+  async show(keepFocus = false) { await vscode.commands.executeCommand('teachIde.chat.focus', { preserveFocus: keepFocus }); this.state(); }
   reset(id: string, replay: string) { this.post({ type: 'reset', id, data: replay }); }
   data(id: string, data: string) { this.post({ type: 'data', id, data }); }
   async sample() {

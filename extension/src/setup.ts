@@ -20,7 +20,7 @@ export class Setup {
       await globalState.update('shownOnce', true);
       await vscode.commands.executeCommand('workbench.view.extension.teachIde');
       await this.openWalkthrough();
-      await this.chats.focus();
+      await this.chats.showQuietly();
     }
     if (vscode.workspace.isTrusted) await this.startupCheck();
     else this.context.subscriptions.push(vscode.workspace.onDidGrantWorkspaceTrust(() => void this.startupCheck()));

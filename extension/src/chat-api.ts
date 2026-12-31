@@ -53,6 +53,8 @@ export interface ChatService {
   stop(id: string): Promise<void>;
   /** Brings the pane forward, on this chat when an id is given. */
   focus(id?: string): Promise<void>;
+  /** Shows the chat pane and leaves the keyboard where it is. */
+  showQuietly(): Promise<void>;
   /** Shows the "try links and copying" sample in the pane. Starts no process. */
   showSample(): Promise<void>;
   /** The claude program and its version, or what is wrong. Cached; pass true to look again. */
