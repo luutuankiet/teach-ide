@@ -14,6 +14,8 @@ const TOPICS = {
   joins: ['inner-join', 'left-join', 'anti-join', 'self-join', 'join-on-dates', 'fan-out', 'cross-join', 'semi-join'],
   windows: ['row-number', 'running-total', 'lag-and-lead', 'top-per-group', 'moving-average', 'first-value', 'gaps-in-days', 'share-of-total'],
 };
+/** Where each topic sits on the Map. The others stay under "Not placed yet". */
+const SKILLS: Record<string, string> = { joins: 'de.sql.joins', windows: 'de.sql.window-functions' };
 const settings = { 'security.workspace.trust.enabled': false, 'git.enabled': false, 'chat.disableAIFeatures': true, 'window.menuStyle': 'custom', 'window.dialogStyle': 'custom',
   'teachIde.reopenWindow': false, 'workbench.startupEditor': 'none', 'workbench.colorTheme': 'Default Dark Modern' };
 const home = path.join(scratch, 'home'), own = path.join(home, 'practice'), workspace = path.join(scratch, 'shop'), focusFile = path.join(own, 'config/map/focus.json');
@@ -26,13 +28,17 @@ for (const [topic, names] of Object.entries(TOPICS)) {
     const dir = path.join(workspace, 'teaching-exercises', topic, `${String(n + 1).padStart(2, '0')}-${name}`);
     mkdirSync(path.join(dir, '.grade'), { recursive: true });
     writeFileSync(path.join(dir, 'ex.py'), 'pass\n');
-    writeFileSync(path.join(dir, '.grade/lesson.json'), JSON.stringify({ difficulty: ['intro', 'core', 'stretch'][n % 3], pattern: `${topic}: ${name.replaceAll('-', ' ')}` }));
+    writeFileSync(path.join(dir, '.grade/lesson.json'), JSON.stringify({ difficulty: ['intro', 'core', 'stretch'][n % 3], pattern: `${topic}: ${name.replaceAll('-', ' ')}`, skills: SKILLS[topic] ? [SKILLS[topic]] : [] }));
     if (n % 3 === 0) writeFileSync(path.join(dir, '.grade/attempts.jsonl'), `${JSON.stringify({ ts: new Date().toISOString(), eid: `a${n}`, event: 'graded', verdict: n % 2 ? 'retry' : 'pass' })}\n`);
   });
 }
 
 const e = await openEditor({ app, vsix, dir: scratch, workspace, settings, env: { HOME: home, XDG_CONFIG_HOME: path.join(home, '.config'), GH_MD_EDITOR_HOME: own } });
-const shot = (name: string) => e.shot(path.join(shots, `${name}.png`));
+const shot = async (name: string) => {
+  await e.page.mouse.move(720, 896); // the empty part of the status bar, so no tooltip covers the picture
+  await e.page.waitForTimeout(600);
+  await e.shot(path.join(shots, `${name}.png`));
+};
 /** The page of the home, or nothing while no home tab is open. */
 const findHome = async (): Promise<Frame | undefined> => {
   for (const frame of e.page.frames()) if (await frame.$('nav[aria-label=Pages]').catch(() => null)) return frame;
