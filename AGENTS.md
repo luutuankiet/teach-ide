@@ -9,6 +9,7 @@ teach-ide grew out of the server mode of [gh-md-editor](https://github.com/luutu
 - **Both products share code.** The extension imports scripts from `plugin/`, and its package holds a copy of the plugin. Test both after a change in `plugin/`.
 - **Maintainer files never ship.** `plugin/` reaches users as it is, so keep notes, evidence and agent docs out of it. `extension/.vscodeignore` is an allow list: only what it names is packaged.
 - **gh-md-editor reads the same files.** Read [shared-formats.md](docs/reference/shared-formats.md) before you change a file format or `extension/src/lib/`.
+- **Exercise features exist twice.** They are here and in the server mode of gh-md-editor. A change to what a reader sees or can do in them is finished only when the other one has it too, or when the release notes say what is left out and why.
 - **This repository is public.** No private names, home paths, host names or accounts, in pictures too.
 
 ## Releases
