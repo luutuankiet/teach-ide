@@ -171,6 +171,23 @@ test("a fork does not watch another chat's exercise, and a grading chat's variab
   assert.equal(JSON.parse(readFileSync(join(sessions, `${id}.json`), 'utf8')).root, mine);
 });
 
+test('a fork goes on watching the exercise of its chat, also when the chat runs in another folder', () => {
+  const sessions = join(base, '.claude/teach-ide/pair-programming/sessions');
+  const [parent, fork, unrelated] = [newId(), newId(), newId()];
+  const event = (id, source) => ({ hook_event_name: 'SessionStart', source, session_id: id, cwd: repo });
+  start(parent, vars(MINE, mine));
+  hook('pair', event(parent, 'startup'), {});
+  hook('pair', { ...event(parent), hook_event_name: 'UserPromptSubmit', prompt: '/pair-programming on' }, vars(MINE, mine));
+  assert.equal(JSON.parse(readFileSync(join(sessions, `${parent}.json`), 'utf8')).root, mine);
+  const leaked = { ...vars(OTHER, other), TEACH_IDE_PAIR: '1' };
+  hook('pair', { ...event(fork, 'fork'), ...transcript(fork, parent) }, { ...leaked, ...daemon(fork) });
+  hook('pair', { ...event(fork), hook_event_name: 'UserPromptSubmit', prompt: 'hi', ...transcript(fork, parent) }, { ...leaked, ...daemon(fork) });
+  assert.equal(JSON.parse(readFileSync(join(sessions, `${fork}.json`), 'utf8')).root, mine);
+  start(unrelated, vars(OTHER, other)); // its transcript only names the parent
+  hook('pair', { ...event(unrelated), hook_event_name: 'UserPromptSubmit', prompt: 'hi', ...transcript(unrelated, parent) }, { ...leaked, ...daemon(unrelated) });
+  assert.ok(!existsSync(join(sessions, `${unrelated}.json`)));
+});
+
 for (const [name, event, stops] of [
   ['a fork found at its first prompt', { hook_event_name: 'UserPromptSubmit', prompt: 'hi' }, false],
   ['a resumed session', { hook_event_name: 'SessionStart', source: 'resume' }, true],

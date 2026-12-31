@@ -848,13 +848,15 @@ function transcriptIds(path) {
  */
 function findParent(sid, transcript, cwd) {
   if (!transcript) return '';
+  // An exercise chat can run outside its exercise. In a fork only the saved values say which one it is.
+  const exercise = runByDaemon(sid) && realDir(chatValues({ session_id: sid, transcript_path: transcript, cwd }).exercise);
   let root = null;
   for (const id of transcriptIds(transcript)) {
     if (id === sid) continue;
     const s = loadSession(id);
     if (!s) continue;
     if (s.watch) { // the folder need not be a repository; a headless run must not take it over
-      if (inside(realDir(cwd), s.root) && claudeHasTerminal() !== false) return id; // null: trusted, see sessionStart
+      if ((s.root === exercise || inside(realDir(cwd), s.root)) && claudeHasTerminal() !== false) return id; // null: trusted, see sessionStart
       continue;
     }
     if (root === null) root = tryGit(cwd, ['rev-parse', '--show-toplevel']);
