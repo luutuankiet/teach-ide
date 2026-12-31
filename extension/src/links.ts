@@ -14,7 +14,9 @@ export function parseQuery(query: string): FileLink | null {
 
 /** The file a clicked address asks for, or null when it is not one of ours. */
 export function parseLink(address: string, base: string): FileLink | null {
-  return address.startsWith(`${base}?`) ? parseQuery(address.slice(base.length + 1)) : null;
+  const ours = base.slice(base.indexOf('://')); // a chat can hold links made by another editor, such as VSCodium
+  const [scheme] = /^[a-z][a-z0-9+.-]*(?=:\/\/)/i.exec(address) ?? [''];
+  return scheme && address.startsWith(`${ours}?`, scheme.length) ? parseQuery(address.slice(scheme.length + ours.length + 1)) : null;
 }
 
 /** The same for an address the system opened. The editor has already decoded the query, so a name with & or % in it is taken as it is. */
