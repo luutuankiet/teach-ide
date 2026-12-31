@@ -108,7 +108,17 @@ try {
     await e.page.keyboard.press('Escape');
   });
 
-  await check('Open README', async () => { await pressOnPage('teachIde.openReadme'); await pickFirst('Open README'); await visible(e.page.locator('.tab', { hasText: 'README.md' })); });
+  await check('Open README', async () => {
+    const keyboardAt = () => e.page.evaluate(() => (document.activeElement instanceof HTMLIFrameElement ? document.activeElement.name : ''));
+    await (await openHelp()).locator('h1').click();
+    const helpFrame = await keyboardAt();
+    expect(helpFrame !== '', 'the help page did not get the keyboard');
+    await pressOnPage('teachIde.openReadme');
+    await pickFirst('Open README');
+    await visible(e.page.locator('.tab', { hasText: 'README.md' }));
+    // The preview takes the keyboard a moment after its tab shows, which closes a command list opened in between.
+    await until('the preview has the keyboard', async () => { const at = await keyboardAt(); return at !== '' && at !== helpFrame; });
+  });
   await check('Check my setup', async () => { await pressOnPage('teachIde.checkSetup'); await visible(input('Signed in')); await e.page.keyboard.press('Escape'); });
   await check('Check solution', async () => {
     await pressOnPage('teachIde.check');

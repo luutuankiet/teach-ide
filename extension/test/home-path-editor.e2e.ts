@@ -58,6 +58,8 @@ async function treeMenu(name: RegExp, entry: string) {
   await treeRow(name).click({ button: 'right' });
   const item = e.page.locator('.context-view .action-item, .monaco-menu .action-item').filter({ hasText: new RegExp(`^${entry}`) }).first();
   await item.waitFor({ timeout: 10_000 });
+  // A menu of VS Code ignores the mouse for its first 100 ms, so that the click that opened it chooses nothing. No person is that fast.
+  await e.page.waitForTimeout(200);
 }
 const clickEntry = (entry: string) => e.page.locator('.monaco-menu .action-item').filter({ hasText: new RegExp(`^${entry}`) }).first().click();
 

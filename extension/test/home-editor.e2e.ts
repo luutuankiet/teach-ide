@@ -123,10 +123,24 @@ try {
   });
   await check('2 an exercise is shown in the tree', async () => {
     const frame = await go('Exercises');
-    await frame.getByRole('button', { name: /^Show in tree: .*split/i }).click();
+    const row = frame.locator('main li[data-dir]', { hasText: /split/i }).first(), inTree = row.getByRole('button', { name: /^Show in tree: / });
+    // A narrow row keeps its actions behind the arrow.
+    if (!await inTree.isVisible()) await row.getByRole('button', { name: /^Details: / }).click();
+    await inTree.click();
     const picked = e.page.locator('.part.sidebar .monaco-list-row.selected, .part.sidebar .monaco-list-row.focused', { hasText: /split/i });
     await picked.first().waitFor({ timeout: 10_000 });
     await shot('revealed');
+    // The same by keyboard, from the menu of the row. The side bar is closed first, so the old mark cannot count.
+    await e.command('View: Toggle Primary Side Bar Visibility');
+    await picked.first().waitFor({ state: 'hidden' });
+    await showHome();
+    const again = await go('Exercises');
+    await again.locator('main li[data-dir]', { hasText: /split/i }).first().locator('[data-stop]').focus();
+    await e.page.keyboard.press('Shift+F10');
+    const entry = again.getByRole('menuitem', { name: 'Show in tree' });
+    for (let n = 0; n < 8 && !await entry.evaluate((el) => el === document.activeElement); n++) await e.page.keyboard.press('ArrowDown');
+    await e.page.keyboard.press('Enter');
+    await picked.first().waitFor({ timeout: 10_000 });
   });
   await check('2 copy fills the real clipboard', async () => {
     const frame = await go('Roadmaps');
