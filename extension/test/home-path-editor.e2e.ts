@@ -37,6 +37,15 @@ const shot = (name: string) => e.shot(path.join(shots, `${name}.png`));
 const findHome = async (): Promise<Frame | undefined> => {
   for (const frame of e.page.frames()) if (await frame.$('nav[aria-label=Pages]').catch(() => null)) return frame;
 };
+/** The id an exercise must have in the saved file, from the title on screen. */
+function idOf(title: string): string {
+  const slug = title.toLowerCase().replaceAll(' ', '-');
+  for (const [topic, names] of Object.entries(TOPICS)) {
+    const n = names.findIndex((name) => slug.endsWith(name));
+    if (n >= 0) return `ex:${topic}/${String(n + 1).padStart(2, '0')}-${names[n]}`;
+  }
+  throw new Error(`no exercise is called ${title}`);
+}
 const sessions = () => (existsSync(focusFile) ? Object.values(JSON.parse(readFileSync(focusFile, 'utf8')).sessions) as { items: string[] }[] : []);
 const treeRow = (name: RegExp) => e.page.locator('.part.sidebar .monaco-list-row', { hasText: name }).first();
 async function treeMenu(name: RegExp, entry: string) {
@@ -82,18 +91,25 @@ try {
   await field.fill('join');
   const options = frame.locator('.box').getByRole('option');
   await options.first().waitFor();
-  const title = await options.first().locator('b').innerText();
-  await options.first().click({ button: 'right' });
+  const found = (kind: string) => options.filter({ has: frame.locator('.kind', { hasText: new RegExp(`^${kind}`) }) }).first();
+  await found('Skill').click({ button: 'right' });
+  assert.deepEqual(await frame.getByRole('menuitem').allInnerTexts(), ['Open', 'Show on Map'], 'a skill has a menu too');
+  assert.ok(await options.count(), 'the results stay');
+  await e.page.keyboard.press('Escape');
+  const title = await found('Exercise').locator('b').innerText();
+  await found('Exercise').click({ button: 'right' });
   await shot('search-menu');
   await frame.getByRole('menuitem', { name: 'Show on Map' }).click();
   await until('the found exercise on the Map', async () => await card.locator('h2').innerText().catch(() => '') === title, 20_000);
   await frame.locator('canvas').focus();
   await e.page.keyboard.press('x');
   await until('one pick', async () => /1 exercise picked/.test(await bar.innerText()));
+  let second = '';
   for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowLeft', 'ArrowRight', 'ArrowRight']) {
     await e.page.keyboard.press(key);
     await e.page.waitForTimeout(300);
-    if (await card.locator('h2').innerText() === title || !/^Exercise/.test(await card.locator('header .dim').innerText())) continue;
+    second = await card.locator('h2').innerText();
+    if (second === title || !/^Exercise/.test(await card.locator('header .dim').innerText())) continue;
     await e.page.keyboard.press('x');
     break;
   }
@@ -103,7 +119,7 @@ try {
   await bar.getByRole('button', { name: 'Start a new session' }).click();
   await until('the session on disk', async () => sessions().length === 1, 15_000);
   const [{ items }] = sessions();
-  assert.equal(items.length, 2);
+  assert.deepEqual(items, [idOf(title), idOf(second)], 'the session has the found exercise and the picked one');
   console.log(`ok: from "${title}" in the search to a saved session with`, JSON.stringify(items));
   await e.page.waitForTimeout(800);
   await shot('session-saved');
