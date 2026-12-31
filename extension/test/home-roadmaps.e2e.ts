@@ -116,7 +116,7 @@ const bakery = small.roadmaps[0].nodes.map(({ id }) => id);
   const detail = home.page.getByRole('region', { name: 'heat' });
   assert.match(await detail.innerText(), /learning[^]*Learn first[^]*dough[^]*solid[^]*in progress/);
   await detail.locator('li button').last().click();
-  assert.deepEqual(home.sent.at(-1), { type: 'exercise', action: 'open', dir: at.dirs.trying });
+  assert.deepEqual(home.sent.findLast((m) => m.type !== 'view'), { type: 'exercise', action: 'open', dir: at.dirs.trying });
   await detail.getByRole('button', { name: 'dough' }).click();
   assert.equal(await home.page.getByRole('region', { name: 'dough' }).locator('li').count(), 3);
   assert.equal(await home.focused(), 'bakery.dough');

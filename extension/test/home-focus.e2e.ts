@@ -187,7 +187,8 @@ await run('the bar under the list can stop waiting and gives the picks back', fi
   home.how.isSilent = false;
   await home.button('Stop waiting').click();
   assert.match(await home.alert.innerText(), /may be saved or not/);
-  assert.equal(home.sent.at(-1).type, 'refresh');
+  // The page also sends "view" by itself, 300 ms after any change, to remember what is on screen.
+  assert.equal(home.sent.findLast((m) => m.type !== 'view')?.type, 'refresh');
   await home.page.getByText('1 exercise picked').waitFor();
   await home.button('Add to "Loops first"').click();
   await home.page.getByText('1 exercise added to "Loops first".').waitFor();
@@ -202,7 +203,7 @@ await run('an answer that never comes does not stop the page', file({ s1: sessio
   home.how.isSilent = false;
   await home.button('Stop waiting').click();
   assert.match(await home.alert.innerText(), /may be saved or not/);
-  assert.equal(home.sent.at(-1).type, 'refresh');
+  assert.equal(home.sent.findLast((m) => m.type !== 'view')?.type, 'refresh');
   await home.button('Finish').click();
   await home.page.getByText('The session is finished.').waitFor();
 });
