@@ -48,8 +48,8 @@ async function open(project: string, start: object | null) {
   await home.page.getByRole('button', { name: 'Focus', exact: true }).click();
   const { page } = home;
   return { ...home, at, how, show, read: () => JSON.parse(readFileSync(at, 'utf8')),
-    /** First a moment for the page to say "Saving...", then until it says it no more. */
-    idle: async () => { await page.waitForTimeout(60); await page.waitForFunction(() => document.querySelector('.status')?.textContent !== 'Saving...'); },
+    /** First a moment for the page to say "Saving...", then until it says it no more. The search field has a status line too, so look at all. */
+    idle: async () => { await page.waitForTimeout(60); await page.waitForFunction(() => [...document.querySelectorAll('.status')].every((e) => e.textContent !== 'Saving...')); },
     button: (name: string | RegExp) => page.getByRole('button', { name }), notes: page.getByLabel('Notes'), title: page.getByLabel('Name of the session'),
     alert: page.getByRole('alert'), focused: () => page.evaluate(() => { const el = document.activeElement as HTMLElement; return `${el.closest('li')?.dataset.item} ${el.dataset.do}`; }) };
 }

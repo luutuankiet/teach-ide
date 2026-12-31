@@ -19,6 +19,8 @@ async function open(page: string, width = 1000) {
   const home = await openPage({ html: homePage, name: 'home', width, state: { page, pages: {} }, answer: (m) => (m.type === 'search' ? { type: 'found', id: m.id, found: search(index, m.query) } : null) });
   await home.send({ type: 'data', data });
   await home.page.waitForTimeout(200);
+  // A long list starts with its topics closed.
+  if (page === 'exercises') await home.page.getByRole('button', { name: 'Expand all' }).click();
   const menu = home.page.getByRole('menu');
   const hasFocus = (selector: string) => home.page.evaluate((s) => document.activeElement!.matches(s), selector);
   const end = async () => { assert.deepEqual(home.problems, []); await home.close(); };
