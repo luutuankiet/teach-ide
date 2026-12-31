@@ -193,6 +193,10 @@ export async function openEditor(o: Options): Promise<Editor> {
 export async function openList(page: Page): Promise<void> {
   const tab = page.locator('.part.activitybar').getByRole('tab', { name: /teach-ide/i });
   await tab.waitFor({ timeout: 40_000 });
+  const title = page.locator('.part.sidebar .composite.title', { hasText: /teach-ide/i });
   if (await tab.getAttribute('aria-selected') !== 'true') await tab.click();
-  await page.locator('.part.sidebar .composite.title', { hasText: /teach-ide/i }).waitFor();
+  // On its first start the extension opens this list too. If it did so just before the click, the click hid the side bar: click once more.
+  if (await title.waitFor({ timeout: 5000 }).then(() => true, () => false)) return;
+  await tab.click();
+  await title.waitFor();
 }
