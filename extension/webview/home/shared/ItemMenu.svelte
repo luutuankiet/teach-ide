@@ -1,4 +1,4 @@
-<!-- Draws the right-click menu of an exercise. Its words are those of the same menu in gh-md-editor. -->
+<!-- Draws the right-click menu of an exercise or a search result. Its words are those of the same menu in gh-md-editor. -->
 <script lang="ts">
   import type { ExerciseAction } from '../../../src/home/messages';
   import { changes } from '../focus/changes.svelte';
@@ -16,9 +16,11 @@
     const isPicked = changes.picks.includes(id), isMarked = exercise?.coreState === 'marked';
     const mark: Entry[] = !exercise || exercise.coreState === 'passed' ? []
       : [{ label: isMarked ? 'Undo mark' : 'Mark done', run: () => send({ type: 'save', save: { mark: { dir: exercise.dir, done: !isMarked } } }) }];
+    const onMap: Entry = { label: 'Show on Map', off: isOnMap(id) ? undefined : 'Not linked to the Map', isLeaving: true, run: () => showOnMap(chosen) };
+    if (chosen.open) return [[{ label: 'Open', isLeaving: true, run: chosen.open }, onMap]];
     return [
       [act('Open', 'open', true), act('Check', 'check', true), act('Chat', 'chat', true)],
-      [{ label: 'Show on Map', off: isOnMap(id) ? undefined : 'Not linked to the Map', isLeaving: true, run: () => showOnMap(chosen) }, act('Show in tree', 'reveal', true)],
+      [onMap, act('Show in tree', 'reveal', true)],
       [{ label: isPicked ? 'Take out' : 'Pick', run: () => changes.setPicked(id, !isPicked) }, ...mark],
     ];
   });

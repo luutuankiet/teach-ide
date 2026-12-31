@@ -3,7 +3,7 @@
   import { MAX_QUERY, type Found, type FromHome, type Hit, type Target } from '../../../src/home/messages';
   import type { HomeExercise } from '../../../src/home/data';
   import { itemIdOf } from '../focus/sessions';
-  import { itemMenu } from '../shared/item-menu.svelte';
+  import { itemMenu, type MenuItem } from '../shared/item-menu.svelte';
   import { KINDS, STATES, parts } from './words';
 
   let { send, go, exercises }: { send: (message: FromHome) => void; go: (target: Target) => void; exercises: HomeExercise[] } = $props();
@@ -45,10 +45,13 @@
   }
   /** The words and the results are still here: only the list was closed. */
   export function reopen() { isOpen = true; field.focus(); }
-  /** Only an exercise has the menu. */
-  function menuItem(hit: Hit | undefined) {
-    const exercise = hit?.kind === 'exercise' ? exercises.find(({ dir }) => dir === hit.id) : undefined;
-    return exercise && { id: itemIdOf(exercise), title: exercise.title, exercise, from: 'search' as const, send, onLeave: () => { isOpen = false; } };
+  /** Every result has a menu. Without one the editor opens its own, which takes the focus and so closes the results. */
+  function menuItem(hit: Hit | undefined): MenuItem | undefined {
+    if (!hit) return;
+    const shared = { title: hit.title, from: 'search' as const, send, onLeave: () => { isOpen = false; } };
+    if (hit.kind !== 'exercise') return { ...shared, id: hit.id, exercise: null, open: () => choose(hit) };
+    const exercise = exercises.find(({ dir }) => dir === hit.id);
+    return exercise && { ...shared, id: itemIdOf(exercise), exercise };
   }
   function onContext(event: MouseEvent, n: number) {
     const item = menuItem(hits[n]);

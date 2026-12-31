@@ -1,9 +1,10 @@
-// The one right-click menu for exercises: which item it is open for, and the ways to open it. `ItemMenu.svelte` draws it.
+// The one right-click menu for exercises and search results: which item it is open for, and the ways to open it. `ItemMenu.svelte` draws it.
 import type { HomeExercise } from '../../../src/home/data';
 import type { FromHome } from '../../../src/home/messages';
 
-/** `exercise` is null for an item of a session that is not on this computer. `onLeave` runs when an action goes somewhere else. */
-export type MenuItem = { id: string; title: string; exercise: HomeExercise | null; from: 'search' | 'page'; send: (message: FromHome) => void; onLeave?: () => void };
+/** `exercise` is null for an item of a session that is not on this computer. `open` is only there for a roadmap, a part of one or a skill: those have the short menu.
+ *  `onLeave` runs when an action goes somewhere else. */
+export type MenuItem = { id: string; title: string; exercise: HomeExercise | null; from: 'search' | 'page'; send: (message: FromHome) => void; open?: () => void; onLeave?: () => void };
 type Open = MenuItem & { x: number; y: number; opener: HTMLElement | null };
 
 class ItemMenu {

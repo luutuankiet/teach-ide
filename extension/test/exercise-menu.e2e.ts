@@ -5,6 +5,7 @@ import path from 'node:path';
 import { homePage } from '../src/home/page.ts';
 import { indexOf, search } from '../src/home/search.ts';
 import { homeFixture } from './home-fixture.ts';
+import { searchFixture } from './search-fixture.ts';
 import { openPage } from './webview-harness.ts';
 
 const pictures = process.argv[2];
@@ -13,9 +14,10 @@ const focus = { version: 1, active: 's', sessions: { s: { id: 's', title: 'Now',
 // This one has a topic that no roadmap and no skill knows.
 const loose = homeFixture(40);
 Object.assign(loose.exercises[3], { topic: 'odd-things', name: 'odd-one', title: 'Odd one' });
-const data = { ...loose, focus } as unknown as typeof loose, index = indexOf(data);
+const own = { ...loose, focus } as unknown as typeof loose;
 
-async function open(page: string, width = 1000) {
+async function open(page: string, width = 1000, data = own) {
+  const index = indexOf(data);
   const home = await openPage({ html: homePage, name: 'home', width, state: { page, pages: {} }, answer: (m) => (m.type === 'search' ? { type: 'found', id: m.id, found: search(index, m.query) } : null) });
   await home.send({ type: 'data', data });
   await home.page.waitForTimeout(200);
@@ -71,6 +73,30 @@ async function open(page: string, width = 1000) {
   assert.equal(last()!.action, 'reveal');
   await end();
   console.log('ok: the search, by keyboard');
+}
+type Named = { id: string; title?: string; parent?: string | null };
+const mapped = searchFixture(60);
+const roadmap = mapped.roadmaps[0] as unknown as Named & { nodes: Named[] }, skills = mapped.skillMap as unknown as { nodes: Named[] };
+const nameOf = (item?: Named) => item?.title ?? item?.id ?? '';
+const WORDS: Record<string, string> = { Skill: nameOf(skills.nodes.at(-1)), Topic: nameOf(roadmap.nodes.find((n) => n.parent)), Milestone: nameOf(roadmap.nodes.find((n) => !n.parent)), Roadmap: nameOf(roadmap) };
+for (const kind of Object.keys(WORDS)) {
+  const { page, menu, entry, end } = await open('exercises', 1000, mapped);
+  const field = page.getByRole('combobox', { name: /^Search/ });
+  const words = WORDS[kind];
+  const result = page.locator('.box [role=option]').filter({ has: page.locator('.kind', { hasText: kind }) }).first();
+  for (const name of ['Show on Map', 'Open']) {
+    await field.fill('');
+    await field.fill(words);
+    await result.click({ button: 'right' });
+    assert.deepEqual(await menu.getByRole('menuitem').allInnerTexts(), ['Open', 'Show on Map'], kind);
+    const title = await result.locator('b').innerText();
+    await entry(name).click();
+    await page.waitForTimeout(800);
+    if (name === 'Show on Map') assert.equal(await page.getByRole('region', { name: 'Selected item' }).locator('h2').innerText(), title, kind);
+    else assert.equal(await page.locator('nav [aria-current=page]').innerText(), kind === 'Skill' ? 'Skills' : 'Roadmaps');
+  }
+  await end();
+  console.log(`ok: a found ${kind.toLowerCase()} has a menu too`);
 }
 {
   const { page, menu, hasFocus, entry, end } = await open('focus');
