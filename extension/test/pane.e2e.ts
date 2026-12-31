@@ -18,7 +18,7 @@ function options(name: string, tmux: boolean, env: Record<string, string> = {}) 
   mkdirSync(workspace, { recursive: true });
   writeFileSync(path.join(workspace, 'solution.py'), Array.from({ length: 20 }, (_, i) => `value_${i + 1} = ${i + 1}`).join('\n'));
   const settings = { 'teachIde.claudePath': stub, 'teachIde.tmux': tmux, 'security.workspace.trust.enabled': false, 'workbench.startupEditor': 'none', 'git.enabled': false };
-  return { app, vsix, dir, workspace, settings, env: { TEACH_IDE_TMUX_SOCKET: socket, STUB_LOG: path.join(dir, 'stub.log'), ...env } };
+  return { app, vsix, dir, workspace, settings, env: { TEACH_IDE_TMUX_SOCKET: socket, STUB_LOG: path.join(dir, 'stub.log'), STUB_PLUGIN: '1', STUB_LINK_BASE: process.env.STUB_LINK_BASE ?? '', ...env } };
 }
 const events = (o: { env: Record<string, string> }) => readFileSync(o.env.STUB_LOG, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 async function check(name: string, body: () => Promise<unknown>, editor?: Editor) {
