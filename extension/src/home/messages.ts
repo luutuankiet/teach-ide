@@ -43,6 +43,8 @@ export type ToHome =
   | { type: 'view'; view: HomeView }
   | { type: 'data'; data: HomeData }
   | { type: 'busy'; busy: boolean }
+  /** Chosen in the menu of the side bar, for one exercise. */
+  | { type: 'item'; action: 'showOnMap' | 'pick'; dir: string }
   /** The pins of a save that was refused, and why. */
   | { type: 'pinsRefused'; pins: Record<string, Pin | null>; message: string }
   | { type: 'failed'; message: string };

@@ -4,6 +4,7 @@
   import type { ExerciseAction, FromHome } from '../../../src/home/messages';
   import { changes } from '../focus/changes.svelte';
   import { itemIdOf } from '../focus/sessions';
+  import { itemMenu } from '../shared/item-menu.svelte';
   import { STATE_NAMES } from './list';
   let { e, send }: { e: HomeExercise; send: (message: FromHome) => void } = $props();
 
@@ -14,15 +15,15 @@
     { action: 'reveal', label: 'Show in tree', hint: 'Show it in the Exercises view of the side bar' },
   ];
   const id = $derived(itemIdOf(e));
-  // Not `bind:group`: that knows only the box of this row, so each new pick would throw away the others.
-  const pick = (isPicked: boolean) => { changes.picks = isPicked ? [...changes.picks, id] : changes.picks.filter((other) => other !== id); };
+  const item = () => ({ id, title: e.title, exercise: e, from: 'page' as const, send });
   const run = (action: ExerciseAction) => send({ type: 'exercise', action, dir: e.dir });
   const isMarked = $derived(e.coreState === 'marked');
   const shortDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 </script>
 
-<li data-dir={e.dir}>
-  <input type="checkbox" title="Pick it for a focus session" aria-label="Pick: {e.title}" checked={changes.picks.includes(id)} onchange={(event) => pick(event.currentTarget.checked)} />
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<li data-dir={e.dir} oncontextmenu={(event) => itemMenu.onContext(event, item())} onkeydown={(event) => itemMenu.onKey(event, item(), event.currentTarget)}>
+  <input type="checkbox" title="Pick it for a focus session" aria-label="Pick: {e.title}" checked={changes.picks.includes(id)} onchange={(event) => changes.setPicked(id, event.currentTarget.checked)} />
   <button class="title" data-stop title="Open {e.name}" onclick={() => run('open')}>{e.title}</button>
   <span class="state {e.coreState}"><span class="sign" aria-hidden="true">{SIGNS[e.coreState]}</span> {STATE_NAMES[e.coreState]}</span>
   <span class="facts">

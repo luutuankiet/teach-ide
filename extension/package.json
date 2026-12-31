@@ -185,6 +185,21 @@
         "category": "teach-ide"
       },
       {
+        "command": "teachIde.showOnMap",
+        "title": "Show on Map",
+        "category": "teach-ide"
+      },
+      {
+        "command": "teachIde.pick",
+        "title": "Pick for a Focus Session",
+        "category": "teach-ide"
+      },
+      {
+        "command": "teachIde.markDone",
+        "title": "Mark Done",
+        "category": "teach-ide"
+      },
+      {
         "command": "teachIde.checkFile",
         "title": "Check solution",
         "category": "teach-ide"
@@ -320,6 +335,21 @@
           "command": "teachIde.openReadme",
           "when": "viewItem =~ /^exercise/",
           "group": "1_open"
+        },
+        {
+          "command": "teachIde.showOnMap",
+          "when": "viewItem =~ /^exercise/",
+          "group": "2_map@1"
+        },
+        {
+          "command": "teachIde.pick",
+          "when": "viewItem =~ /^exercise/",
+          "group": "3_change@1"
+        },
+        {
+          "command": "teachIde.markDone",
+          "when": "viewItem == exercise",
+          "group": "3_change@2"
         },
         {
           "command": "teachIde.files.newFile",

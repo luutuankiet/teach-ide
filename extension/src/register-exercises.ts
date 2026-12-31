@@ -159,6 +159,9 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
     onExercise('teachIde.open', 'Open exercise', open),
     vscode.commands.registerCommand('teachIde.back', () => own.back()),
     onExercise('teachIde.openReadme', 'Open README', openReadme),
+    onExercise('teachIde.showOnMap', 'Show on Map', async ({ dir }) => home.show('showOnMap', dir)),
+    onExercise('teachIde.pick', 'Pick for a focus session', async ({ dir }) => home.show('pick', dir)),
+    onExercise('teachIde.markDone', 'Mark done', ({ dir }) => home.markDone(dir)),
     onExercise('teachIde.check', 'Check solution', check),
     ...['teachIde.checkFile', 'teachIde.checkFileAgain'].map((id) => vscode.commands.registerCommand(id, (given?: vscode.Uri) => {
       const file = given instanceof vscode.Uri ? given.fsPath : activeFile();

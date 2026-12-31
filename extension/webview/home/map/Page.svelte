@@ -7,6 +7,8 @@
   import { practiceOf } from '../../../src/lib/web/src/lib/map-practice';
   import type { Pin } from '../../../src/lib/web/src/lib/map-types';
   import type { PageProps } from '../page-props';
+  import PickBar from '../focus/PickBar.svelte';
+  import { changes } from '../focus/changes.svelte';
   import NoExercises from '../shared/NoExercises.svelte';
   import Card from './Card.svelte';
   import { hereOf, idOf, movesBetween, sessionMarks, unsaved, withMoves, withoutRefused, type Moves } from './marks';
@@ -16,7 +18,8 @@
   const ids = (value: unknown): string[] => (Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []);
   // svelte-ignore state_referenced_locally
   const start = view;
-  let picked = $state.raw<ReadonlySet<string>>(new Set(ids(start.picked)));
+  /** The item that "Show on Map" asks for: shown once, then left out of the view. */
+  let asked = typeof start.show === 'string' ? start.show : null;
   let opened = $state.raw(ids(start.opened)), closed = $state.raw(ids(start.closed));
   let selected = $state(typeof start.selected === 'string' ? start.selected : null);
   let legendOpen = $state(start.legendOpen === true);
@@ -33,6 +36,9 @@
   let isPlaced = false, placeTimer: ReturnType<typeof setTimeout> | undefined;
 
   const graph = $derived(buildLearningGraph(data));
+  /** The list has other ids than the graph when an exercise was renamed or moved. Picks keep those of the list. */
+  const listIds = $derived(new Map([...data.exercises].reverse().map((e) => [graph.resolve(idOf(e)), idOf(e)])));
+  const picked = $derived<ReadonlySet<string>>(new Set(changes.picks.map((id) => graph.resolve(id) ?? id).filter((id) => graph.node(id))));
   const finished = $derived(new Set(graph.nodes.filter((n) => n.kind === 'exercise'
     && (n.state === 'done' || n.archived || graph.upward(n.id).some((up) => graph.node(up)?.progress === 'skip'))).map((n) => n.id)));
   // Moves stay on top of what the file says until the file has them, so new data never undoes one.
@@ -50,7 +56,7 @@
   const practice = $derived(showsPractice ? practiceOf(graph, data.exercises.map((e) => ({ id: idOf(e), byDay: e.byDay })), true) : null);
   const dirs = $derived(new Map(data.exercises.map((e) => [graph.resolve(idOf(e)), e.dir])));
 
-  const keep = () => setView({ picked: [...picked], opened, closed, selected, legendOpen, hideDone, practice: showsPractice, place });
+  const keep = () => setView({ picked: [...changes.picks], opened, closed, selected, legendOpen, hideDone, practice: showsPractice, place });
   function select(id: string | null) { selected = id; keep(); }
   function move(changes: Moves) {
     if (!Object.keys(changes).length) return;
@@ -66,7 +72,7 @@
   /** The first frame goes back to where the reader was. After that the place is kept when the map comes to rest. */
   function onFrame() {
     if (!map?.measured()) return;
-    if (!isPlaced) { isPlaced = true; if (place) return map.returnTo(place); }
+    if (!isPlaced) { isPlaced = true; if (asked) { const id = asked; asked = null; return void showItem(id, true); } if (place) return map.returnTo(place); }
     clearTimeout(placeTimer);
     placeTimer = setTimeout(() => {
       const now = map?.view();
@@ -80,18 +86,21 @@
     if (e.key === 'Escape' && !isCanvas) toMap();
   }
   /** The branches around it may be closed, a long branch may not list it, and "Hide done" may hide it. */
-  async function showHere() {
-    if (!here) return;
+  async function showItem(wanted: string, isSelecting = false) {
+    const id = graph.resolve(wanted) ?? wanted;
+    if (!graph.node(id)) { said = 'Not linked to the Map.'; return; }
     said = '';
-    if (hidden?.has(here)) { hideDone = false; said = 'Hide done was turned off to show where you are.'; }
-    const around = graph.upward(here).slice(1);
+    if (hidden?.has(id)) { hideDone = false; said = isSelecting ? 'Hide done was turned off to show this exercise.' : 'Hide done was turned off to show where you are.'; }
+    if (isSelecting) selected = id;
+    const around = graph.upward(id).slice(1);
     opened = [...new Set([...opened, ...around])];
     closed = closed.filter((id) => !around.includes(id));
-    revealed = [here];
+    revealed = [id];
     keep();
     await tick();
-    map?.framePath(here);
+    map?.framePath(id);
   }
+  const showHere = () => { if (here) void showItem(here); };
   const toMap = () => stage?.querySelector('canvas')?.focus();
   function fold(id: string, open: boolean) {
     opened = open ? [...opened, id] : opened.filter((one) => one !== id);
@@ -102,8 +111,8 @@
     said = why;
     if (!add.length && !remove.length) return;
     const gone = new Set(remove);
-    picked = new Set([...picked, ...add].filter((id) => !gone.has(id)));
-    keep();
+    const kept = changes.picks.filter((id) => !gone.has(graph.resolve(id) ?? id));
+    changes.picks = [...new Set([...kept, ...add.map((id) => listIds.get(id) ?? id)])];
   }
 </script>
 
@@ -136,6 +145,7 @@
       onexercise={(action, dir) => send({ type: 'exercise', action, dir })} />
   {/if}
   </div>
+  <PickBar {data} {send} />
   </div>
 {:else}<div class="text"><NoExercises {send} /></div>{/if}
 

@@ -23,8 +23,9 @@ class Changes {
   deleting = $state.raw<FocusSession | null>(null);
   /** Texts that are not saved yet, by `kind|session id`. `base` is the session as it was when typing began. */
   drafts = $state<Record<string, Draft>>({});
-  /** Ids of the exercises picked in the list. */
+  /** Ids of the exercises picked in the list, the search and on the Map: one set for all of them. */
   picks = $state<string[]>([]);
+  setPicked(id: string, isPicked: boolean) { this.picks = isPicked ? [...new Set([...this.picks, id])] : this.picks.filter((other) => other !== id); }
 
   private queue: Job[] = [];
   private running: { ask: number; job: Job; change: Unsent } | null = null;

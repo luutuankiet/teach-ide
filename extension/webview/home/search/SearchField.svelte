@@ -1,9 +1,12 @@
 <!-- Keyword search over everything in the home. The editor side finds and orders; this draws. -->
 <script lang="ts">
   import { MAX_QUERY, type Found, type FromHome, type Hit, type Target } from '../../../src/home/messages';
+  import type { HomeExercise } from '../../../src/home/data';
+  import { itemIdOf } from '../focus/sessions';
+  import { itemMenu } from '../shared/item-menu.svelte';
   import { KINDS, STATES, parts } from './words';
 
-  let { send, go }: { send: (message: FromHome) => void; go: (target: Target) => void } = $props();
+  let { send, go, exercises }: { send: (message: FromHome) => void; go: (target: Target) => void; exercises: HomeExercise[] } = $props();
   const WAIT = 80; // ms after the last key
   let query = $state(''), isOpen = $state(false), isFailed = $state(false), at = $state(0);
   let found = $state.raw<Found | null>(null);
@@ -40,12 +43,25 @@
     if (hit.kind === 'exercise') send({ type: 'exercise', action: isReveal ? 'reveal' : 'open', dir: hit.id });
     else go({ kind: hit.kind, id: hit.id });
   }
+  /** The words and the results are still here: only the list was closed. */
+  export function reopen() { isOpen = true; field.focus(); }
+  /** Only an exercise has the menu. */
+  function menuItem(hit: Hit | undefined) {
+    const exercise = hit?.kind === 'exercise' ? exercises.find(({ dir }) => dir === hit.id) : undefined;
+    return exercise && { id: itemIdOf(exercise), title: exercise.title, exercise, from: 'search' as const, send, onLeave: () => { isOpen = false; } };
+  }
+  function onContext(event: MouseEvent, n: number) {
+    const item = menuItem(hits[n]);
+    if (item) { at = n; itemMenu.onContext(event, item); }
+  }
   function move(to: number) {
     at = (to + hits.length) % hits.length;
     box.querySelectorAll('[role=option]')[at]?.scrollIntoView({ block: 'nearest' });
   }
   function key(event: KeyboardEvent) {
     if (event.isComposing) return;
+    const item = isShown && menuItem(hits[at]);
+    if (item && itemMenu.onKey(event, item, box.querySelectorAll<HTMLElement>('[role=option]')[at])) return;
     if (event.key === 'Escape') { if (isShown) isOpen = false; else { query = ''; typed(); } }
     else if (event.key === 'Enter' && isShown) choose(hits[at], event.shiftKey);
     else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && hits.length) {
@@ -64,7 +80,7 @@
 </script>
 
 <svelte:window onkeydown={slash} />
-<div class="search" role="search" onfocusout={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) isOpen = false; }}>
+<div class="search" role="search" onfocusout={(e) => { if (!itemMenu.open && !e.currentTarget.contains(e.relatedTarget as Node)) isOpen = false; }}>
   <input type="search" role="combobox" placeholder="Search ( / )" aria-label="Search exercises, roadmaps and skills" maxlength={MAX_QUERY} autocomplete="off" spellcheck="false"
     aria-autocomplete="list" aria-haspopup="listbox" aria-controls="search-results" aria-expanded={isShown} aria-activedescendant={isShown && hits.length ? `search-${at}` : undefined}
     bind:this={field} bind:value={query} oninput={typed} onkeydown={key} onfocus={() => (isOpen = true)}>
@@ -74,7 +90,7 @@
     <ul id="search-results" role="listbox" aria-label="Search results">
       {#if isShown}{#each hits as hit, n (`${hit.kind} ${hit.id}`)}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
-        <li id={`search-${n}`} role="option" aria-selected={n === at} onclick={(e) => choose(hit, e.shiftKey)}>
+        <li id={`search-${n}`} role="option" aria-selected={n === at} onclick={(e) => choose(hit, e.shiftKey)} oncontextmenu={(e) => onContext(e, n)}>
           <span class="top"><b>{@render marked(hit.title, hit.marks)}</b>
             <span class="kind">{KINDS[hit.kind]}{hit.state ? `, ${STATES[hit.state] ?? hit.state}` : ''}</span>
             {#if hit.kind === 'exercise'}<button class="button" tabindex="-1" aria-hidden="true" onclick={(e) => { e.stopPropagation(); choose(hit, true); }}>Show in list</button>{/if}</span>

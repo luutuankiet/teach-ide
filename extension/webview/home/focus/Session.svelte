@@ -4,6 +4,7 @@
   import type { HomeExercise } from '../../../src/home/data';
   import type { FromHome } from '../../../src/home/messages';
   import { STATE_NAMES } from '../exercises/list';
+  import { itemMenu } from '../shared/item-menu.svelte';
   import AddItems from './AddItems.svelte';
   import { changes, type DraftKind } from './changes.svelte';
   import { itemsOf, moved, nextOf, passedOf, type FocusSession, type SessionItem } from './sessions';
@@ -46,7 +47,10 @@
     remember(item.id, 'remove');
     changes.change(send, session, () => ({ do: 'remove', items: [item.id] }), `"${nameOf(item)}" was removed from the session.`);
   }
-  function onKey(event: KeyboardEvent, id: string) {
+  const menuItem = (item: SessionItem) => ({ id: item.id, title: nameOf(item), exercise: item.exercise ?? null, from: 'page' as const, send });
+  function onKey(event: KeyboardEvent, item: SessionItem) {
+    const { id } = item;
+    if (itemMenu.onKey(event, menuItem(item), event.currentTarget as HTMLElement)) return;
     const by = { ArrowUp: -1, ArrowDown: 1 }[event.key];
     if (!by || !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
@@ -90,7 +94,7 @@
   <ol bind:this={list}>
     {#each items as item, n (item.id)}
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-      <li data-item={item.id} class={[item === next && 'here']} onkeydown={(event) => onKey(event, item.id)}>
+      <li data-item={item.id} class={[item === next && 'here']} onkeydown={(event) => onKey(event, item)} oncontextmenu={(event) => itemMenu.onContext(event, menuItem(item))}>
         <span class="what">
           {#if item.exercise}<button class="link" data-do="open" onclick={() => open(item)}>{item.exercise.title}</button>{:else}<span class="id">{item.id}</span>{/if}
           <span class="state {item.exercise?.coreState ?? ''}">{item.exercise ? STATE_NAMES[item.exercise.coreState] : 'not on this computer'}</span>
