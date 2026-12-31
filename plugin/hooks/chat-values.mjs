@@ -5,7 +5,7 @@
 // That one has a new id and the environment of whichever terminal started the daemon, so
 // its TEACH_IDE_* variables can be missing or belong to another chat. A session started in
 // a terminal therefore saves its values, and one run by the daemon reads those of the
-// nearest session its transcript says it is derived from.
+// nearest session it continues that has some: see `ancestors`.
 //
 // CLAUDE_JOB_DIR tells the two apart. It is not documented: Claude Code 2.1.358 sets it to
 // a folder named after the first part of the session id, in daemon sessions only. If that
@@ -20,7 +20,7 @@ import { inside, realPath } from './exercise-root.mjs';
 const SAVED = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'teach-ide', 'chats'); // run.sh looks here too
 const DAY_MS = 864e5;
 const MAX_AGE_MS = 60 * DAY_MS;
-const TRANSCRIPT_START = 256 << 10; // the record is among the first rows
+const TRANSCRIPT_START = 256 << 10; // copied rows and the record come first
 const SESSION_ID = /^[\w-]{8,100}$/;
 
 const text = (value) => (typeof value === 'string' ? value : '');
@@ -67,7 +67,17 @@ function save(sid, values) {
   } catch { /* a fork of this chat then has only its environment */ }
 }
 
-/** The sessions a transcript says it continues, nearest first. */
+/** The session the daemon says it forked; it says nothing for one opened from the agent view. */
+function forkedFrom() {
+  try { return text(JSON.parse(readFileSync(join(process.env.CLAUDE_JOB_DIR, 'state.json'), 'utf8')).forkParentSessionId); } catch { return ''; }
+}
+
+/**
+ * The sessions this one continues, nearest first. None of this is documented, and
+ * Claude Code 2.1.358 does not write the "derived-from" row for everyone, so all three
+ * sources count: the daemon's record, that row, and the rows copied from the parent,
+ * which keep the parent's id as session_id.
+ */
 function ancestors(sid, transcript) {
   let start = '';
   try {
@@ -76,16 +86,18 @@ function ancestors(sid, transcript) {
       const buffer = Buffer.alloc(TRANSCRIPT_START);
       start = buffer.toString('utf8', 0, readSync(file, buffer, 0, TRANSCRIPT_START, 0));
     } finally { closeSync(file); }
-  } catch { return []; }
-  for (const row of start.split('\n').reverse()) {
-    if (!row.includes('"derived-from"')) continue;
+  } catch { /* not written yet */ }
+  let derived = [];
+  const copied = [];
+  for (const line of start.split('\n').reverse()) {
+    if (!line.includes('"derived-from"') && !line.includes('"session_id"')) continue;
     try {
-      const record = JSON.parse(row);
-      if (record.type !== 'derived-from' || !Array.isArray(record.sessions)) continue;
-      return record.sessions.map((session) => session?.id).filter((id) => id && id !== sid).reverse();
+      const row = JSON.parse(line);
+      if (row.type !== 'derived-from') copied.push(text(row.session_id));
+      else if (!derived.length && Array.isArray(row.sessions)) derived = row.sessions.map((session) => text(session?.id)).reverse();
     } catch { /* cut off or malformed */ }
   }
-  return [];
+  return [...new Set([forkedFrom(), ...derived, ...copied])].filter((id) => id && id !== sid);
 }
 
 /** {base, exercise} for the session of a hook event; '' for what is not known. */

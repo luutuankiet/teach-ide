@@ -61,6 +61,25 @@ test('the nearest ancestor with saved values wins', () => {
   assert.equal(shown(reply(fork, repo, transcript(fork, far, near, unsaved)), daemon(fork)), link(MINE, mine));
 });
 
+test('without a derived-from row, the rows copied from the parent name it, nearest last', () => {
+  const [far, near, fork] = [newId(), newId(), newId()];
+  start(far, vars(OTHER, other));
+  start(near, vars(MINE, mine));
+  const path = join(base, `${fork}.jsonl`);
+  const rows = [far, near, fork].map((id) => JSON.stringify({ type: 'assistant', sessionId: fork, session_id: id }));
+  writeFileSync(path, `${rows.join('\n')}\n`);
+  assert.equal(shown(reply(fork, repo, { transcript_path: path }), { ...vars(OTHER, other), ...daemon(fork) }), link(MINE, mine));
+});
+
+test("without a transcript yet, the daemon's own record of the fork names the parent", () => {
+  const [parent, fork] = [newId(), newId()];
+  start(parent, vars(MINE, mine));
+  const job = daemon(fork).CLAUDE_JOB_DIR;
+  mkdirSync(job, { recursive: true });
+  writeFileSync(join(job, 'state.json'), JSON.stringify({ forkParentSessionId: parent }));
+  assert.equal(shown(reply(fork, repo), { ...vars(OTHER, other), ...daemon(fork) }), link(MINE, mine));
+});
+
 test('with no saved ancestor, an exercise from the daemon counts only when the chat runs in it', () => {
   const env = (id) => ({ ...vars(MINE, other), ...daemon(id) });
   const [a, b] = [newId(), newId()];

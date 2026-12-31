@@ -23,7 +23,7 @@ verified: 2026-12-30
 `/fork` and the agent view continue a chat in a session of Claude Code's daemon, with a new id and the environment of whichever terminal started the daemon. `chat-values.mjs` is the only code that decides which `TEACH_IDE_LINK_BASE` and `TEACH_IDE_EXERCISE_DIR` count:
 
 - a session started in a terminal uses its own variables and saves them in `teach-ide/chats/` in the cache folder;
-- a session of the daemon uses the saved values of the nearest session named in the `derived-from` record of its transcript. If there are none, it uses its variables, and the exercise only when the session runs inside it.
+- a session of the daemon uses the saved values of the nearest session it continues that has some. Three places name those sessions, and Claude Code does not always write all of them: `state.json` in the job folder, the `derived-from` record of the transcript, and `session_id` in the rows copied from the parent. If there are none, it uses its variables, and the exercise only when the session runs inside it.
 
 `CLAUDE_JOB_DIR` tells the two apart. It is not documented. If Claude Code stops setting it, every session counts as started in a terminal, so new forks lose their links again.
 
