@@ -59,7 +59,7 @@ node --experimental-strip-types test/pane.e2e.ts <editor folder> teach-ide.vsix 
 
 ## The harness, `extension/test/editor.ts`
 
-- `openEditor({ app, vsix, dir, workspace, settings, scale, env })` starts the editor under Xvfb. Reuse `dir` to open the same profile again; `vsix` and `settings` apply only when the profile is new.
+- `openEditor({ app, vsix, dir, workspace, settings, scale, env })` starts the editor under Xvfb. Reuse `dir` to open the same profile again; `vsix` and `settings` apply only when the profile is new. On a new profile it waits until the extension's first start has shown the chat pane: before that, the exercise list and the walkthrough take the keyboard and close a command list.
 - `command(title)` runs a palette command. `page` is the Playwright page. `pane()`, `text()`, `see()`, `click()` and `drag()` work on the chat terminal.
 - `shot(file)` saves a picture.
 - `close()` closes the window as a person does. Killing the editor loses its layout and terminals, so always close it, also after a failure.

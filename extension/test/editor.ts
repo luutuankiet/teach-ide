@@ -166,6 +166,7 @@ export async function openEditor(o: Options): Promise<Editor> {
   const env: Record<string, string> = {};
   for (const key of ['PATH', 'LANG', 'SHELL']) if (process.env[key]) env[key] = process.env[key]!;
   Object.assign(env, { HOME: home, XDG_CONFIG_HOME: `${home}/.config`, CLAUDE_CONFIG_DIR: `${home}/.claude`, ...o.env });
+  const firstStart = !existsSync(data) && !!o.vsix;
   if (!existsSync(data)) {
     for (const folder of [`${data}/User`, extensions, home]) mkdirSync(folder, { recursive: true });
     if (o.settings) writeFileSync(`${data}/User/settings.json`, JSON.stringify(o.settings));
@@ -186,7 +187,10 @@ export async function openEditor(o: Options): Promise<Editor> {
     await sleep(1000);
     await page.keyboard.press('Escape');
   }
-  return new Editor(page, browser, child, { binary, flags: ['--user-data-dir', data, '--extensions-dir', extensions], env });
+  const editor = new Editor(page, browser, child, { binary, flags: ['--user-data-dir', data, '--extensions-dir', extensions], env });
+  // The first start opens the exercise list, then the walkthrough, and each takes the keyboard, which closes a command list. The chat pane comes last.
+  if (firstStart) await editor.pane();
+  return editor;
 }
 
 /** Shows the exercise list. A window can come back on the Explorer, where the folders have the same names as the exercises. */
