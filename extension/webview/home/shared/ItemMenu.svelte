@@ -10,15 +10,16 @@
   const item = $derived(itemMenu.open);
   const groups = $derived.by((): Entry[][] => {
     if (!item) return [];
-    const { exercise, send, id } = item, off = exercise ? undefined : AWAY;
+    // Kept here: `item` is already gone when an entry runs.
+    const chosen = item, { exercise, send, id } = chosen, off = exercise ? undefined : AWAY;
     const act = (label: string, action: ExerciseAction, isLeaving = false): Entry => ({ label, off, isLeaving, run: () => exercise && send({ type: 'exercise', action, dir: exercise.dir }) });
     const isPicked = changes.picks.includes(id), isMarked = exercise?.coreState === 'marked';
     const mark: Entry[] = !exercise || exercise.coreState === 'passed' ? []
       : [{ label: isMarked ? 'Undo mark' : 'Mark done', run: () => send({ type: 'save', save: { mark: { dir: exercise.dir, done: !isMarked } } }) }];
     return [
       [act('Open', 'open', true), act('Check', 'check', true), act('Chat', 'chat', true)],
-      [{ label: 'Show on Map', off: isOnMap(id) ? undefined : 'Not linked to the Map', isLeaving: true, run: () => showOnMap(item) }, act('Show in tree', 'reveal', true)],
-      [{ label: isPicked ? 'Take out of picked' : 'Pick for a focus session', run: () => changes.setPicked(id, !isPicked) }, ...mark],
+      [{ label: 'Show on Map', off: isOnMap(id) ? undefined : 'Not linked to the Map', isLeaving: true, run: () => showOnMap(chosen) }, act('Show in tree', 'reveal', true)],
+      [{ label: isPicked ? 'Take out' : 'Pick', run: () => changes.setPicked(id, !isPicked) }, ...mark],
     ];
   });
 
