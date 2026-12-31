@@ -67,9 +67,17 @@ function save(sid, values) {
   } catch { /* a fork of this chat then has only its environment */ }
 }
 
-/** The session the daemon says it forked; it says nothing for one opened from the agent view. */
-function forkedFrom() {
-  try { return text(JSON.parse(readFileSync(join(process.env.CLAUDE_JOB_DIR, 'state.json'), 'utf8')).forkParentSessionId); } catch { return ''; }
+/**
+ * The session the daemon says this one came from; '' outside the daemon. It is known
+ * before the transcript names anyone: `/fork` writes forkParentSessionId, and the left
+ * arrow, which moves a chat to the agent view, writes movedFromSessionId.
+ */
+export function cameFrom(sid) {
+  if (!runByDaemon(sid)) return '';
+  try {
+    const job = JSON.parse(readFileSync(join(process.env.CLAUDE_JOB_DIR, 'state.json'), 'utf8'));
+    return text(job.forkParentSessionId) || text(job.movedFromSessionId);
+  } catch { return ''; }
 }
 
 /**
@@ -97,7 +105,7 @@ function ancestors(sid, transcript) {
       else if (!derived.length && Array.isArray(row.sessions)) derived = row.sessions.map((session) => text(session?.id)).reverse();
     } catch { /* cut off or malformed */ }
   }
-  return [...new Set([forkedFrom(), ...derived, ...copied])].filter((id) => id && id !== sid);
+  return [...new Set([cameFrom(sid), ...derived, ...copied])].filter((id) => id && id !== sid);
 }
 
 /** {base, exercise} for the session of a hook event; '' for what is not known. */

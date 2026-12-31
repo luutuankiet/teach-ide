@@ -207,6 +207,44 @@ test('a fork goes on watching the exercise of its chat, also when the chat runs 
   assert.ok(!existsSync(join(sessions, `${unrelated}.json`)));
 });
 
+/** The daemon's record of a session, which names the one it came from before any transcript does. */
+function jobRecord(id, record) {
+  const job = daemon(id).CLAUDE_JOB_DIR;
+  mkdirSync(job, { recursive: true });
+  writeFileSync(join(job, 'state.json'), JSON.stringify(record));
+}
+
+for (const [name, key, source] of [
+  ['opened with the left arrow', 'movedFromSessionId', 'fork'],
+  ['forked while the daemon was starting', 'forkParentSessionId', 'startup'],
+]) {
+  test(`a chat ${name} keeps its links and pair programming before its transcript names a parent`, () => {
+    const state = join(base, '.claude/teach-ide/pair-programming');
+    const saved = (id) => JSON.parse(readFileSync(join(state, 'sessions', `${id}.json`), 'utf8'));
+    const [parent, next, last] = [newId(), newId(), newId()];
+    const leaked = { ...vars(OTHER, other), TEACH_IDE_PAIR: '1' };
+    const event = (id, from) => ({ hook_event_name: 'SessionStart', source: from, session_id: id, cwd: repo, transcript_path: join(base, `${id}.jsonl`) });
+    const prompt = (id, text) => ({ ...event(id), hook_event_name: 'UserPromptSubmit', prompt: text });
+    start(parent, vars(MINE, mine));
+    hook('pair', prompt(parent, '/pair-programming on'), vars(MINE, mine));
+    const server = join(state, 'lsp', parent, 'fake');
+    mkdirSync(server, { recursive: true });
+    writeFileSync(join(server, 'state.json'), '{}');
+
+    jobRecord(next, { [key]: parent });
+    hook('pair', event(next, source), { ...leaked, ...daemon(next) });
+    hook('pair', prompt(next, 'hi'), { ...leaked, ...daemon(next) });
+    assert.equal(saved(next).root, mine);
+    assert.ok(existsSync(server), 'the parent may still be open');
+    assert.equal(shown(reply(next, repo), { ...leaked, ...daemon(next) }), link(MINE, mine));
+
+    hook('pair', prompt(next, '/pair-programming off'), { ...leaked, ...daemon(next) });
+    jobRecord(last, { [key]: next });
+    hook('pair', { ...prompt(last, 'hi'), ...transcript(last, parent, next) }, { ...leaked, ...daemon(last) });
+    assert.ok(!existsSync(join(state, 'sessions', `${last}.json`)), 'turned off in the chat it came from');
+  });
+}
+
 for (const [name, event, stops] of [
   ['a fork found at its first prompt', { hook_event_name: 'UserPromptSubmit', prompt: 'hi' }, false],
   ['a resumed session', { hook_event_name: 'SessionStart', source: 'resume' }, true],

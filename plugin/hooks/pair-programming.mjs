@@ -53,7 +53,7 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { basename, delimiter, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chatValues, runByDaemon } from './chat-values.mjs';
+import { cameFrom, chatValues, runByDaemon } from './chat-values.mjs';
 
 const MAX_LINES = 200;
 const STATE = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'teach-ide', 'pair-programming');
@@ -842,17 +842,20 @@ function transcriptIds(path) {
 }
 
 /**
- * The session this one continues: named in its transcript, pair programming on,
- * and on the same repository. The repo check matters: a transcript also names
+ * The session this one continues: named in the daemon's record or in its transcript,
+ * pair programming on, and on the same repository. The record comes first: at the
+ * first prompt the transcript of a moved chat does not exist yet. The repo check matters: a transcript also names
  * the session that made a worktree, and that one is not a parent.
  */
 function findParent(sid, transcript, cwd) {
   if (!transcript) return '';
   // An exercise chat can run outside its exercise. In a fork only the saved values say which one it is.
   const exercise = runByDaemon(sid) && realDir(chatValues({ session_id: sid, transcript_path: transcript, cwd }).exercise);
+  const from = cameFrom(sid).replace(/[^\w.-]/g, '_');
+  if (from && rawSession(from)?.off) return ''; // turned off there: an older chat must not turn it on again
   let root = null;
-  for (const id of transcriptIds(transcript)) {
-    if (id === sid) continue;
+  for (const id of new Set([from, ...transcriptIds(transcript)])) {
+    if (!id || id === sid) continue;
     const s = loadSession(id);
     if (!s) continue;
     if (s.watch) { // the folder need not be a repository; a headless run must not take it over
@@ -882,8 +885,9 @@ function inherit(sid, ev) {
   if (!parent) return '';
   const s = loadSession(parent);
   adopt(sid, parent, s);
-  // A fork's parent may still be running, and the first prompt does not say whether this is a fork.
-  if (ev.source !== 'fork' && ev.hook_event_name !== 'UserPromptSubmit') stopLsp(parent, null);
+  // A fork's parent may still be running. The first prompt does not say whether this is a fork,
+  // and a fork that had to start the daemon calls itself a startup.
+  if (!runByDaemon(sid) && ev.source !== 'fork' && ev.hook_event_name !== 'UserPromptSubmit') stopLsp(parent, null);
   return parent;
 }
 
