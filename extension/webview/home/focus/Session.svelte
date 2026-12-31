@@ -96,7 +96,7 @@
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <li data-item={item.id} class={[item === next && 'here']} onkeydown={(event) => onKey(event, item)} oncontextmenu={(event) => itemMenu.onContext(event, menuItem(item))}>
         <span class="what">
-          {#if item.exercise}<button class="link" data-do="open" onclick={() => open(item)}>{item.exercise.title}</button>{:else}<span class="id">{item.id}</span>{/if}
+          {#if item.exercise}<button class="link" data-do="open" onclick={() => open(item)}>{item.exercise.title}</button>{:else}<button class="link id" data-do="open" aria-haspopup="menu" title={item.id} onclick={(event) => itemMenu.showUnder(menuItem(item), event.currentTarget)}>{item.id}</button>{/if}
           <span class="state {item.exercise?.coreState ?? ''}">{item.exercise ? STATE_NAMES[item.exercise.coreState] : 'not on this computer'}</span>
         </span>
         <span class="tools">

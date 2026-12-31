@@ -23,9 +23,12 @@ class ItemMenu {
     if (event.key !== 'ContextMenu' && !(event.key === 'F10' && event.shiftKey)) return false;
     event.preventDefault();
     event.stopPropagation();
-    const box = at.getBoundingClientRect();
-    this.show(item, box.left + 24, Math.min(box.bottom, box.top + 28), event.target as HTMLElement);
+    this.showUnder(item, at, event.target as HTMLElement);
     return true;
+  }
+  showUnder(item: MenuItem, at: HTMLElement, opener = at) {
+    const box = at.getBoundingClientRect();
+    this.show(item, box.left + 24, Math.min(box.bottom, box.top + 28), opener);
   }
   private show(item: MenuItem, x: number, y: number, opener: HTMLElement | null) { this.open = { ...item, x, y, opener }; }
   /** The keyboard goes back to where it was, unless the action went somewhere else. */

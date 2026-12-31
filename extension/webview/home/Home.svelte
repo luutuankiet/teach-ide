@@ -26,6 +26,7 @@
 
   // Only the menu asks, so the graph is not built before it opens.
   const graph = $derived(data && buildLearningGraph(data));
+  /** False only for an item of a session that is not on this computer. */
   const isOnMap = (id: string) => { const at = graph?.resolve(id); return !!at && !!graph?.node(at); };
   /** Where "Show on Map" was chosen: the way back. */
   let origin = $state.raw<{ page: PageId; isSearch: boolean; dir?: string } | null>(null);
@@ -62,8 +63,8 @@
     wanted = null;
     if (!exercise) notice = 'This exercise is not in the exercise home.';
     else if (action === 'pick') { changes.setPicked(itemIdOf(exercise), true); if (page.id !== 'map') go('exercises'); }
-    else if (isOnMap(itemIdOf(exercise))) showOnMap(itemIdOf(exercise), false, exercise.dir);
-    else notice = `"${exercise.title}" is not linked to the Map.`;
+    // The Map has every listed exercise, if only under "Not placed yet".
+    else showOnMap(itemIdOf(exercise), false, exercise.dir);
   }
 
   export function receive(message: ToHome) {
