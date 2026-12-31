@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A stand-in for `claude`, so the pane can be tested without an account.
-// STUB_PLAIN=1 prints like an ordinary program; otherwise it is a full screen one. STUB_LOG gets one JSON line per event.
+// STUB_PLAIN=1 prints like an ordinary program; otherwise it is a full screen one. STUB_LOG gets one JSON line per event. STUB_LINK_BASE makes its link one of another editor.
 // STUB_MODE names a file with one word: pass, long (a pass with a long message), retry, unreadable or slow (how a check ends), or signed-out.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -39,7 +39,7 @@ if (args.includes('-p')) {
 
 const plain = !!process.env.STUB_PLAIN;
 const target = path.join(process.cwd(), 'solution.py');
-const link = `\x1b]8;;${process.env.TEACH_IDE_LINK_BASE}?path=${encodeURIComponent(target)}&line=7\x1b\\\x1b[4;38;2;80;200;255msolution.py:7\x1b[0m\x1b]8;;\x1b\\`;
+const link = `\x1b]8;;${process.env.STUB_LINK_BASE || process.env.TEACH_IDE_LINK_BASE}?path=${encodeURIComponent(target)}&line=7\x1b\\\x1b[4;38;2;80;200;255msolution.py:7\x1b[0m\x1b]8;;\x1b\\`;
 const head = ['\x1b[1;38;2;217;119;87mStub Claude\x1b[0m', `\x1b[31mred \x1b[32mgreen \x1b[33myellow \x1b[34mblue\x1b[0m`, `Look at ${link} first.`];
 let typed = '';
 let scroll = 0;
