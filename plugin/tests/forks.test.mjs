@@ -245,6 +245,25 @@ for (const [name, key, source] of [
   });
 }
 
+for (const [name, leaked] of [['no variables', {}], ["another chat's variables", { ...vars(OTHER, other), TEACH_IDE_PAIR: '1' }]]) {
+  test(`/clear in a daemon session keeps the links and the exercise when the daemon has ${name}`, () => {
+    const watched = (id) => JSON.parse(readFileSync(join(base, '.claude/teach-ide/pair-programming/sessions', `${id}.json`), 'utf8')).root;
+    const [parent, fork, cleared, unpaired] = [newId(), newId(), newId(), newId()];
+    const env = { ...leaked, ...daemon(fork), CLAUDE_CODE_SESSION_ATTENDED: '0' }; // the job folder stays that of the fork
+    const clear = (id) => hook('pair', { hook_event_name: 'SessionStart', source: 'clear', session_id: id, cwd: repo }, env);
+    start(parent, vars(MINE, mine));
+    hook('pair', { hook_event_name: 'UserPromptSubmit', prompt: '/pair-programming on', session_id: parent, cwd: repo }, vars(MINE, mine));
+    jobRecord(fork, { forkParentSessionId: parent });
+    hook('pair', { hook_event_name: 'UserPromptSubmit', prompt: 'hi', session_id: fork, cwd: repo, transcript_path: join(base, 'none.jsonl') }, env);
+    clear(cleared);
+    assert.equal(watched(cleared), mine);
+    assert.equal(shown(reply(cleared, repo), env), link(MINE, mine));
+    hook('pair', { hook_event_name: 'UserPromptSubmit', prompt: '/pair-programming off', session_id: fork, cwd: repo }, env);
+    clear(unpaired);
+    assert.ok(!existsSync(join(base, '.claude/teach-ide/pair-programming/sessions', `${unpaired}.json`)));
+  });
+}
+
 for (const [name, event, stops] of [
   ['a fork found at its first prompt', { hook_event_name: 'UserPromptSubmit', prompt: 'hi' }, false],
   ['a resumed session', { hook_event_name: 'SessionStart', source: 'resume' }, true],

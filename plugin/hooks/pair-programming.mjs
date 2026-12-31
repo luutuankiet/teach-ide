@@ -53,7 +53,7 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { basename, delimiter, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cameFrom, chatValues, runByDaemon } from './chat-values.mjs';
+import { cameFrom, chatValues, inDaemon, jobSession, runByDaemon } from './chat-values.mjs';
 
 const MAX_LINES = 200;
 const STATE = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'teach-ide', 'pair-programming');
@@ -931,7 +931,12 @@ function sessionStart(sid, ev) {
   }
   // In a session of Claude Code's daemon the variables can name another chat's exercise.
   // What the conversation had on arrives through its transcript.
-  if (!asked || runByDaemon(sid)) return startSaved(sid, ev);
+  if (inDaemon(sid)) {
+    // After /clear an exercise chat goes on watching its exercise, as it does in a terminal.
+    const before = ev.source === 'clear' && loadSession(jobSession());
+    if (before?.watch && before.root === realDir(chatValues(ev).exercise)) return turnOnWatch(sid, before.root, { tutor: !before.plain });
+  }
+  if (!asked || inDaemon(sid)) return startSaved(sid, ev);
   // false = a claude proven to have no terminal: headless, or started from an
   // agent's shell, which inherits the variable. Not meant for it. null = the
   // owner was not found in ps; the variable is trusted then, because a launcher

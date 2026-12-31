@@ -2,7 +2,7 @@
 
 ## 0.4.1
 
-- File links keep working after you fork a chat in Claude Code with `/fork`, or move it to the agent view with the left arrow. Before, they could disappear, or open another editor or another exercise's file.
+- File links keep working after you fork a chat in Claude Code with `/fork`, or move it to the agent view with the left arrow. Before, they could disappear, or open another editor or another exercise's file. They also stay right when you then use `/clear`.
 - Pair programming goes on in the forked chat, with the right exercise. Before, it could stop or follow the exercise of another chat.
 - In the chat pane, a file link made by another editor, such as VSCodium, now opens in the editor you are using.
 

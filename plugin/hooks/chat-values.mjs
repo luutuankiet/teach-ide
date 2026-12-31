@@ -32,6 +32,21 @@ export function runByDaemon(sid) {
   return job.length >= 8 && text(sid).startsWith(job);
 }
 
+/**
+ * Is this session the daemon's in any way? `/clear` starts a new id in the same process,
+ * which keeps the job folder of the session it was started for.
+ */
+export function inDaemon(sid) {
+  return runByDaemon(sid) || Boolean(process.env.CLAUDE_JOB_DIR && process.env.CLAUDE_CODE_SESSION_ATTENDED === '0');
+}
+
+/** The session the job folder was made for, when values are saved for it. */
+export function jobSession() {
+  const job = basename(process.env.CLAUDE_JOB_DIR || '');
+  if (job.length < 8) return '';
+  try { return (readdirSync(SAVED).find((name) => name.startsWith(job) && name.endsWith('.json')) || '').slice(0, -5); } catch { return ''; }
+}
+
 function readSaved(sid) {
   if (!SESSION_ID.test(text(sid))) return null;
   try {
@@ -113,14 +128,15 @@ export function chatValues(event) {
   const sid = text(event.session_id);
   const own = { base: process.env.TEACH_IDE_LINK_BASE || '', exercise: process.env.TEACH_IDE_EXERCISE_DIR || '' };
   const saved = readSaved(sid);
-  if (!runByDaemon(sid)) {
+  if (!inDaemon(sid)) {
     if (saved && keepsSaved(saved)) return saved;
     // A job folder of another session: the variables came through some other chat, so keep them out of the files.
     if (!process.env.CLAUDE_JOB_DIR) save(sid, own);
     return own;
   }
   if (saved) return saved;
-  for (const id of ancestors(sid, text(event.transcript_path))) {
+  const before = runByDaemon(sid) ? ancestors(sid, text(event.transcript_path)) : [jobSession()]; // the second: after /clear
+  for (const id of before) {
     const found = readSaved(id);
     if (!found) continue;
     save(sid, { ...found, inherited: true }); // for the next replies, and for a fork of this fork
