@@ -1,7 +1,7 @@
 ---
 title: The extension
 covers: which file starts chats, draws the pane, lists exercises, runs a check or shows its result
-verified: 2026-12-30
+verified: 2026-12-31
 ---
 
 # The extension
@@ -71,6 +71,8 @@ One editor tab holds one Svelte app. The editor side sends the whole answer of `
 | practice colours of the map | the copied `map-practice.ts`, fed from each exercise's `byDay` |
 | search field in the header | `webview/home/search/`; `/` goes to it |
 | the exercise list: filters, topics, activity | `webview/home/exercises/`; `list.ts` has the rules, without page code |
+| the right-click menu of an exercise or a search result | `webview/home/shared/`: `item-menu.svelte.ts` opens it, `ItemMenu.svelte` has its entries |
+| the right-click menu of the exercise list in the side bar | `view/item/context` in `package.json`; `show` in `src/home/panel.ts` passes the choice to the page |
 | focus sessions, and the bar for picked exercises | `webview/home/focus/`; `changes.svelte.ts` sends the changes, `sessions.ts` has the rules, without page code |
 | steps, states and prompts of Roadmaps and Skills | `webview/home/roadmaps/`; the Skills page uses its outline and detail. The graph's places come from the copied `roadmap-graph.ts`, with one column in place of `dagre`; it scrolls and has no zoom |
 | parts that several pages use | `webview/home/shared/`; colours and buttons are in `webview/svelte-page.css` |
@@ -105,6 +107,15 @@ The page is built again each time, also when it is already open. It reads `view.
 - A step's state comes from the plugin, and `test/home-roadmaps.e2e.ts` compares every one with `teach brief --node`. One difference is meant: a skill marked by hand counts on the page, not in `teach brief`.
 - The tab keeps running while hidden, but messages to it are lost then. `panel.ts` sends the data again when it is shown.
 
+### From a found exercise to a focus session
+
+- **One menu.** Rows of the list, items of a focus session and all search results open the same menu, by right-click, Shift+F10 or the menu key. Shift + right-click leaves the editor's own menu. Without our menu on a search result, the editor's menu takes the keyboard and the results close.
+- An entry that cannot work stays in the menu, greyed, with the reason: "Not on this computer" or "Not linked to the Map". Roadmaps, their parts and skills have only Open and Show on Map.
+- **Show on Map** puts the item in `show` of the Map's `view`, for one use. The Map opens the branches around it, selects it, and turns "Hide done" off if that hid it, and says so. `origin` in `Home.svelte` is the way back; choosing a page in the navigation drops it.
+- **Picks** are one list, `changes.picks`, for the exercise list, the Map and the side bar. They are saved with the Map's `view`, so they outlast the tab. They hold the ids of the list. The graph may know a renamed exercise by another id, so the Map translates both ways.
+- **A choice in the side bar** may come before the home has its data. The page keeps it until the exercise is there, or until loading ends without it.
+- **Topics** fold. With more than 30 exercises shown in two or more topics they start closed; what the reader chose is saved in `groups` and wins. `folded` is how 0.4.1 and older saved it, and is still read.
+
 ### The map
 
 - **Marks.** Flags show the exercises of the active focus session, and on a branch how many of them are cleared. The orange ring is "You are here": the exercise with the latest `last`, or the closed branch around it.
@@ -114,6 +125,8 @@ The page is built again each time, also when it is already open. It reads `view.
 - **The legend** lists only what this page draws. When the page starts to pass `light` to the canvas (a lit path or route), add its colours back.
 
 ## Easy to miss
+
+- **The first start must not take the keyboard for the chat pane.** `setup.ts` calls `showQuietly()`, not `focus()`. The editor closes an open command list that loses the keyboard, and the command chosen in it never runs, without a message.
 
 - **The extension runs plugin code.** It imports `exercise-place.mjs`, `learner-core.mjs` and `home-data.mjs` from `plugin/skills/teach-ide/scripts/`. A change there changes both products.
 - **The plugin is inside the package.** `build.mjs` copies `plugin/` to `dist/plugin` without its tests. Chats load that copy with `--plugin-dir`.

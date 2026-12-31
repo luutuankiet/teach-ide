@@ -1,7 +1,7 @@
 ---
 title: Tests and the editor harness
 covers: how to run or write a test that clicks in a real editor or in a page of the exercise home, and which tests CI does not run
-verified: 2026-12-30
+verified: 2026-12-31
 ---
 
 # Tests
@@ -28,8 +28,14 @@ CHROMIUM_PATH=<chromium> node --experimental-strip-types --no-warnings test/home
 | `home.e2e.ts` | the frame: navigation, loading, problems, the saved view |
 | `map.e2e.ts` | the Map page |
 | `home-exercises.e2e.ts` | the exercise list, compared with `teach` |
+| `exercise-menu.e2e.ts` | the right-click menu in the list, the search and a focus session, by mouse and keyboard |
+| `exercise-path.e2e.ts` | from a found exercise to a saved focus session, by way of the Map |
+| `home-focus.e2e.ts` | the Focus page: changes, conflicts and picks |
 | `home-roadmaps.e2e.ts` | the Roadmaps and Skills pages, compared with `teach` |
 | `home-search.e2e.ts` | the search field, the jump to a result, searching again after new data |
+
+- A page sends `view` by itself 300 ms after a change. A check on the last message must skip it.
+- `home-exercises.e2e.ts` has a time limit for 1000 exercises. A busy computer can exceed it; look at the load before you look for a fault.
 
 ## The end-to-end tests
 
@@ -48,6 +54,7 @@ node --experimental-strip-types test/pane.e2e.ts <editor folder> teach-ide.vsix 
 | `result.e2e.ts` | the result page and its fallbacks | a sample folder with exercises |
 | `help.e2e.ts` | the help page, every way in and its buttons | a sample folder with exercises |
 | `files.e2e.ts` | the Files view, and the side bar opening by itself | a sample folder with exercises |
+| `home-path-editor.e2e.ts` | the same path in a real editor, up to the saved file; folding topics; the menu in the side bar | |
 | `home-editor.e2e.ts` | the exercise home: its pages, database thread, saved files, file watchers, window reload, and a learner without data | |
 
 ## The harness, `extension/test/editor.ts`
