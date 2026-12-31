@@ -31,14 +31,14 @@ Claude can write code faster than you can understand it. When you meet something
 
 The exercise home is a tab that shows all your exercises and what you have learned. Press `Ctrl+Shift+P` and run **Open Exercise Home**, or point at the exercise list and press the home button above it.
 
-![The Exercises page: progress, the last 26 weeks, and exercises grouped by topic](docs/images/home-exercises.png)
+![The Exercises page: progress, the last 26 weeks, and short rows with one topic open and the others closed](docs/images/home-exercises.png)
 
-- **Exercises:** your progress, the last 26 weeks, and every exercise by topic. Open, check or chat about one, or mark it as done yourself.
-- **Map:** your skills and exercises as a map with branches. An orange ring shows the exercise you worked on last. You can drag items to another place.
+- **Exercises:** your progress, the last 26 weeks, and every exercise by topic. Right-click one to open it, check it, chat about it, show it on the Map, pick it for a focus session, or mark it as done yourself. With more than 30 exercises in two or more topics, the topics start closed.
+- **Map:** your skills and exercises as a map with branches. An orange ring shows the exercise you worked on last. You can drag items to another place, and pick exercises for a focus session.
 - **Roadmaps:** the steps of each learning plan, and which ones you have passed.
 - **Skills:** a list of skills and how much you have practiced each one. You start with a ready-made list.
 - **Focus:** a short list of exercises to work on now, with a name and notes.
-- **Search:** press `/` and type a word. It looks through exercises, skills and roadmaps.
+- **Search:** press `/` and type a word. It looks through exercises, skills and roadmaps. Right-click a result to show it on the Map.
 
 ![The Map page: skills as branches, with flags for the focus session and a ring around the latest exercise](docs/images/home-map.png)
 
@@ -48,7 +48,7 @@ The exercise home is a tab that shows all your exercises and what you have learn
 
 ![The Focus page: an active session with its exercises and notes](docs/images/home-focus.png)
 
-![Search results for "load twice" from exercises, skills and a roadmap](docs/images/home-search.png)
+![Search results for "join", with the right-click menu open on the exercise "Inner join"](docs/images/home-search.png)
 
 The home works offline. Checks and chats need Claude. Everything is saved in files on your computer:
 

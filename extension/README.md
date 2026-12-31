@@ -2,7 +2,7 @@
 
 Learn while you work with [Claude Code](https://code.claude.com/docs/en/overview). When you meet something you are not sure about, ask for a small exercise on it. Solve it in your own editor, let Claude check your answer, and talk about the result in a chat beside your code.
 
-![The exercise list and the Files view on the left, an exercise in the middle and a Claude Code chat on the right](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.4.1/docs/images/overview.png)
+![The exercise list and the Files view on the left, an exercise in the middle and a Claude Code chat on the right](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.5.0/docs/images/overview.png)
 
 ## What you get
 
@@ -14,16 +14,18 @@ Learn while you work with [Claude Code](https://code.claude.com/docs/en/overview
 - **Copy by highlighting.** Highlight text in the chat and press **Copy** on the card.
 - **Zoom and scroll with buttons.** They sit beside the chat, and the zoom is kept.
 - **Keep your chats.** With tmux they keep running after you close the editor. Without it, you can resume them.
-- **See how far you are.** Run **Open Exercise Home** for one tab with your progress, a map of your skills, your roadmaps, focus sessions and a search. It works offline.
+- **See how far you are.** Run **Open Exercise Home** for one tab with your progress, a map of your skills, your roadmaps, focus sessions and a search. Right-click an exercise there to open it, check it, show it on the Map or pick it for a focus session. It works offline.
 - **See what to learn next.** Your learning roadmaps show in the left panel too, read-only.
 
-![The exercise list with a row that leads back to the project, the Files view under it, and the exercise file open beside them](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.4.1/docs/images/files.png)
+![The exercise list with a row that leads back to the project, the Files view under it, and the exercise file open beside them](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.5.0/docs/images/files.png)
 
-![The Exercises page: progress, the last 26 weeks, and exercises grouped by topic](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.4.1/docs/images/home-exercises.png)
+![The Exercises page: progress, the last 26 weeks, and short rows with one topic open and the others closed](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.5.0/docs/images/home-exercises.png)
 
-![The Map page: skills as branches, with flags for the focus session and a ring around the latest exercise](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.4.1/docs/images/home-map.png)
+![Search results for "join", with the right-click menu open on the exercise "Inner join"](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.5.0/docs/images/home-search.png)
 
-![The result page after a check: Passed, a short message from Claude, and confetti](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.4.1/docs/images/verdict.png)
+![The Map page: skills as branches, with flags for the focus session and a ring around the latest exercise](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.5.0/docs/images/home-map.png)
+
+![The result page after a check: Passed, a short message from Claude, and confetti](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.5.0/docs/images/verdict.png)
 
 ## Set up
 
@@ -35,7 +37,7 @@ Run **Check my setup** at any time to see what is missing.
 
 Stuck, or not sure what to do? Run **How exercises work**, or press the question mark above the list.
 
-![The setup guide](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.4.1/docs/images/walkthrough.png)
+![The setup guide](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.5.0/docs/images/walkthrough.png)
 
 The extension asks once before it installs its Claude Code plugin. It never edits your `~/.claude/settings.json`.
 

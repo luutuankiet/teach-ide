@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0
+
+- Right-click an exercise in the exercise home to open it, check it, chat about it, show it on the Map or in the side bar, pick it for a focus session, or mark it as done. This works in the list, in a focus session and in the search results. `Shift+F10` and the menu key open the menu too.
+- Skills and roadmaps in the search results have a menu with Open and Show on Map.
+- The exercise list in the side bar has Show on Map, Pick for a Focus Session and Mark Done in its menu.
+- Show on Map selects the exercise on the Map and opens the branches around it. A button takes you back to where you were.
+- You can pick exercises on the Map and save them as a focus session there. The list, the Map and the side bar share the same picks.
+- Rows in the exercise list are shorter, and the name of a topic stays in view while you scroll.
+- With more than 30 exercises in two or more topics, the topics start closed. "Expand all" and "Collapse all" change every topic.
+- The chat pane no longer takes the keyboard when teach-ide starts for the first time.
+
 ## 0.4.1
 
 - File links keep working after you fork a chat in Claude Code with `/fork`, or move it to the agent view with the left arrow. Before, they could disappear, or open another editor or another exercise's file. They also stay right when you then use `/clear`.
