@@ -23,7 +23,7 @@ export function chatEnv(spec: { kind: Kind; linkBase: string; exercise?: string;
 
 /** The environment without what belongs to another Claude session, another tmux or this editor. */
 export function cleanEnv(env: NodeJS.ProcessEnv): Record<string, string> {
-  const foreign = /^(CLAUDECODE|CLAUDE_CODE_(ENTRYPOINT|SSE_PORT|SESSION_ID|CHILD_SESSION)|TEACH_IDE_|GMD_|PAIR_PROGRAMMING_|TMUX|VSCODE_|ELECTRON_|NODE_OPTIONS$)/;
+  const foreign = /^(CLAUDECODE|CLAUDE_JOB_DIR$|CLAUDE_CODE_(ENTRYPOINT|SSE_PORT|SESSION_ID|CHILD_SESSION)|TEACH_IDE_|GMD_|PAIR_PROGRAMMING_|TMUX|VSCODE_|ELECTRON_|NODE_OPTIONS$)/;
   return Object.fromEntries(Object.entries(env).filter((e): e is [string, string] => e[1] !== undefined && !foreign.test(e[0])));
 }
 

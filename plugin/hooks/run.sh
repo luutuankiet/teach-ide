@@ -32,11 +32,23 @@ start() {
   ELECTRON_RUN_AS_NODE=1 exec "$TEACH_IDE_NODE" "$1" 2>/dev/null
 }
 
+# A session of Claude Code's daemon can lack the variables; chat-values.mjs then finds saved ones.
+fork_has_work() {
+  [ -n "$CLAUDE_JOB_DIR" ] || return 1
+  for file in "${XDG_CACHE_HOME:-$HOME/.cache}"/teach-ide/chats/*.json; do
+    [ -f "$file" ] && return 0
+  done
+  return 1
+}
+
+# The daemon can also have the variable of a grading chat that is not this one.
+grading() { [ -n "$TEACH_IDE_GRADER" ] && [ -z "$CLAUDE_JOB_DIR" ]; }
+
 case "$1" in
-  links) [ -n "$TEACH_IDE_LINK_BASE" ] || exit 0; script=links.mjs ;;
+  links) [ -n "$TEACH_IDE_LINK_BASE" ] || fork_has_work || exit 0; script=links.mjs ;;
   exercise) [ -n "$TEACH_IDE_EXERCISE_DIR$TEACH_IDE_CHAT_NOTE" ] || exit 0; script=exercise-context.mjs ;;
-  pair) [ -z "$TEACH_IDE_GRADER" ] || exit 0; script=pair-programming.mjs ;;
-  tool) [ -z "$TEACH_IDE_GRADER" ] || exit 0; script=pair-programming.mjs ;;
+  pair) ! grading || exit 0; script=pair-programming.mjs ;;
+  tool) ! grading || exit 0; script=pair-programming.mjs ;;
   *) exit 0 ;;
 esac
 [ "$1" = tool ] || start "${0%/*}/$script"

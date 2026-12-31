@@ -17,6 +17,7 @@
 import { appendFileSync, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
+import { chatValues, runByDaemon } from './chat-values.mjs';
 import { exerciseRoot, findRepo, gitRoot, inside, projectFolders, readRoot, realPath } from './exercise-root.mjs';
 
 const LIMIT = 9_900; // JavaScript counts a string as Claude Code does: an emoji is two
@@ -210,8 +211,9 @@ function forgetNote() {
 try {
   const event = JSON.parse(readFileSync(0, 'utf8'));
   forgetNote();
-  const note = chatNote(event.source);
-  const folder = process.env.TEACH_IDE_EXERCISE_DIR;
+  // In a session of Claude Code's daemon the note was meant for another chat.
+  const note = runByDaemon(event.session_id) ? '' : chatNote(event.source);
+  const folder = chatValues(event).exercise;
   let repoText = '';
   try {
     if (folder) repoText = repoContext(folder, event.cwd || process.cwd(), LIMIT - note.length - 2);

@@ -1,7 +1,8 @@
 // Turns code references in Claude's replies into links that open in the editor.
 //
 // MessageDisplay hook, started by run.sh only where the teach-ide extension set
-// TEACH_IDE_LINK_BASE: in its chats and in the editor's own terminals. It changes what is
+// TEACH_IDE_LINK_BASE: in its chats and in the editor's own terminals, and in their forks.
+// At SessionStart it only saves what a fork will need (chat-values.mjs). It changes what is
 // shown, never the transcript. A plain path (`src/app.py:22`, `/etc/hosts`), a
 // file name only one file has, and a symbol in backticks with one definition
 // become links to <base>?path=<absolute path>&line=N&endLine=M.
@@ -23,9 +24,10 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, extname, isAbsolute, join, normalize } from 'node:path';
+import { chatValues, sweepChats } from './chat-values.mjs';
 import { exerciseRoot, findRepo, gitRoot, inside, isDir, newPlace, projectFolders, readMoves, readRoot, realPath } from './exercise-root.mjs';
 
-const BASE = process.env.TEACH_IDE_LINK_BASE || '';
+let BASE = ''; // set once, at the end of this file
 const STATE = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'teach-ide', 'links');
 const WAIT_MS = 2500;
 const STATE_MAX_AGE_MS = 3600_000;
@@ -37,12 +39,12 @@ const SKIP_DIRS = new Set(['node_modules', '__pycache__', 'venv']);
 // ---------- where to look ----------
 
 class Workspace {
-  constructor(cwd) {
+  constructor(cwd, chatExercise) {
     this.moves = null;
     this.oldCwd = cwd;
     this.cwd = isDir(cwd) ? cwd : this.moved([cwd]) || cwd;
     const repo = gitRoot(this.cwd);
-    const exercise = process.env.TEACH_IDE_EXERCISE_DIR || exerciseRoot(this.cwd, repo);
+    const exercise = chatExercise || exerciseRoot(this.cwd, repo);
     this.exercise = exercise && isDir(exercise) ? exercise : null;
     const origin = this.exercise && readRoot(this.exercise);
     this.outer = this.exercise ? (origin ? findRepo(origin, repo) : repo) : null;
@@ -371,7 +373,7 @@ function putState(ev, index, state) {
   renameSync(`${path}.${process.pid}`, path);
 }
 
-function display(ev) {
+function display(ev, exercise) {
   const text = ev.delta || '';
   const index = ev.index || 0;
   if (index === 0) sweep();
@@ -380,7 +382,7 @@ function display(ev) {
   const prose = state ? proseLines(state, lines) : [];
   putState(ev, index, state); // before the slow part: the next batch is waiting
   if (!state || !text.trim()) return text;
-  const space = new Workspace(ev.cwd || process.cwd());
+  const space = new Workspace(ev.cwd || process.cwd(), exercise);
   const symbols = space.resolveSymbols(symbolNames(prose.map((i) => lines[i])));
   for (const i of prose) lines[i] = rewriteLine(space, lines[i], symbols);
   return lines.join('\n');
@@ -388,8 +390,11 @@ function display(ev) {
 
 try {
   const ev = JSON.parse(readFileSync(0, 'utf8'));
+  const { base, exercise } = chatValues(ev);
+  BASE = base;
+  if (ev.hook_event_name === 'SessionStart') sweepChats();
   if (BASE && ev.hook_event_name === 'MessageDisplay') {
-    const shown = display(ev);
+    const shown = display(ev, exercise);
     if (shown !== (ev.delta || '')) {
       process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'MessageDisplay', displayContent: shown } }));
     }

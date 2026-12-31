@@ -53,6 +53,7 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { basename, delimiter, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { chatValues, runByDaemon } from './chat-values.mjs';
 
 const MAX_LINES = 200;
 const STATE = join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'), 'teach-ide', 'pair-programming');
@@ -238,9 +239,9 @@ function repoHides(root, cwd) {
  * watch mode on TEACH_IDE_EXERCISE_DIR or on cwd itself, so an editor opened on
  * an ignored or git-less folder still gets the user's edits reported.
  */
-function turnOn(sid, cwd) {
+function turnOn(sid, cwd, ev) {
   const root = tryGit(cwd, ['rev-parse', '--show-toplevel']);
-  const asked = process.env[WATCH_VAR];
+  const asked = chatValues(ev).exercise;
   const away = root ? repoHides(root, cwd) : 'it is not inside a git repository';
   if (asked || away) {
     const folder = asked && isAbsolute(asked) ? asked : cwd;
@@ -879,7 +880,8 @@ function inherit(sid, ev) {
   if (!parent) return '';
   const s = loadSession(parent);
   adopt(sid, parent, s);
-  if (ev.source !== 'fork') stopLsp(parent, null); // a fork's parent may still be running
+  // A fork's parent may still be running, and the first prompt does not say whether this is a fork.
+  if (ev.source !== 'fork' && ev.hook_event_name !== 'UserPromptSubmit') stopLsp(parent, null);
   return parent;
 }
 
@@ -917,11 +919,13 @@ function resume(sid, s, parent) {
 
 function sessionStart(sid, ev) {
   const asked = process.env.TEACH_IDE_PAIR === '1' ? process.env[WATCH_VAR] : '';
-  if (!asked) return startSaved(sid, ev);
   // The agent's own shells must not start pairing in a claude they start.
-  if (process.env.CLAUDE_ENV_FILE) {
+  if (asked && process.env.CLAUDE_ENV_FILE) {
     try { appendFileSync(process.env.CLAUDE_ENV_FILE, 'unset TEACH_IDE_PAIR\n'); } catch { /* the terminal check remains */ }
   }
+  // In a session of Claude Code's daemon the variables can name another chat's exercise.
+  // What the conversation had on arrives through its transcript.
+  if (!asked || runByDaemon(sid)) return startSaved(sid, ev);
   // false = a claude proven to have no terminal: headless, or started from an
   // agent's shell, which inherits the variable. Not meant for it. null = the
   // owner was not found in ps; the variable is trusted then, because a launcher
@@ -1052,14 +1056,14 @@ function handle(ev) {
     const w = COMMAND_WATCH.exec(ev.prompt || '');
     if (w) return watchByHand(sid, w[1], ev.cwd || process.cwd());
     const m = COMMAND.exec(ev.prompt || '');
-    if (m) return (m[1] || 'on').toLowerCase() === 'off' ? turnOff(sid) : turnOn(sid, ev.cwd || process.cwd());
+    if (m) return (m[1] || 'on').toLowerCase() === 'off' ? turnOff(sid) : turnOn(sid, ev.cwd || process.cwd(), ev);
   }
   if (event === 'PreToolUse' && tool === 'Bash') {
     if (MARKER_RESEND.test(input.command || '')) return resend(sid);
     const w = MARKER_WATCH.exec(input.command || '');
     if (w) return watchByHand(sid, w[1], ev.cwd || process.cwd());
     const m = MARKER.exec(input.command || '');
-    if (m) return m[1] === 'off' ? turnOff(sid) : turnOn(sid, ev.cwd || process.cwd());
+    if (m) return m[1] === 'off' ? turnOff(sid) : turnOn(sid, ev.cwd || process.cwd(), ev);
     const l = LSP_MARKER.exec(input.command || '');
     if (l) return startLsp(sid, l[1]);
   }
