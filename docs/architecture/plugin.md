@@ -25,7 +25,9 @@ verified: 2026-12-30
 - a session started in a terminal uses its own variables and saves them in `teach-ide/chats/` in the cache folder;
 - a session of the daemon uses the saved values of the nearest session named in the `derived-from` record of its transcript. If there are none, it uses its variables, and the exercise only when the session runs inside it.
 
-`CLAUDE_JOB_DIR` tells the two apart. It is not documented. If Claude Code stops setting it, every session counts as started in a terminal, so forks lose their links again and nothing else changes.
+`CLAUDE_JOB_DIR` tells the two apart. It is not documented. If Claude Code stops setting it, every session counts as started in a terminal, so new forks lose their links again.
+
+Values that are already saved are safe from that. A session with `CLAUDE_CODE_SESSION_ATTENDED=0` keeps them, and one with `1`, which is a terminal, takes its own variables. If that variable is missing too, a fork keeps what it inherited. A fork resumed in a terminal of another editor window then keeps the links of the first window.
 
 ## Why a hook may say nothing
 

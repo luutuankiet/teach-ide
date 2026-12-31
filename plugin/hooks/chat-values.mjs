@@ -9,7 +9,8 @@
 //
 // CLAUDE_JOB_DIR tells the two apart. It is not documented: Claude Code 2.1.358 sets it to
 // a folder named after the first part of the session id, in daemon sessions only. If that
-// changes, a session counts as started in a terminal and uses its environment.
+// changes, a session counts as started in a terminal and uses its environment, except that
+// values already saved for it are kept when they may be better: see `keepsSaved`.
 
 import { closeSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -34,9 +35,21 @@ export function runByDaemon(sid) {
 function readSaved(sid) {
   if (!SESSION_ID.test(text(sid))) return null;
   try {
-    const { base, exercise } = JSON.parse(readFileSync(savedFile(sid), 'utf8'));
-    return text(base) ? { base, exercise: text(exercise) } : null;
+    const { base, exercise, inherited } = JSON.parse(readFileSync(savedFile(sid), 'utf8'));
+    return text(base) ? { base, exercise: text(exercise), inherited: inherited === true } : null;
   } catch { return null; }
+}
+
+/**
+ * Does a session that does not look like the daemon's still keep its saved values?
+ * Claude Code 2.1.358 also sets CLAUDE_CODE_SESSION_ATTENDED: 1 in a terminal, 0 in the
+ * daemon. In a terminal the environment is right, also for a fork resumed in another
+ * editor window. Without that variable the two look the same, and a fork keeps what it
+ * inherited: links that open the window it came from are better than another chat's.
+ */
+function keepsSaved(saved) {
+  const attended = process.env.CLAUDE_CODE_SESSION_ATTENDED;
+  return attended === '0' || (attended !== '1' && saved.inherited);
 }
 
 /** Saves values for a session. An empty one never replaces a saved one. */
@@ -44,8 +57,8 @@ function save(sid, values) {
   if (!values.base || !SESSION_ID.test(text(sid))) return;
   try {
     const old = readSaved(sid);
-    const next = { base: values.base, exercise: values.exercise || old?.exercise || '' };
-    const isSame = old && old.base === next.base && old.exercise === next.exercise;
+    const next = { base: values.base, exercise: values.exercise || old?.exercise || '', inherited: values.inherited === true };
+    const isSame = old && old.base === next.base && old.exercise === next.exercise && old.inherited === next.inherited;
     if (isSame && Date.now() - statSync(savedFile(sid)).mtimeMs < DAY_MS) return;
     mkdirSync(SAVED, { recursive: true });
     const draft = `${savedFile(sid)}.${process.pid}`;
@@ -79,17 +92,18 @@ function ancestors(sid, transcript) {
 export function chatValues(event) {
   const sid = text(event.session_id);
   const own = { base: process.env.TEACH_IDE_LINK_BASE || '', exercise: process.env.TEACH_IDE_EXERCISE_DIR || '' };
+  const saved = readSaved(sid);
   if (!runByDaemon(sid)) {
+    if (saved && keepsSaved(saved)) return saved;
     // A job folder of another session: the variables came through some other chat, so keep them out of the files.
     if (!process.env.CLAUDE_JOB_DIR) save(sid, own);
     return own;
   }
-  const saved = readSaved(sid);
   if (saved) return saved;
   for (const id of ancestors(sid, text(event.transcript_path))) {
     const found = readSaved(id);
     if (!found) continue;
-    save(sid, found); // for the next replies, and for a fork of this fork
+    save(sid, { ...found, inherited: true }); // for the next replies, and for a fork of this fork
     return found;
   }
   const folder = own.exercise && realPath(own.exercise);

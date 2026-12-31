@@ -81,6 +81,52 @@ test('without CLAUDE_JOB_DIR, or with one of another session, the environment co
   assert.equal(readFileSync(join(chats, `${parent}.json`), 'utf8'), saved, 'less never replaces more');
 });
 
+/** A fork that has its parent's values already. Returns its id. */
+function knownFork(values = vars(MINE, mine)) {
+  const [parent, fork] = [newId(), newId()];
+  start(parent, values);
+  shown(reply(fork, repo, transcript(fork, parent)), daemon(fork));
+  return fork;
+}
+const ATTENDED = 'CLAUDE_CODE_SESSION_ATTENDED';
+
+for (const [name, marks] of [
+  ['CLAUDE_JOB_DIR is gone', () => ({})],
+  ['CLAUDE_JOB_DIR is gone and nobody attends', () => ({ [ATTENDED]: '0' })],
+  ['CLAUDE_JOB_DIR has another form', () => ({ CLAUDE_JOB_DIR: join(base, 'jobs/job-000001'), [ATTENDED]: '0' })],
+]) {
+  test(`a fork keeps the values it inherited when ${name}`, () => {
+    const fork = knownFork();
+    const file = join(chats, `${fork}.json`);
+    const saved = readFileSync(file, 'utf8');
+    const leaked = { ...vars(OTHER, other), ...marks() };
+    start(fork, leaked);
+    assert.equal(shown(reply(fork, repo), leaked), link(MINE, mine));
+    assert.equal(readFileSync(file, 'utf8'), saved);
+    assert.equal(shown(reply(fork, repo), daemon(fork)), link(MINE, mine));
+  });
+}
+
+test("a fork of a chat without an exercise does not get another chat's", () => {
+  const fork = knownFork(vars(MINE));
+  assert.equal(shown(reply(fork, repo), vars(OTHER, other)), null);
+});
+
+test('a fork resumed in a terminal of another window takes that window, and its forks do too', () => {
+  const [fork, second] = [knownFork(), newId()];
+  const terminal = { ...vars(OTHER, other), [ATTENDED]: '1' };
+  start(fork, terminal);
+  assert.equal(shown(reply(fork, repo), terminal), link(OTHER, other));
+  assert.equal(shown(reply(second, repo, transcript(second, fork)), daemon(second)), link(OTHER, other));
+});
+
+test('a chat of its own takes a new window also without that mark, but not from the daemon', () => {
+  const id = newId();
+  start(id, vars(MINE, mine));
+  assert.equal(shown(reply(id, repo), { ...vars(OTHER, other), [ATTENDED]: '0' }), link(MINE, mine));
+  assert.equal(shown(reply(id, repo), vars(OTHER, other)), link(OTHER, other));
+});
+
 test('damaged files and a folder that cannot be written leave the reply as before', () => {
   const [parent, fork] = [newId(), newId()];
   mkdirSync(chats, { recursive: true });
@@ -100,7 +146,7 @@ test('replies shown at the same time leave one whole file', async () => {
     run.stdin.end(JSON.stringify(reply(id, repo)));
   })));
   assert.deepEqual(readdirSync(chats).filter((name) => name.startsWith(id)), [`${id}.json`]);
-  assert.deepEqual(JSON.parse(readFileSync(join(chats, `${id}.json`), 'utf8')), { base: MINE, exercise: mine });
+  assert.deepEqual(JSON.parse(readFileSync(join(chats, `${id}.json`), 'utf8')), { base: MINE, exercise: mine, inherited: false });
 });
 
 test("a fork gets neither another chat's note nor its repository", () => {
