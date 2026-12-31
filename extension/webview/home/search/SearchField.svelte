@@ -2,6 +2,7 @@
 <script lang="ts">
   import { MAX_QUERY, type Found, type FromHome, type Hit, type Target } from '../../../src/home/messages';
   import type { HomeExercise } from '../../../src/home/data';
+  import { roadmapNodeId } from '../../../src/lib/web/src/lib/learning-graph';
   import { itemIdOf } from '../focus/sessions';
   import { itemMenu, type MenuItem } from '../shared/item-menu.svelte';
   import { KINDS, STATES, parts } from './words';
@@ -49,7 +50,7 @@
   function menuItem(hit: Hit | undefined): MenuItem | undefined {
     if (!hit) return;
     const shared = { title: hit.title, from: 'search' as const, send, onLeave: () => { isOpen = false; } };
-    if (hit.kind !== 'exercise') return { ...shared, id: hit.id, exercise: null, open: () => choose(hit) };
+    if (hit.kind !== 'exercise') return { ...shared, id: hit.kind === 'roadmap' ? roadmapNodeId(hit.id) : hit.id, exercise: null, open: () => choose(hit) };
     const exercise = exercises.find(({ dir }) => dir === hit.id);
     return exercise && { ...shared, id: itemIdOf(exercise), exercise };
   }
