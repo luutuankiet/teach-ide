@@ -127,8 +127,8 @@ try {
   await treeMenu(/count.up/i, 'Pick');
   await clickEntry('Pick');
   await until('the pick from the sidebar', async () => /1 exercise picked/.test(await frame.locator('body').innerText()), 15_000);
-  await treeMenu(/skip.a.turn/i, 'Mark done');
-  await clickEntry('Mark done');
+  await treeMenu(/skip.a.turn/i, 'Mark Done');
+  await clickEntry('Mark Done');
   const attempts = path.join(workspace, 'teaching-exercises/loops/04-skip-a-turn/.grade/attempts.jsonl');
   await until('the mark on disk', async () => readFileSync(attempts, 'utf8').includes('manual-complete'), 15_000);
   console.log('ok: Pick and Mark done from the sidebar');
