@@ -42,7 +42,7 @@ test('an exercise graded in one project shows in the brief of another', () => {
   const dir = exercise(blog, 'loops/01-sum');
   assert.equal(teach(['verdict', 'pass', '--exercise', dir, '--message', 'good'], blog).code, 0);
   assert.deepEqual(JSON.parse(readFileSync(recordOf(dir), 'utf8')), { version: 1, path: dir, openFiles: [] });
-  assert.match(teach(['brief']).out, /1 exercises, 1 passed[^]*PASSED\n {2}loops\/01-sum \(core, passed 20/);
+  assert.match(teach(['brief']).out, /1 exercises, 1 passed[^]*PASSED\n {2}Sum loops\/01-sum \(core, passed 20/);
 });
 
 test('a brief remembers what the editor graded, and teach new what it made', () => {
@@ -51,7 +51,7 @@ test('a brief remembers what the editor graded, and teach new what it made', () 
   teach(['new', '--project', blog, '--new', 'loops/02-made'], blog);
   const { out } = teach(['brief']);
   assert.match(out, /2 exercises, 1 passed/);
-  assert.match(out, /NOT STARTED[^\n]*\n {2}loops\/02-made/);
+  assert.match(out, /NOT STARTED[^\n]*\n {2}Made loops\/02-made/);
 });
 
 test('an existing record keeps its open files, and writers at once leave whole files', async () => {
@@ -101,8 +101,8 @@ test('each exercise has one clear state', () => {
   assert.match(out, /06-twice \(core, 1 try, no pass, last 2026-01-06\)/);
   assert.match(out, /07-no-time \(core, passed on an unknown day\)/);
   const brief = teach(['brief']).out;
-  assert.match(brief, /IN PROGRESS[^\n]*\n {2}a\/06-twice[^\n]*\n {2}a\/02-trying/);
-  assert.match(brief, /NOT STARTED[^\n]*\n {2}a\/0[15]/);
+  assert.match(brief, /IN PROGRESS[^\n]*\n {2}Twice a\/06-twice[^\n]*\n {2}Trying a\/02-trying/);
+  assert.match(brief, /NOT STARTED[^\n]*\n {2}\w+ a\/0[15]/);
 });
 
 test('the skills list counts exercises with no roadmap', () => {
