@@ -18,7 +18,7 @@ something is implemented.
 |---|---|---|
 | [The extension](../../../docs/architecture/extension.md) | which file starts chats, draws the pane, lists exercises, runs a check or shows its result | 2026-12-31 |
 | [The Claude Code plugin and its hooks](../../../docs/architecture/plugin.md) | which hook runs when, why a hook stayed silent, and where the exercise and pair programming skills live | 2026-12-30 |
-| [Tests and the editor harness](../../../docs/architecture/tests.md) | how to run or write a test that clicks in a real editor or in a page of the exercise home, and which tests CI does not run | 2026-12-31 |
+| [Tests and the editor harness](../../../docs/architecture/tests.md) | how to run or write a test that clicks in a real editor or in a page of the exercise home, and which tests CI does not run | 2027-01-01 |
 
 <!-- END GENERATED INDEX -->
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0
+
+- A new exercise has no README. Its story, goal and links are in the comment at the top of the file you edit. Update the extension and the teach-ide plugin together: an older extension shows no task text for a new exercise.
+- "Open README" on an exercise without a README goes to the top of its file, where the task is.
+- An exercise can name the file to open in its card, `.grade/lesson.json`.
+- Older exercises with a README work as before.
+
 ## 0.6.0
 
 - Search in the exercise home finds an exercise by its name first. Type its title, its folder name, its number and title, or paste an id such as `ex:joins/02-left-join`.

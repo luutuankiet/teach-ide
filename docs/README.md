@@ -17,7 +17,7 @@ something is implemented.
 |---|---|---|
 | [The extension](architecture/extension.md) | which file starts chats, draws the pane, lists exercises, runs a check or shows its result | 2026-12-31 |
 | [The Claude Code plugin and its hooks](architecture/plugin.md) | which hook runs when, why a hook stayed silent, and where the exercise and pair programming skills live | 2026-12-30 |
-| [Tests and the editor harness](architecture/tests.md) | how to run or write a test that clicks in a real editor or in a page of the exercise home, and which tests CI does not run | 2026-12-31 |
+| [Tests and the editor harness](architecture/tests.md) | how to run or write a test that clicks in a real editor or in a page of the exercise home, and which tests CI does not run | 2027-01-01 |
 
 ## Traps
 
@@ -39,7 +39,7 @@ Simply true, and expensive to re-derive.
 | page | summary | verified |
 |---|---|---|
 | [Releasing](reference/releasing.md) | the screenshots, README updates and version numbers a release needs before its tag is pushed | 2026-12-30 |
-| [Files shared with gh-md-editor](reference/shared-formats.md) | which folders, files and settings both products read, who writes the map files, and the two source files never to edit here | 2026-12-30 |
+| [Files shared with gh-md-editor](reference/shared-formats.md) | which folders, files and settings both products read, who writes the map files, and the two source files never to edit here | 2027-01-01 |
 | [Screenshots of the interface](reference/ui-screenshots.md) | how to photograph the real editor without a screen, as evidence for a change | 2026-12-30 |
 
 ## Decisions

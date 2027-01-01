@@ -1,7 +1,7 @@
 ---
 title: Tests and the editor harness
 covers: how to run or write a test that clicks in a real editor or in a page of the exercise home, and which tests CI does not run
-verified: 2026-12-31
+verified: 2027-01-01
 ---
 
 # Tests
@@ -53,6 +53,7 @@ node --experimental-strip-types test/pane.e2e.ts <editor folder> teach-ide.vsix 
 | `exercises.e2e.ts` | lists, checks, setup | a sample folder with exercises |
 | `result.e2e.ts` | the result page and its fallbacks | a sample folder with exercises |
 | `help.e2e.ts` | the help page, every way in and its buttons | a sample folder with exercises |
+| `one-file.e2e.ts` | an exercise without a README, made by the plugin's own command: its top comment, and Open README | a folder with `ex.py` and `check.py` |
 | `files.e2e.ts` | the Files view, and the side bar opening by itself | a sample folder with exercises |
 | `home-path-editor.e2e.ts` | the same path in a real editor, up to the saved file; folding topics; the menu in the side bar | |
 | `home-editor.e2e.ts` | the exercise home: its pages, database thread, saved files, file watchers, window reload, and a learner without data | |

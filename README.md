@@ -8,7 +8,8 @@ Claude can write code faster than you can understand it. When you meet something
 
 ## What you get
 
-- **Practice what you just met.** Ask for an exercise about a topic, or about a choice in the code you are working on. It appears in the list on the left, with instructions and a file to complete.
+- **Practice what you just met.** Ask for an exercise about a topic, or about a choice in the code you are working on. It appears in the list on the left, as a file to complete.
+- **Read the task where you work.** The story, the goal and the links are at the top of the file you edit. To get back there, right-click the exercise and choose **Open README**. Older exercises keep their README.
 - **Work on one thing at a time.** Click an exercise and the window reopens with only that exercise. The Files view under the list shows its files and hides the solution. "Back to" at the top of the list returns to your project. To stay in the same window, set `teachIde.reopenWindow` to `false`.
 - **Know if you got it.** Press **Check solution**, above your file or at the bottom right. Claude reads your work, and a page opens with "Passed" or "Almost there" and a short message that says why. A pass comes with confetti. If you prefer a small notification, set `teachIde.resultDisplay` to `notification`.
 - **Ask about the result.** Press "Chat about it" to go on from the check, or open a chat about any exercise at any time. If you fix your code while you talk, ask Claude to record a new verdict.
@@ -23,7 +24,9 @@ Claude can write code faster than you can understand it. When you meet something
 - **See how far you are.** The exercise home shows your exercises, a map of your skills, your roadmaps and your focus sessions in one tab. See [The exercise home](#the-exercise-home).
 - **See what to learn next.** Your learning roadmaps show in the left panel too. The list is read-only; ask Claude in a chat to change one.
 
-![The exercise list with a row that leads back to the project, the Files view under it, and the exercise file open beside them](docs/images/files.png)
+![An exercise with its task in the comment at the top of the file, the exercise list with a row that leads back to the project, and the Files view](docs/images/files.png)
+
+![The right-click menu of an exercise in the list, with Open README, while the file is scrolled down to the code](docs/images/open-readme.png)
 
 ![The result page after a check: Passed, a short message from Claude, and confetti](docs/images/verdict.png)
 

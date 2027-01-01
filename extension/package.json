@@ -2,7 +2,7 @@
   "name": "teach-ide",
   "displayName": "teach-ide",
   "description": "Small coding exercises with a Claude Code tutor: a list of exercises, a check for your solution, and a chat on the right.",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "publisher": "luutuankiet",
   "license": "MIT",
   "icon": "media/icon.png",

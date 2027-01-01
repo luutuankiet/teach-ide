@@ -2,11 +2,12 @@
 
 Learn while you work with [Claude Code](https://code.claude.com/docs/en/overview). When you meet something you are not sure about, ask for a small exercise on it. Solve it in your own editor, let Claude check your answer, and talk about the result in a chat beside your code.
 
-![The exercise list and the Files view on the left, an exercise in the middle and a Claude Code chat on the right](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.6.0/docs/images/overview.png)
+![The exercise list and the Files view on the left, an exercise in the middle and a Claude Code chat on the right](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.7.0/docs/images/overview.png)
 
 ## What you get
 
 - **Practice what you just met.** Exercises are made for your topic and appear in the list on the left. They live in one shared folder, `~/dev/exercises`; run **teach-ide: Choose Exercise Folder** to change it.
+- **Read the task where you work.** The story, the goal and the links are at the top of the file you edit. To get back there, right-click the exercise and choose **Open README**. Older exercises keep their README.
 - **Work on one thing at a time.** Click an exercise and the window reopens with only that exercise and its files. "Back to" at the top of the list returns to your project. To stay in the same window, set `teachIde.reopenWindow` to `false`.
 - **Know if you got it.** Press **Check solution**. A page opens with "Passed" or "Almost there" and says why. A pass comes with confetti.
 - **Keep Claude beside your code.** The chat pane on the right runs Claude Code itself, for exercises or any other work.
@@ -19,17 +20,19 @@ Learn while you work with [Claude Code](https://code.claude.com/docs/en/overview
 - **See how far you are.** Run **Open Exercise Home** for one tab with your progress, a map of your skills, your roadmaps, focus sessions and a search. Right-click an exercise there to open it, check it, show it on the Map or pick it for a focus session. It works offline.
 - **See what to learn next.** Your learning roadmaps show in the left panel too, read-only.
 
-![The exercise list with a row that leads back to the project, the Files view under it, and the exercise file open beside them](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.6.0/docs/images/files.png)
+![An exercise with its task in the comment at the top of the file, the exercise list with a row that leads back to the project, and the Files view](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.7.0/docs/images/files.png)
 
-![The Exercises page: progress, the last 26 weeks, and short rows with one topic open and the others closed](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.6.0/docs/images/home-exercises.png)
+![The right-click menu of an exercise in the list, with Open README, while the file is scrolled down to the code](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.7.0/docs/images/open-readme.png)
 
-![A search for "07-outer-join": a line says that no exercise has that name, and the closest results show their folder names](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.6.0/docs/images/home-search.png)
+![The Exercises page: progress, the last 26 weeks, and short rows with one topic open and the others closed](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.7.0/docs/images/home-exercises.png)
 
-![A chat that lists two exercises by title, and the exercise "Left join" open beside it after a click on its title](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.6.0/docs/images/exercise-link.png)
+![A search for "07-outer-join": a line says that no exercise has that name, and the closest results show their folder names](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.7.0/docs/images/home-search.png)
 
-![The Map page: skills as branches, with flags for the focus session and a ring around the latest exercise](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.6.0/docs/images/home-map.png)
+![A chat that lists two exercises by title, and the exercise "Left join" open beside it after a click on its title](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.7.0/docs/images/exercise-link.png)
 
-![The result page after a check: Passed, a short message from Claude, and confetti](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.6.0/docs/images/verdict.png)
+![The Map page: skills as branches, with flags for the focus session and a ring around the latest exercise](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.7.0/docs/images/home-map.png)
+
+![The result page after a check: Passed, a short message from Claude, and confetti](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.7.0/docs/images/verdict.png)
 
 ## Set up
 
@@ -41,7 +44,7 @@ Run **Check my setup** at any time to see what is missing.
 
 Stuck, or not sure what to do? Run **How exercises work**, or press the question mark above the list.
 
-![The setup guide](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.6.0/docs/images/walkthrough.png)
+![The setup guide](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.7.0/docs/images/walkthrough.png)
 
 The extension asks once before it installs its Claude Code plugin. It never edits your `~/.claude/settings.json`.
 

@@ -1,7 +1,7 @@
 ---
 title: Files shared with gh-md-editor
 summary: which folders, files and settings both products read, who writes the map files, and the two source files never to edit here
-verified: 2026-12-30
+verified: 2027-01-01
 ---
 
 # Files shared with gh-md-editor
@@ -23,9 +23,13 @@ teach-ide and [gh-md-editor](https://github.com/luutuankiet/gh-md-editor) read t
 
 | file | meaning |
 |---|---|
-| `README.md` | an `Entrypoint: <file>` line names the file to open; without it, the first `ex.*` file |
+| `.grade/lesson.json` | the exercise's card; `entry` names the file to open, relative to the exercise folder |
+| the file to open | the comment at its top is the task, under the headings `Story`, `Goal`, `Read first` and `In your codebase` |
+| `README.md` | only in older exercises: the task, and an `Entrypoint: <file>` line that names the file to open |
 | `.grade/attempts.jsonl` | one JSON row per event: `graded`, `manual-complete`, `reopened`, `chat-deleted` |
 | `.grade/root.json` | the repository the exercise was made for |
+
+**Which file opens**, first match wins: `entry` in the card, if that file exists inside the exercise folder; the README's `Entrypoint:` line, with the same condition; the first `ex.*` file; the first visible file that is not the README. The code is `extension/src/lib/web/server/exercise-entry.mjs`, a copy from gh-md-editor.
 
 ## In `~/.config/gh-md-editor/`
 
