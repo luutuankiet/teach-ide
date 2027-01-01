@@ -214,21 +214,23 @@ function topicEvidence(id, exercises, limit) {
   return 0;
 }
 
-/** The active focus session: its exercises without a pass, in its own order, and how near a topic is to it. */
+/** The active focus session: its exercises left to do, in its own order, and how near a topic is to it. */
 function focusOf(exercises) {
   const session = activeFocus();
   if (!session) return null;
   const idOf = (e) => `ex:${e.name.split(path.sep).join('/')}`;
   // Two projects can have the same exercise: the first one counts, as on the Focus page.
   const items = session.items.flatMap((id) => exercises.find((e) => idOf(e) === id) ?? []);
-  const left = items.filter((e) => e.state !== 'passed');
+  // One marked done by hand is not passed, and not left to do either.
+  const count = (state) => items.filter((e) => e.state === state).length;
+  const left = items.filter((e) => e.state !== 'passed' && e.state !== 'marked');
   const concepts = new Set((Array.isArray(session.concepts) ? session.concepts : []).map((c) => c?.node));
   const placeOf = (n) => {
     const at = left.findIndex((e) => exercisesFor(n, [e]).length);
     if (at >= 0) return at;
     return concepts.has(n.id) || exercisesFor(n, items).length ? left.length : Infinity;
   };
-  return { title: session.title, passed: items.length - left.length, total: session.items.length, left, placeOf };
+  return { title: session.title, passed: count('passed'), marked: count('marked'), total: session.items.length, left, placeOf };
 }
 
 function brief(opt) {
@@ -254,7 +256,7 @@ function brief(opt) {
   const others = (state) => inState(exercises, state).filter((e) => !focus?.left.includes(e));
   const ready = near.filter((n) => open(n) && (n.prereqs ?? []).every(proven)).map((n) => [focus ? focus.placeOf(n) : 0, n]);
   const suggested = ready.sort(([a], [b]) => (a === b ? 0 : a - b)).map(([at, n]) => `${nodeLine(n)}${at === Infinity ? ' (outside the focus session)' : ''}`);
-  if (focus) section(`FOCUS SESSION "${focus.title}", ${focus.passed} of ${focus.total} passed (offer these first, in this order)`, focus.left.map(exerciseLine), limit);
+  if (focus) section(`FOCUS SESSION "${focus.title}", ${focus.passed} of ${focus.total} passed${focus.marked ? `, ${focus.marked} marked done by hand` : ''} (offer these first, in this order)`, focus.left.map(exerciseLine), limit);
   section('IN PROGRESS (offer to resume)', others('trying').map(exerciseLine), limit);
   section('NOT STARTED (do not build again)', others('made').map(exerciseLine), limit);
   section('SUGGEST', suggested, limit);

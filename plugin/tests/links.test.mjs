@@ -77,6 +77,16 @@ test('what names nothing, and what is a link already, stays as written', () => {
   }
 });
 
+test('a link to an exercise stays as written, and a file next to it still links', () => {
+  const address = `vscode://luutuankiet.teach-ide/exercise?path=${encodeURIComponent(exercise)}`;
+  for (const title of ['Shout', 'app.py', 'src/app.py:2', '`to_records`', 'Sum \\[a\\] src/app.py']) {
+    const link = `[${title}](${address})`;
+    for (const text of [link, `- ${link} alerts/01-shout (intro)`, `| ${link} | **${link}** |`]) assert.equal(batch(text), null, text);
+    const shown = batch(`${link} uses src/app.py`);
+    assert.ok(shown.startsWith(`${link} uses [src/app.py](`), shown);
+  }
+});
+
 test('spaces, brackets and accented letters survive the trip', () => {
   const name = 'src/naïve file (1) [a].py';
   const shown = batch(`see \`${name}:1\``);

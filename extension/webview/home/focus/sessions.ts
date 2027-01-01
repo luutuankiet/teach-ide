@@ -29,8 +29,8 @@ export const itemsOf = (session: FocusSession, exercises: Map<string, HomeExerci
   session.items.map((id) => ({ id, exercise: exercises.get(id) ?? null }));
 /** Only a real pass counts, not a mark by hand. */
 export const passedOf = (items: SessionItem[]) => items.filter(({ exercise }) => exercise?.coreState === 'passed').length;
-/** The first item that is not passed and can be opened here. */
-export const nextOf = (items: SessionItem[]) => items.find(({ exercise }) => exercise && exercise.coreState !== 'passed') ?? null;
+/** The first item left to do that can be opened here. One marked done by hand is not left. */
+export const nextOf = (items: SessionItem[]) => items.find(({ exercise }) => exercise && exercise.coreState !== 'passed' && exercise.coreState !== 'marked') ?? null;
 
 export function moved(items: string[], id: string, by: number): string[] {
   const from = items.indexOf(id), to = from + by;

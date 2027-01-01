@@ -7,10 +7,10 @@ import { homeFixture } from './home-fixture.ts';
 const { leftOut, moved, moveOn, nextOf, passedOf, readDrafts } = await bundled('webview/home/focus/sessions.ts');
 const base: any = { id: 's', updatedAt: '1', notesAt: 'a', notes: 'old', items: [], title: 'T' };
 
-test('next is the first one here without a pass; a mark by hand is not a pass', () => {
+test('next is the first one here left to do; a mark by hand is no pass, and not left either', () => {
   const item = (id: string, coreState?: string): any => ({ id, exercise: coreState ? { coreState } : null });
   const items = [item('a', 'passed'), item('b'), item('c', 'marked'), item('d', 'made')];
-  assert.deepEqual([passedOf(items), nextOf(items)?.id, nextOf(items.slice(0, 2))], [1, 'c', null]);
+  assert.deepEqual([passedOf(items), nextOf(items)?.id, nextOf(items.slice(0, 2))], [1, 'd', null]);
 });
 
 test('an item moves by one and stays at the ends', () => {
