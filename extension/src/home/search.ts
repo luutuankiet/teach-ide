@@ -9,11 +9,11 @@ import { MAX_QUERY, type Found, type Hit, type HitKind } from './messages.ts';
 import * as web from '../lib/web/server/learner-search-rank.mjs';
 import type * as Web from './learner-search-rank.types.ts';
 
-const { ALIAS_GROUPS, buildIndex, hasFullMatch, rank, wordsOf } = web as unknown as typeof Web;
+const { ALIAS_GROUPS, buildIndex, hasFullMatch, looksLikeName, nameMatchOf, rank, typedName, wordsOf } = web as unknown as typeof Web;
 const LIMIT = 30;
 const BEFORE = 40, LONGEST = 160; // characters of a text line
 
-type Doc = Web.RankItem & { kind: HitKind; target: string; shown: string; place: string; state: string | null; refs: [string, unknown][]; links: { to: string; relation: string }[] };
+type Doc = Web.RankItem & { kind: HitKind; target: string; shown: string; place: string; state: string | null; refs: [string, unknown][]; links: { to: string; relation: string }[]; named: Web.NamedItem };
 export type SearchIndex = Web.RankIndex<Doc>;
 type Node = { id: string; title?: string; parent?: string; blurb?: string; about?: string; aliases?: string[]; prereqs?: string[] };
 type NodeMap = { id: string; title?: string; blurb?: string; summary?: string; nodes: Node[] };
@@ -32,6 +32,7 @@ function exerciseDocs(data: HomeData): Doc[] {
       id, title: e.name, kind: 'exercise', target: e.dir, shown: e.title, place: topicTitle || e.topic, state: e.coreState,
       fields: { topic: e.topic, topicTitle, summary: e.summary, principle: lesson.principle, pattern: lesson.pattern, tags: list(lesson.tags) },
       refs: [['topic', lesson.nodes], ['skill', lesson.skills], ['buildsOn', lesson.buildsOn], ['prerequisite', lesson.prerequisites]], links: [],
+      named: { kind: 'exercise', title: e.name, displayTitle: e.title, place: e.topic, displayPlace: topicTitle, open: { path: e.dir } },
     };
   });
 }
@@ -41,13 +42,13 @@ function mapDocs(map: NodeMap, isSkills: boolean, stateOf: (id: string) => strin
   const title = map.title ?? map.id;
   const whole: Doc = {
     id: `roadmap:${map.id}`, title, kind: isSkills ? 'skill' : 'roadmap', target: map.id, shown: title, place: '', state: null,
-    fields: { blurb: map.blurb ?? map.summary }, refs: [], links: [],
+    fields: { blurb: map.blurb ?? map.summary }, refs: [], links: [], named: { kind: 'map', title },
   };
   return [whole, ...map.nodes.map((n): Doc => ({
     id: `node:${n.id}`, title: n.title ?? n.id, kind: isSkills ? 'skill' : n.parent ? 'topic' : 'milestone', target: n.id, shown: n.title ?? n.id,
     place: [title, n.parent && titles.get(n.parent)].filter(Boolean).join(' > '), state: stateOf(n.id),
     fields: { blurb: n.blurb, about: n.about, aliases: list(n.aliases), roadmap: title },
-    refs: [['parent', n.parent ? [n.parent] : []], ['prerequisite', n.prereqs]], links: [],
+    refs: [['parent', n.parent ? [n.parent] : []], ['prerequisite', n.prereqs]], links: [], named: { kind: 'map', title: n.title ?? n.id },
   }))];
 }
 
@@ -98,11 +99,22 @@ function hitOf({ item, matched, reason, via }: Web.Ranked<Doc>): Hit {
   const marks = [...matched, ...names];
   return {
     kind: item.kind, id: item.target, title: item.shown, place: item.place, state: item.state, marks,
-    line: reason ? lineOf(item, reason, marks) : `Linked to ${via!.item.shown}`,
+    line: reason ? lineOf(item, reason, marks) : via ? `Linked to ${via.item.shown}` : '',
+    folder: item.kind === 'exercise' ? `${item.named.place}/${item.title}` : null,
   };
 }
 
 export function search(index: SearchIndex, query: string): Found {
-  const ranked = rankAll(index, query);
-  return { hits: ranked.slice(0, LIMIT).map(hitOf), total: ranked.length, isExact: hasFullMatch(ranked) };
+  const found = rankAll(index, query);
+  const name = typedName(query.slice(0, MAX_QUERY));
+  // What the words name comes first, also when the ranking did not find it, as for a pasted link.
+  const named = new Set(index.items.filter((item) => nameMatchOf(item.named, name)));
+  const ranked = found.filter((row) => named.has(row.item));
+  const listed = new Set(ranked.map((row) => row.item));
+  for (const item of named) if (!listed.has(item)) ranked.push({ item, score: 0, full: true, strong: true, words: [], matched: [], reason: null, via: null });
+  ranked.push(...found.filter((row) => !named.has(row.item)));
+  return {
+    hits: ranked.slice(0, LIMIT).map(hitOf), total: ranked.length, isExact: named.size > 0 || hasFullMatch(ranked), isNamed: named.size > 0,
+    noSuchName: !named.size && looksLikeName(name) ? name.split('/').slice(-2).join('/') : null,
+  };
 }

@@ -65,7 +65,7 @@ function answer({ id, ask, projects, shown }: Question): Reply {
 function searchReply({ id, projects, query }: Question): Reply {
   // A thread that was started again has given no answer yet.
   newest ??= withStore((s) => s.load(scopeOf(projects)));
-  const found = newest ? search(newest.index ??= indexOf(JSON.parse(newest.body)), query ?? '') : { hits: [], total: 0, isExact: false };
+  const found = newest ? search(newest.index ??= indexOf(JSON.parse(newest.body)), query ?? '') : { hits: [], total: 0, isExact: false, isNamed: false, noSuchName: null };
   return { id, body: null, digest: null, didRead: false, storage: store?.kind ?? 'memory', note, found };
 }
 

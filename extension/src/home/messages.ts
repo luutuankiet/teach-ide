@@ -28,9 +28,10 @@ export const MAX_ITEMS = 5000;
 
 export type HitKind = 'exercise' | 'roadmap' | 'milestone' | 'topic' | 'skill';
 /** `id` is the folder of an exercise, or the item's own id. `marks` are the words to show as found. */
-export type Hit = { kind: HitKind; id: string; title: string; place: string; state: string | null; line: string; marks: string[] };
-/** `isExact`: a hit holds every word that was typed, not only a similar spelling. */
-export type Found = { hits: Hit[]; total: number; isExact: boolean };
+export type Hit = { kind: HitKind; id: string; title: string; place: string; state: string | null; line: string; marks: string[]; /** `set/01-name` of an exercise. */ folder: string | null };
+/** `isExact`: a hit holds every word that was typed, not only a similar spelling. `isNamed`: the first hits have the name that was typed.
+ * `noSuchName`: a folder name was typed and no exercise has it. */
+export type Found = { hits: Hit[]; total: number; isExact: boolean; isNamed: boolean; noSuchName: string | null };
 /** In the view of the page that a search result opens, under the key `target`. An exercise opens by itself and has none. */
 export type Target = { kind: Exclude<HitKind, 'exercise'>; id: string };
 export const MAX_QUERY = 300;

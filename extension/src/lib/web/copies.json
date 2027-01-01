@@ -1,15 +1,23 @@
 {
+  "server/exercise-address.d.mts": {
+    "commit": "38f3c95e4bc9e6d4274b149eaa417f453d428d75",
+    "sha256": "14de817bcf8080839ac540a1f1f79b25b664ddadc3b854b25b6bf197c27dee8c"
+  },
+  "server/exercise-address.mjs": {
+    "commit": "38f3c95e4bc9e6d4274b149eaa417f453d428d75",
+    "sha256": "a0a3c20f5d4d6a287ac14af2392904cbf754cdfdb0e6b7ee51ab263b1f75a9e5"
+  },
   "server/exercise-prompt.d.mts": {
-    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
-    "sha256": "e027ebf2a7f851e7eac9ce5e0146570e688a90a164606af097787ffb8727027f"
+    "commit": "38f3c95e4bc9e6d4274b149eaa417f453d428d75",
+    "sha256": "7069edb51a86b3bfddf0d84e337fc63cd09825419aea5e5e1659dd3231c7f1a8"
   },
   "server/exercise-prompt.mjs": {
-    "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",
-    "sha256": "14a1ade23748d4f297e88e2d217359de47469088f7b80629ab3c8b4841a6e21d"
+    "commit": "38f3c95e4bc9e6d4274b149eaa417f453d428d75",
+    "sha256": "2660610524549d5af72d1c913e24545e716d4871ecbc9aeed05a8686542c297c"
   },
   "server/learner-search-rank.mjs": {
-    "commit": "854bcd634d830525e29822ee8440166f286ec9ce",
-    "sha256": "0459e1be06aaa9c5790e9b92876799cdddd050e3318d799dc868c27767d0b92c"
+    "commit": "38f3c95e4bc9e6d4274b149eaa417f453d428d75",
+    "sha256": "d168ae1c63828797c1a4be9ce282a5b991e82b69cdb8c878aa67d092aa1df0d7"
   },
   "server/select-syntax.d.mts": {
     "commit": "70c64bd3fa090df217a668aca1c3aa8796971c02",

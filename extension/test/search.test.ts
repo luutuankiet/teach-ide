@@ -19,7 +19,7 @@ test('starts of words, other names, slips and several words find their item', ()
   assert.deepEqual(first('genrator').marks, ['generator']);
   assert.equal(search(index, 'genrator').isExact, false);
   assert.equal(first('idempotent').state, 'learning');
-  assert.deepEqual(search(index, 'zzzz'), { hits: [], total: 0, isExact: false });
+  assert.deepEqual(search(index, 'zzzz'), { hits: [], total: 0, isExact: false, isNamed: false, noSuchName: null });
 });
 
 test('what was found can be marked in the text that is shown', () => {

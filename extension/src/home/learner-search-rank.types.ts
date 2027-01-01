@@ -6,6 +6,11 @@ export type Ranked<T extends RankItem> = {
   via: { item: T; relation: string; forward: boolean } | null;
 };
 export type RankIndex<T extends RankItem> = { items: T[] };
+/** What `nameMatchOf` reads of an item. `place` is the folder of the set. */
+export type NamedItem = { kind: string; title: string; displayTitle?: string; place?: string; displayPlace?: string; open?: { path: string } };
+export declare function typedName(query: string): string;
+export declare function nameMatchOf(item: NamedItem, name: string): 'title' | 'folder' | null;
+export declare function looksLikeName(name: string): boolean;
 export declare const ALIAS_GROUPS: string[][];
 export declare function wordsOf(value: unknown): string[];
 export declare function buildIndex<T extends RankItem>(items: T[], aliasGroups?: string[][]): RankIndex<T>;

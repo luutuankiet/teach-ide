@@ -92,7 +92,7 @@ test('only known actions on listed exercises run', async () => {
 test('a search is answered with its own id; one that fails is said and logged', async () => {
   const { fake } = await start();
   fake.commands['teachIde.home']();
-  const { say } = fake.panels[0], found = { hits: [], total: 0, isExact: true };
+  const { say } = fake.panels[0], found = { hits: [], total: 0, isExact: true, isNamed: false, noSuchName: null };
   fake.home.search = async (query: string) => { if (query === 'bad') throw new Error('no index'); return { ...found, query }; };
   await say({ type: 'search', id: 7, query: 'cache' });
   assert.deepEqual(fake.posted.at(-1), { type: 'found', id: 7, found: { ...found, query: 'cache' } });

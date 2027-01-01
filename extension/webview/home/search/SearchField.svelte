@@ -17,7 +17,7 @@
   const hits = $derived(found?.hits ?? []);
   const isShown = $derived(isOpen && query.trim() !== '' && (found !== null || isFailed));
   const status = $derived(!isShown ? '' : isFailed ? 'The search failed. Try again.' : !hits.length ? 'Nothing found. Try fewer or other words.'
-    : `${found!.total > hits.length ? `Best ${hits.length} of ${found!.total}` : hits.length} result${found!.total === 1 ? '' : 's'}${found!.isExact ? '' : '. No result has all your words'}`);
+    : `${found!.total > hits.length ? `Best ${hits.length} of ${found!.total}` : hits.length} result${found!.total === 1 ? '' : 's'}${found!.isNamed ? '. Best match first' : found!.isExact ? '. Contains all these words' : '. No exact match, closest results first'}`);
 
   /** The answer to an older question is not used. */
   export function receive(id: number, answer: Found | null) {
@@ -90,7 +90,7 @@
     bind:this={field} bind:value={query} oninput={typed} onkeydown={key} onfocus={() => (isOpen = true)}>
   <!-- A click on the box must not take the focus from the field. -->
   <div class="box" class:shown={isShown} bind:this={box} role="presentation" onmousedown={(e) => e.preventDefault()}>
-    <p class="status" role="status">{status}</p>
+    <p class="status" role="status">{#if isShown && found?.noSuchName}No exercise is named "{found.noSuchName}". If an agent suggested it, it may not be made yet.<br>{/if}{status}</p>
     <ul id="search-results" role="listbox" aria-label="Search results">
       {#if isShown}{#each hits as hit, n (`${hit.kind} ${hit.id}`)}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -99,6 +99,7 @@
             <span class="kind">{KINDS[hit.kind]}{hit.state ? `, ${STATES[hit.state] ?? hit.state}` : ''}</span>
             {#if hit.kind === 'exercise'}<button class="button" tabindex="-1" aria-hidden="true" onclick={(e) => { e.stopPropagation(); choose(hit, true); }}>Show in list</button>{/if}</span>
           {#if hit.place}<span class="place">{@render marked(hit.place, hit.marks)}</span>{/if}
+          {#if hit.folder}<span class="place">Folder: {hit.folder}</span>{/if}
           {#if hit.line}<span class="line">{@render marked(hit.line, hit.marks)}</span>{/if}
         </li>
       {/each}{/if}
