@@ -149,6 +149,10 @@ Remote-SSH works: it is tested from Linux to a Linux server. Install the extensi
 - A check lets Claude read files and run commands in the exercise without asking you each time. Check only exercises you trust.
 - Stopping a chat about a checked result also deletes its transcript. Other chats keep theirs.
 
+## Roadmap
+
+- **Exercises and progress from your other computers.** Today teach-ide knows only the computer it runs on. This waits for someone who needs it: [say so here](https://github.com/luutuankiet/teach-ide/issues/1).
+
 ## Troubleshooting
 
 | what you see | what to do |
