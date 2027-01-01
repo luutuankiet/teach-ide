@@ -45,7 +45,7 @@ a `loader.py` and a `main.py`, where the request is validated where it enters
   modules, packages and TODOs across files.
 - Every TODO sits in a file the human opens; nothing to solve hides in
   `snapshot/`.
-- Its README has a `Trail`; `build-story.md` says how.
+- Its `Goal` lists the files in order; `build-story.md` says how.
 - Offer it only once at least two small ones are done or skipped. A wrap-up
   built before the pieces are learnt only tests what they don't know yet.
 

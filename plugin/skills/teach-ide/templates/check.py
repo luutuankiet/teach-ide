@@ -30,7 +30,7 @@ def base_class_names(class_name: str) -> list[str]:
     return names
 
 
-# Step 3: one line per criterion from the challenge comment
+# Step 3: one line per criterion from the Goal in the top comment
 def main() -> int:
     output = run_exercise()
     criteria = [

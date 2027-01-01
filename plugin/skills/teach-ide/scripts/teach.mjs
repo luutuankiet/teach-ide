@@ -305,11 +305,44 @@ async function where(opt) {
 const filesBelow = (dir) => (isDir(dir) ? entries(dir).flatMap((e) => (e.isDirectory() ? filesBelow(path.join(dir, e.name)) : [path.join(dir, e.name)])) : [dir]);
 const codeLines = (text) => (text ?? '').split('\n').map((l) => l.trim().replace(/\s+/g, ' ')).filter((l) => l.length > 11 && !/^(#|\/\/|--|"""|import |from )/.test(l));
 
+// Splits a file into its top comment, as plain text without marks or the code gutter, and the rest.
+const HEADER_LINE = /^(#!|#.*coding[:=]|# (syntax|escape)=|\/\/ @ts-|\/\/go:build|---\s*$|%YAML|\s*$)/;
+function splitComment(text) {
+  const lines = (text ?? '').split('\n');
+  let start = 0;
+  for (let inScript = false; start < lines.length; start++) {
+    if (inScript) inScript = lines[start].trimEnd() !== '# ///';
+    else if (lines[start].startsWith('# /// script')) inScript = true;
+    else if (!HEADER_LINE.test(lines[start])) break;
+  }
+  const first = lines[start] ?? '';
+  const heredoc = /^: <<-?(['"]?)(\w+)\1\s*$/.exec(first)?.[2];
+  const block = [['"""', '"""'], ['r"""', '"""'], ['/*', '*/'], ['{#', '#}']].find(([open]) => first.startsWith(open));
+  let end = start;
+  if (heredoc) end = lines.indexOf(heredoc, start + 1) + 1;
+  else if (block) end = lines.findIndex((l, i) => (i === start ? l.slice(block[0].length) : l).includes(block[1]) && i >= start) + 1;
+  else while (lines[end]?.startsWith('#')) end++;
+  if (end <= start) return { comment: '', rest: text ?? '' };
+  const plain = lines.slice(start, end).map((l) => (heredoc || block ? l : l.replace(/^# ?/, '')).replace(/^\s*│ ?/, ''));
+  return { comment: plain.join('\n'), rest: [...lines.slice(0, start), ...lines.slice(end)].join('\n') };
+}
+
+/** The file the card's `entry` names, or null when it is missing, no file, or outside the exercise. */
+function cardEntry(dir) {
+  let entry;
+  try { entry = JSON.parse(readText(path.join(dir, '.grade', 'lesson.json')))?.entry; } catch { return null; }
+  if (typeof entry !== 'string' || !entry || path.isAbsolute(entry)) return null;
+  const file = path.join(dir, entry);
+  return existsSync(file) && statSync(file).isFile() && under(realish(file), realish(dir)) ? entry : null;
+}
+const entrypointLine = (file) => /^\W*Entrypoint\W*:\W*([^\s`*]+)/m.exec(readText(file) ?? '')?.[1];
+
 function cardProblems(file) {
   let card;
   try { card = JSON.parse(readText(file)); } catch (e) { return [`.grade/lesson.json is not valid JSON: ${e.message}`]; }
   if (!isObject(card)) return ['.grade/lesson.json is not an object'];
   const out = [];
+  if (card.entry !== undefined && !cardEntry(path.resolve(file, '../..'))) out.push(`lesson.json: entry is ${JSON.stringify(card.entry)}, not a file inside this folder`);
   const limits = { principle: 280, pattern: 280 };
   for (const [key, max] of Object.entries(limits)) if (typeof card[key] !== 'string' || !card[key].trim() || card[key].length > max) out.push(`lesson.json: ${key} must be 1 to ${max} characters`);
   if (card.origin?.story?.length > 500) out.push('lesson.json: origin.story is over 500 characters');
@@ -335,16 +368,19 @@ function check(args) {
   const at = (...parts) => path.join(dir, ...parts);
   if (path.basename(path.resolve(dir, '../..')) !== SET) out.push(`the folder must be ${SET}/<topic>/<NN-slug>`);
   if (!/^\d\d-[a-z0-9-]+$/.test(path.basename(dir))) out.push('the folder name must look like 01-short-name');
-  for (const file of ['README.md', '.grade/task.md', '.grade/prompt.md', '.grade/lesson.json']) if (!readText(at(file))?.trim()) out.push(`${file} is missing or empty`);
+  for (const file of ['.grade/task.md', '.grade/prompt.md', '.grade/lesson.json']) if (!readText(at(file))?.trim()) out.push(`${file} is missing or empty`);
   if (existsSync(at('.grade/lesson.json'))) out.push(...cardProblems(at('.grade/lesson.json')));
   if (existsSync(at('.grade/attempts.jsonl'))) out.push('.grade/attempts.jsonl exists before the first try');
   const home = homeFolder();
   if (home && under(realish(dir), home) && !readRoot(dir)) out.push('.grade/root.json is missing or not valid: `teach new` writes it, for the project the exercise is for');
 
   const readme = readText(at('README.md')) ?? '';
-  const entry = /^\W*Entrypoint\W*:\W*([^\s`*]+)/m.exec(readme)?.[1] ?? /^\W*Entrypoint\W*:\W*([^\s`*]+)/m.exec(readText(at('.grade/task.md')) ?? '')?.[1];
-  if (!entry) out.push('no "Entrypoint:" line names the file to edit');
+  // Exercises made before the card had `entry` name the file on an "Entrypoint:" line.
+  const entry = cardEntry(dir) ?? entrypointLine(at('README.md')) ?? entrypointLine(at('.grade/task.md'));
+  if (!entry) out.push('lesson.json: entry must name the file to edit');
   else if (!existsSync(at(entry))) out.push(`the Entrypoint file ${entry} does not exist`);
+  const task = readme.trim() ? '' : splitComment(entry && readText(at(entry))).comment;
+  if (entry && existsSync(at(entry)) && !readme.trim() && !task.trim()) out.push(`${entry} has no top comment to explain the exercise`);
 
   const solutions = entries(at('.grade')).filter((e) => /^solution(\.|$)/.test(e.name)).flatMap((e) => filesBelow(at('.grade', e.name)));
   if (!solutions.length) out.push('.grade/solution.* is missing');
@@ -354,9 +390,12 @@ function check(args) {
     const name = path.relative(at('.grade/starter'), file);
     if (readText(file) !== readText(at(name))) out.push(`.grade/starter/${name} differs from ${name}`);
   }
-  const given = new Set(starters.filter((f) => !f.endsWith('.md')).flatMap((f) => codeLines(readText(f))));
-  const shown = readme.replace(/\s+/g, ' ');
-  for (const line of new Set(solutions.flatMap((f) => codeLines(readText(f))))) if (!given.has(line) && shown.includes(line)) out.push(`README.md shows a line of the solution: ${line}`);
+  // The comment is the text under test, so it must not count as given code, nor as solution code.
+  const codeOf = (file) => codeLines(readme.trim() ? readText(file) : splitComment(readText(file)).rest);
+  const given = new Set(starters.filter((f) => !f.endsWith('.md')).flatMap(codeOf));
+  const shown = (readme.trim() ? readme : task).replace(/\s+/g, ' ');
+  const where = readme.trim() ? 'README.md' : `the top comment of ${entry}`;
+  for (const line of new Set(solutions.flatMap(codeOf))) if (!given.has(line) && shown.includes(line)) out.push(`${where} shows a line of the solution: ${line}`);
 
   if (!out.length) { say('ok'); return 0; }
   for (const problem of out) say(`- ${problem}`);
@@ -395,7 +434,7 @@ function runCheck(dir, solved) {
     copyVisible(dir, copy);
     cpSync(path.join(dir, '.grade'), path.join(copy, '.grade'), { recursive: true });
     if (solved) {
-      const entry = /^\W*Entrypoint\W*:\W*([^\s`*]+)/m.exec(readText(path.join(dir, 'README.md')) ?? '')?.[1] ?? 'ex.py';
+      const entry = cardEntry(dir) ?? entrypointLine(path.join(dir, 'README.md')) ?? 'ex.py';
       const tree = path.join(copy, '.grade', 'solution');
       if (isDir(tree)) cpSync(tree, copy, { recursive: true });
       else cpSync(path.join(copy, '.grade', `solution${path.extname(entry)}`), path.join(copy, entry));
@@ -420,7 +459,7 @@ function finish(args) {
   if (existsSync(path.join(dir, '.grade', 'check.py')) && entries(path.join(dir, '.grade')).some((e) => /^solution(\.|$)/.test(e.name))) {
     const before = runCheck(dir, false);
     if (before.ok) { bad = true; say('- the starting files already pass check.py, so there is nothing to learn'); }
-    else say(`the starting files fail; is this the reason the challenge names?\n${before.out}`);
+    else say(`the starting files fail; is this the reason the Goal names?\n${before.out}`);
     const after = runCheck(dir, true);
     if (!after.ok) { bad = true; say(`- your solution does not pass check.py:\n${after.out}`); }
   } else say('no check.py: run the starting files (must fail) and your solution (must pass) yourself');
