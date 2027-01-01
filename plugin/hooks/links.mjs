@@ -235,7 +235,7 @@ function braceEnd(lines, line) {
 
 // ---------- rewriting text ----------
 
-const PROTECTED = /\[[^\]\n]*\]\([^)\n]*\)|<[a-z]+:\/\/[^>\n]*>|\b[a-z][a-z0-9+.-]*:\/\/\S+/g;
+const PROTECTED = /\[(?:\\.|[^\]\\\n])*\]\([^)\n]*\)|<[a-z]+:\/\/[^>\n]*>|\b[a-z][a-z0-9+.-]*:\/\/\S+/g;
 const CODE = /`([^`\n]+)`/g;
 const PATH_SOURCE = String.raw`((?:~\/|\/|\.\/|\.\.\/)?(?:\.?[\w@+-][\w.@+-]*\/)*\.?[\w@+-][\w.@+-]*\/?)(?::(\d+)(?:-(\d+))?)?`;
 const PATH = new RegExp(String.raw`(?<![\w/.~-])` + PATH_SOURCE, 'g');

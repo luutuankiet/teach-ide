@@ -13,6 +13,7 @@
   const items = $derived(itemsOf(session, exercises));
   const passed = $derived(passedOf(items));
   const next = $derived(nextOf(items));
+  const finished = $derived(items.some(({ exercise }) => exercise?.coreState === 'marked') ? 'passed or marked done' : 'passed');
   const away = $derived(items.filter(({ exercise }) => !exercise).length);
   const title = $derived(changes.drafts[`title|${session.id}`]);
   const notes = $derived(changes.drafts[`notes|${session.id}`]);
@@ -88,7 +89,7 @@
   </div>
   {#if session.endedAt === null}
     {#if next}<p class="next"><span>Next: <strong>{nameOf(next)}</strong></span> <button class={['button', isActive && 'main']} onclick={() => open(next)}>Open next</button></p>
-    {:else if items.length}<p>{away ? 'Every exercise on this computer is passed.' : 'Every exercise is passed. You can finish this session.'}</p>{/if}
+    {:else if items.length}<p>{away ? `Every exercise on this computer is ${finished}.` : `Every exercise is ${finished}. You can finish this session.`}</p>{/if}
   {/if}
 
   <ol bind:this={list}>

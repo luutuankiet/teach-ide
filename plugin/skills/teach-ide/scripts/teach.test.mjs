@@ -159,3 +159,45 @@ test('finish keeps the starting files, and wants them to fail and the solution t
   put(path.join(dir, '.grade', 'attempts.jsonl'), '{}\n');
   assert.equal(teach(['finish', dir]).code, 2);
 });
+
+const TIME = '2026-01-08T10:00:00.000Z';
+const focusOn = (items, more = {}) => put(path.join(home, '.config', 'gh-md-editor', 'map', 'focus.json'), {
+  version: 1, active: 'week',
+  sessions: { week: { id: 'week', title: 'This week', source: { kind: 'custom', id: null }, items, createdAt: TIME, updatedAt: TIME, endedAt: null, notes: '', notesAt: null, ...more } },
+});
+/** The lines of one part of the answer. */
+const part = (out, title) => out.split(/\n(?=\S)/).find((text) => text.startsWith(title))?.split('\n').slice(1).filter(Boolean) ?? null;
+const graded = (verdict) => ({ ts: '2026-01-05T10:00:00Z', verdict });
+
+test('brief puts what is left of the focus session first, in the order of the session', () => {
+  put(path.join(roadmaps, 'roadmap-py.json'), { ...plan, version: 1, nodes: [node('py.names'), node('py.sets'), node('py.loops')] });
+  exercise('a/01-made', { card: { nodes: ['py.loops'] } });
+  exercise('a/02-trying', { rows: [graded('retry')] });
+  exercise('a/03-passed', { rows: [graded('pass')] });
+  exercise('a/04-marked', { card: { nodes: ['py.sets'] }, rows: [{ ts: TIME, event: 'manual-complete', verdict: 'pass' }] });
+  exercise('b/01-other');
+  exercise('b/02-other', { rows: [graded('retry')] });
+  const names = (lines) => lines?.map((line) => /[ab]\/\d\d-\w+/.exec(line)?.[0]);
+  focusOn(['ex:a/04-marked', 'ex:a/03-passed', 'ex:a/02-trying', 'ex:a/01-made']);
+  const { out } = teach(['brief']);
+  assert.match(out, /FOCUS SESSION "This week", 1 of 4 passed, 1 marked done by hand /);
+  assert.deepEqual(names(part(out, 'FOCUS SESSION')), ['a/02-trying', 'a/01-made'], 'a mark by hand is not left to do, as in gh-md-editor');
+  assert.ok(out.indexOf('FOCUS SESSION') < out.indexOf('IN PROGRESS'));
+  assert.deepEqual([names(part(out, 'IN PROGRESS')), names(part(out, 'NOT STARTED'))], [['b/02-other'], ['b/01-other']]);
+  assert.deepEqual(part(out, 'SUGGEST').map((line) => line.trim()), [
+    'py.loops [new]: py.loops', 'py.sets [new]: py.sets', 'py.names [new]: py.names (outside the focus session)',
+  ]);
+
+  focusOn(['ex:a/01-made'], { endedAt: TIME });
+  assert.doesNotMatch(teach(['brief']).out, /focus session/i, 'a finished session no longer leads');
+});
+
+test('a title is a link where an editor opens it, and plain text elsewhere', () => {
+  const dir = exercise("a (b)'s/01-made");
+  const inEditor = teach(['brief'], { TEACH_IDE_LINK_BASE: 'vscodium://luutuankiet.teach-ide/open' }).out;
+  const [, title, address] = /\[([^\]]+)\]\(([^)\s]+)\)/.exec(inEditor) ?? [];
+  assert.equal(title, 'Made');
+  assert.ok(address.startsWith('vscodium://luutuankiet.teach-ide/exercise?path='), address);
+  assert.equal(new URL(address).searchParams.get('path'), dir);
+  for (const TEACH_IDE_LINK_BASE of ['', 'not an address']) assert.doesNotMatch(teach(['brief'], { TEACH_IDE_LINK_BASE }).out, /\]\(/);
+});
