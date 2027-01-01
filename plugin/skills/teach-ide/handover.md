@@ -2,10 +2,12 @@
 
 Tell the human, in this order:
 
-1. The path to the file they edit, as a plain path.
+1. The exercise, by its exact title and link as `teach finish` or `teach search`
+   printed them, then the path to the file they edit, as a plain path. No link
+   printed: the title and the folder. Never write a link yourself.
 2. How to run it: the one command from `Run it yourself`.
-3. How to check it. In VS Code or VSCodium with the teach-ide extension: find
-   it in the exercise tree on the left, press **Open exercise**, write the
+3. How to check it. In VS Code or VSCodium with the teach-ide extension: click
+   the title, or find it in the exercise tree and press **Open exercise**, write the
    code, then press **Check solution**. **Chat about this exercise** opens a
    chat in the pane on the right. Without the extension: "tell me when you
    want it graded" is enough.

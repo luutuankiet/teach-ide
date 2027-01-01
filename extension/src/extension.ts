@@ -2,7 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import * as vscode from 'vscode';
 import { Chats } from './chats';
-import { parseDecoded } from './links';
+import { parseDecoded, parseDecodedExercise } from './links';
 import { loadMarks } from './marks';
 import { openFile, Pane } from './pane';
 import { registerExercises } from './register-exercises';
@@ -36,6 +36,8 @@ export function activate(context: vscode.ExtensionContext) {
       async handleUri(uri) {
         const link = uri.path === '/open' && parseDecoded(uri.query);
         if (link) await openFile(link);
+        const exercise = uri.path === '/exercise' && parseDecodedExercise(uri.query);
+        if (exercise) await vscode.commands.executeCommand('teachIde.openLinked', exercise);
       },
     }),
     vscode.commands.registerCommand('teachIde.newChat', newChat),

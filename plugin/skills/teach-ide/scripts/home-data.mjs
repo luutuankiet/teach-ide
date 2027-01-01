@@ -14,7 +14,7 @@ const CARD_LISTS = ['nodes', 'skills', 'buildsOn', 'principles', 'tags'];
 // ---------- exercises ----------
 
 /** `02-latest-answer-wins` reads as `Latest answer wins`. */
-function titleOf(name) {
+export function titleOf(name) {
   const words = name.replace(/^\d+[-_. ]+/, '').replace(/[-_]+/g, ' ').trim() || name;
   return words[0].toUpperCase() + words.slice(1);
 }
@@ -141,6 +141,13 @@ function readFocus(problems) {
   });
   const sessions = Object.fromEntries(good);
   return { ...focus, sessions, active: Object.hasOwn(sessions, focus.active ?? '') ? focus.active : null };
+}
+
+/** The focus session the learner is in, or null. */
+export function activeFocus() {
+  const { sessions, active } = readFocus([]);
+  const session = sessions[active];
+  return session && !session.endedAt ? session : null;
 }
 
 function settingsProblems() {

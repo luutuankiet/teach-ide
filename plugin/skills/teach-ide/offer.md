@@ -18,9 +18,15 @@ all). Example:
 
 ```
 Two things decide this fork. Want an exercise for either?
-  1. loud-typo: make a misspelt request key fail where it enters (5 min)
-  2. coerce-vs-reject: make "123" stay a string, not become a number (5 min)
+  1. Not made yet: an idea to make a misspelt request key fail where it enters (5 min)
+  2. Not made yet: an idea to make "123" stay a string, not become a number (5 min)
 ```
+
+An exercise that exists goes by its exact title and link, both copied from the
+`teach` output: `[Loud typo](<the printed link>)`. No link printed: give the title
+and the folder. Never make up a name or build a link yourself. One that does not
+exist yet is an idea: start its line with "Not made yet:", and give it no name,
+folder or link.
 
 End every offer with this line, so that their pick also agrees to the subagents:
 "I build what you pick in a subagent, and another one reads it cold, so this
@@ -76,8 +82,10 @@ exercises on this computer:
 - `SOLID` is mastered: 2 exercises passed, on 2 days, one above `intro`.
   `PRACTICING` is passed but not there yet. `PASSED` lists the exercises.
   `IN PROGRESS` is tried without a pass, with the tries and the last day.
-- **Resume before you build.** When `IN PROGRESS` or `NOT STARTED` has an
-  exercise on this concept, offer that one first, with its folder. Never build
+- `FOCUS SESSION` is what they chose to work on now. Offer its exercises first,
+  in the printed order. Say so when you suggest something outside it.
+- **Resume before you build.** When `FOCUS SESSION`, `IN PROGRESS` or `NOT STARTED` has an
+  exercise on this concept, offer that one first, with its title link. Never build
   a second one with the same pattern. After 3 or more tries without a pass,
   offer a smaller step on the same idea instead.
 - `teach brief --node <id>` shows every try and pass for one topic or skill.
@@ -109,7 +117,7 @@ Then pick 2 to 4 exercises from what the scan shows:
 The offer then reads, per line, what it builds on and what is new:
 
 ```
-  1. coerce-vs-reject (core, 5 min): builds on 01-loud-typo (passed 12-18);
+  1. Not made yet (core, 5 min): builds on [Loud typo](<the printed link>), passed 12-18;
      new: a validator that refuses "123" instead of turning it into 123
 ```
 

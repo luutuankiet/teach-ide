@@ -4,7 +4,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import * as vscode from 'vscode';
 import type { Chats, Screen } from './chats';
-import { parseLink, type FileLink } from './links';
+import { parseExerciseLink, parseLink, type FileLink } from './links';
 import { mark } from './marks';
 
 export async function openFile(link: FileLink) {
@@ -88,6 +88,8 @@ export class Pane implements vscode.WebviewViewProvider, Screen {
       case 'link': {
         const link = parseLink(text, this.chats.linkBase);
         if (link) return openFile(link);
+        const exercise = parseExerciseLink(text, this.chats.linkBase);
+        if (exercise) return vscode.commands.executeCommand('teachIde.openLinked', exercise);
         if (/^https?:\/\//i.test(text)) return void await vscode.env.openExternal(vscode.Uri.parse(text));
       }
     }

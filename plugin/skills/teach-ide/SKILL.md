@@ -43,6 +43,8 @@ Then read only the file for your path, in `${CLAUDE_SKILL_DIR}`:
 - Offer, never impose, and wait for their pick before you build.
 - Only a grader pass is proof. Never mark anything done from a claim, a chat or
   your impression.
+- Name an exercise only by the title `teach` printed, with its link copied as
+  printed. Never invent either. One not built yet is an idea, without a link.
 - Never build from memory: the editor and the grader read exact file names.
 - If `teach` says there is no Node.js, tell the human once and carry on: use
   `~/dev/exercises/<repo name>/<YYYYMMDD>/teaching-exercises`, copy `grader-prompt.md` to

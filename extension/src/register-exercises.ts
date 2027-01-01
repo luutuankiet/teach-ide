@@ -17,6 +17,7 @@ import { mark } from './marks';
 import { NewFolders } from './new-folders';
 import { ResultPage } from './result';
 import { resultTitle } from './result-page';
+import { exerciseOfLink } from './exercise-link';
 import { Setup } from './setup';
 import { ShowPanel } from './show-panel';
 import { ExerciseTree, RoadmapTree } from './tree';
@@ -157,6 +158,13 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
   });
   context.subscriptions.push(
     onExercise('teachIde.open', 'Open exercise', open),
+    vscode.commands.registerCommand('teachIde.openLinked', async (dir: unknown) => {
+      if (typeof dir !== 'string') return;
+      const folders = (vscode.workspace.workspaceFolders ?? []).filter((f) => f.uri.scheme === 'file').map((f) => f.uri.fsPath);
+      const exercise = await exerciseOfLink(dir, folders, tree.exercises);
+      if (exercise) return open(exercise);
+      void vscode.window.showWarningMessage(`teach-ide: ${dir} is not one of your exercises. It may have been moved or deleted.`);
+    }),
     vscode.commands.registerCommand('teachIde.back', () => own.back()),
     onExercise('teachIde.openReadme', 'Open README', openReadme),
     onExercise('teachIde.showOnMap', 'Show on Map', async ({ dir }) => home.show('showOnMap', dir)),

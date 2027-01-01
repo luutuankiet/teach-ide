@@ -9,6 +9,7 @@ import path from 'node:path';
 import {
   LEVELS, SET, allExercises, configHome, entries, exercisesFor, isDir, isObject, nodeStates, pace, readText, remember, skillCounts, skillMap,
 } from './learner-core.mjs';
+import { activeFocus, titleOf } from './home-data.mjs';
 import { readRoot } from '../../../hooks/exercise-root.mjs';
 import { folderForNew, homeFolder, madeFor, realish, today, under, writeRoot } from './exercise-place.mjs';
 
@@ -167,7 +168,16 @@ function resultOf(e) {
   if (e.state === 'marked') return 'marked done by hand, no pass';
   return e.state === 'made' ? 'not started' : `${tries(e.tries)}, no pass, last ${e.last.slice(0, 10) || 'unknown'}`;
 }
-const shortLine = (e) => `${e.name} (${e.level}, ${resultOf(e)}): ${e.card.pattern ?? 'no card'}`;
+
+// The editor sets this to its own address for files; exercises have the one next to it.
+const LINK_BASE = /^[a-z][a-z0-9+.-]*:\/\/[\w.-]+\/open$/i.test(process.env.TEACH_IDE_LINK_BASE ?? '') ? process.env.TEACH_IDE_LINK_BASE.replace(/open$/, 'exercise') : null;
+const encode = (text) => encodeURIComponent(text).replace(/[()'*!]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+/** The title on the exercise's card, as a link that opens it when an editor can. */
+function titleLink(dir) {
+  const title = titleOf(path.basename(dir));
+  return LINK_BASE ? `[${title.replace(/[\\[\]*]/g, '\\$&')}](${LINK_BASE}?path=${encode(dir)})` : title;
+}
+const shortLine = (e) => `${titleLink(e.dir)} ${e.name} (${e.level}, ${resultOf(e)}): ${e.card.pattern ?? 'no card'}`;
 const exerciseLine = (e) => `${shortLine(e)}  ${e.dir}`;
 const nodeLine = (n) => `${n.id} [${n.state}]: ${n.title}`;
 const inState = (exercises, state) => exercises.filter((e) => e.state === state).sort((a, b) => b.last.localeCompare(a.last));
@@ -198,10 +208,27 @@ function topicEvidence(id, exercises, limit) {
   say(`${mine.length} exercises, ${tries(mine.reduce((sum, e) => sum + e.tries, 0))}, ${mine.filter((e) => e.passes.length).length} passed`);
   section('EXERCISES', [...mine].sort((a, b) => b.last.localeCompare(a.last)).map((e) => {
     const passes = e.passes.map((ts) => ts.slice(0, 10)).join(', ');
-    return passes ? `${e.name} (${e.level}, ${tries(e.tries)}, passed ${passes}): ${e.card.pattern ?? 'no card'}  ${e.dir}` : exerciseLine(e);
+    return passes ? `${titleLink(e.dir)} ${e.name} (${e.level}, ${tries(e.tries)}, passed ${passes}): ${e.card.pattern ?? 'no card'}  ${e.dir}` : exerciseLine(e);
   }), limit);
   section('PREREQUISITES', nodes.filter((n) => (node.prereqs ?? []).includes(n.id)).map(nodeLine), limit);
   return 0;
+}
+
+/** The active focus session: its exercises without a pass, in its own order, and how near a topic is to it. */
+function focusOf(exercises) {
+  const session = activeFocus();
+  if (!session) return null;
+  const idOf = (e) => `ex:${e.name.split(path.sep).join('/')}`;
+  // Two projects can have the same exercise: the first one counts, as on the Focus page.
+  const items = session.items.flatMap((id) => exercises.find((e) => idOf(e) === id) ?? []);
+  const left = items.filter((e) => e.state !== 'passed');
+  const concepts = new Set((Array.isArray(session.concepts) ? session.concepts : []).map((c) => c?.node));
+  const placeOf = (n) => {
+    const at = left.findIndex((e) => exercisesFor(n, [e]).length);
+    if (at >= 0) return at;
+    return concepts.has(n.id) || exercisesFor(n, items).length ? left.length : Infinity;
+  };
+  return { title: session.title, passed: items.length - left.length, total: session.items.length, left, placeOf };
 }
 
 function brief(opt) {
@@ -223,9 +250,14 @@ function brief(opt) {
   say(`${exercises.length} exercises, ${inState(exercises, 'passed').length} passed; roadmaps: ${roadmaps.map((r) => r.id).join(', ') || 'none, see `teach brief --skills`'}`);
   say(p.recent ? `PACE first try ${p.rate}% over the last ${p.recent}` : 'PACE nothing graded yet');
   say(`aim: ${p.aim}`);
-  section('IN PROGRESS (offer to resume)', inState(exercises, 'trying').map(exerciseLine), limit);
-  section('NOT STARTED (do not build again)', inState(exercises, 'made').map(exerciseLine), limit);
-  section('SUGGEST', near.filter((n) => open(n) && (n.prereqs ?? []).every(proven)).map(nodeLine), limit);
+  const focus = focusOf(exercises);
+  const others = (state) => inState(exercises, state).filter((e) => !focus?.left.includes(e));
+  const ready = near.filter((n) => open(n) && (n.prereqs ?? []).every(proven)).map((n) => [focus ? focus.placeOf(n) : 0, n]);
+  const suggested = ready.sort(([a], [b]) => (a === b ? 0 : a - b)).map(([at, n]) => `${nodeLine(n)}${at === Infinity ? ' (outside the focus session)' : ''}`);
+  if (focus) section(`FOCUS SESSION "${focus.title}", ${focus.passed} of ${focus.total} passed (offer these first, in this order)`, focus.left.map(exerciseLine), limit);
+  section('IN PROGRESS (offer to resume)', others('trying').map(exerciseLine), limit);
+  section('NOT STARTED (do not build again)', others('made').map(exerciseLine), limit);
+  section('SUGGEST', suggested, limit);
   section('GAPS (a prerequisite with no pass)', gaps.map(nodeLine), limit);
   section('SOLID', nodes.filter((n) => n.state === 'solid').map(nodeLine), limit);
   section('PRACTICING', nodes.filter((n) => n.state === 'passed').map(nodeLine), limit);
@@ -391,6 +423,7 @@ function finish(args) {
     if (!after.ok) { bad = true; say(`- your solution does not pass check.py:\n${after.out}`); }
   } else say('no check.py: run the starting files (must fail) and your solution (must pass) yourself');
   const code = check([dir]);
+  if (!bad && code === 0) say(`exercise: ${titleLink(dir)}`);
   return bad ? 1 : code;
 }
 
