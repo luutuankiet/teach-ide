@@ -38,7 +38,7 @@ const ICONS: Record<string, string> = {
 const BUTTONS: [icon: string, name: string, where: string, what: string][] = [
   ['check', 'Check solution', 'Top right of an exercise file, in green at the bottom right, and on the exercise\'s row in the list', 'Claude reads and runs your answer. After "Almost there" the one on the file says "Check again".'],
   ['chat', 'Chat about this exercise', 'On the exercise\'s row in the list', 'Opens a chat with Claude that knows this exercise and your last check.'],
-  ['file', 'Open README', 'Right-click the exercise in the list', 'Opens the task: the goal, how to run your code, and what counts as a pass.'],
+  ['file', 'Open README', 'Right-click the exercise in the list', 'Opens the task: the goal, how to run your code, and what counts as a pass. Without a README, it opens the exercise file at the top, where the task is.'],
   ['plus', 'New chat', 'Top of the chat on the right', 'Starts a chat with Claude about anything.'],
   ['folder', 'Choose Exercise Folder', 'Above the list', 'Changes where new exercises go. The normal place is ~/dev/exercises.'],
   ['refresh', 'Refresh exercises', 'Above the list', 'Looks for exercises again.'],
@@ -69,7 +69,7 @@ export function helpPage({ script, style, source, nonce }: PageFiles): string {
 
 <h2>Stuck on an exercise?</h2>
 <ul class="stuck">
-<li><b>Read the task again.</b> The README has the goal and what counts as a pass. ${run('teachIde.openReadme')}</li>
+<li><b>Read the task again.</b> The goal and what counts as a pass are in the comment at the top of the exercise file, or in the README if the exercise has one. ${run('teachIde.openReadme')}</li>
 <li><b>Talk about it.</b> Ask for a hint, or ask about any part you do not understand. ${run('teachIde.chatAbout')}</li>
 <li><b>Check it, even half done.</b> You can check as often as you like, and each check tells you what to look at. ${run('teachIde.check')}</li>
 <li><b>Nothing happens?</b> See if Claude Code is installed and signed in. ${run('teachIde.checkSetup')}</li>

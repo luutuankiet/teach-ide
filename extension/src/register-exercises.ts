@@ -9,7 +9,7 @@ import { exerciseOf, inside } from './exercise-file';
 import { exerciseHome, sharedFolder } from './exercise-home';
 import { closeWelcome, ExerciseWindow } from './exercise-window';
 import { FilesView } from './files-view';
-import { appendAttempt, readExercise, roadmapFolder, transcripts, type Exercise } from './exercises';
+import { appendAttempt, readExercise, roadmapFolder, taskFile, transcripts, type Exercise } from './exercises';
 import { grade, type GradeResult } from './grade';
 import { registerHelp } from './help';
 import { registerHome } from './home/panel';
@@ -66,9 +66,12 @@ export const registerExercises: RegisterExercises = async (context, chats) => {
   }
 
   async function openReadme({ dir, name }: Exercise): Promise<void> {
-    const readme = path.join(dir, 'README.md');
-    if (!await exists(readme)) return void vscode.window.showInformationMessage(`${name} has no README.`);
-    await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(readme), 'vscode.markdown.preview.editor', { viewColumn: vscode.ViewColumn.One, preview: false });
+    const task = await taskFile(dir);
+    if (!task) return void vscode.window.showInformationMessage(`${name} has no file to open.`);
+    const uri = vscode.Uri.file(task.file);
+    // Without a README the task is the comment at the top of this file, so go there even when it is open further down.
+    if (!task.isReadme) return void await vscode.window.showTextDocument(uri, { viewColumn: vscode.ViewColumn.One, preview: false, selection: new vscode.Range(0, 0, 0, 0) });
+    await vscode.commands.executeCommand('vscode.openWith', uri, 'vscode.markdown.preview.editor', { viewColumn: vscode.ViewColumn.One, preview: false });
   }
 
   async function check(exercise: Exercise): Promise<void> {

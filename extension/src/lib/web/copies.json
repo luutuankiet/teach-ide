@@ -7,6 +7,14 @@
     "commit": "38f3c95e4bc9e6d4274b149eaa417f453d428d75",
     "sha256": "a0a3c20f5d4d6a287ac14af2392904cbf754cdfdb0e6b7ee51ab263b1f75a9e5"
   },
+  "server/exercise-entry.mjs": {
+    "commit": "5d7e210b691d36d20cd106a5a71bb9960f9aa698",
+    "sha256": "218806aaddcc03e8f5ee45cf49ce13d65dfb7853136da13a0e8e13b9a26a35dc"
+  },
+  "server/exercise-lesson.mjs": {
+    "commit": "5d7e210b691d36d20cd106a5a71bb9960f9aa698",
+    "sha256": "f541bb735c38a9243901b341b7618458ed7eab42b9e72a50c0f6a87cf87b9a38"
+  },
   "server/exercise-prompt.d.mts": {
     "commit": "38f3c95e4bc9e6d4274b149eaa417f453d428d75",
     "sha256": "7069edb51a86b3bfddf0d84e337fc63cd09825419aea5e5e1659dd3231c7f1a8"

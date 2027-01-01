@@ -6,6 +6,8 @@ import path from 'node:path';
 import { createScanner, pool, withinScope } from './lib/exercise-scan.mjs';
 // @ts-ignore: plain JS shared with gh-md-editor
 import { byTime, newEid, parseAttempts } from './lib/exercise-attempts.mjs';
+// @ts-ignore: plain JS copied from gh-md-editor
+import { entryFile } from './lib/web/server/exercise-entry.mjs';
 // @ts-ignore: plain JS shared with the plugin
 import { remember } from '../../plugin/skills/teach-ide/scripts/learner-core.mjs';
 
@@ -26,16 +28,18 @@ export function summarise(log: string): Pick<Exercise, 'state' | 'tries' | 'mess
   };
 }
 
+/** The file an exercise opens on: `entry` in its card, the README's `Entrypoint:` line, ex.*, the first visible file. */
 export async function entrypoint(dir: string): Promise<string | null> {
   const entries = await fs.readdir(dir, { withFileTypes: true });
-  const readme = await fs.readFile(path.join(dir, 'README.md'), 'utf8').catch(() => '');
-  const named = /^Entrypoint:\s*(.+?)\s*$/m.exec(readme)?.[1];
-  if (named) {
-    const abs = path.resolve(dir, named);
-    if (abs.startsWith(dir + path.sep) && (await fs.stat(abs).catch(() => null))?.isFile()) return path.relative(dir, abs);
-  }
-  const files = entries.filter((e) => e.isFile() && !e.name.startsWith('.')).map((e) => e.name).sort();
-  return files.find((n) => /^ex\./.test(n)) ?? files.find((n) => n !== 'README.md') ?? files[0] ?? null;
+  return entryFile(dir, entries.sort((a, b) => (a.name < b.name ? -1 : 1))); // sorted: with two ex.* files it is always the same one
+}
+
+/** Where the task is written: the README, or without one the comment at the top of the entry file. */
+export async function taskFile(dir: string): Promise<{ file: string; isReadme: boolean } | null> {
+  const readme = path.join(dir, 'README.md');
+  if ((await fs.stat(readme).catch(() => null))?.isFile()) return { file: readme, isReadme: true };
+  const entry = await entrypoint(dir).catch(() => null);
+  return entry ? { file: path.join(dir, entry), isReadme: false } : null;
 }
 
 const subfolders = async (dir: string) => (await fs.readdir(dir, { withFileTypes: true }).catch(() => [])).filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => e.name).sort();

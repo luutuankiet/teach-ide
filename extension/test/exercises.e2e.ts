@@ -159,6 +159,27 @@ await check('the README is in the right-click menu, and keeps the button', async
   await closeTab();
   await until('ex.py alone', async () => await tabs() === 'ex.py');
 });
+await check('without a README, Open README shows the top of the exercise file', async () => {
+  const at = path.join(topic, '01-missing-key'), readme = path.join(at, 'README.md'), file = path.join(at, 'ex.py');
+  const kept = [readFileSync(readme, 'utf8'), readFileSync(file, 'utf8')];
+  rmSync(readme);
+  writeFileSync(file, `"""\nStory\n  TOP-OF-TASK\n"""\n${'# filler\n'.repeat(300)}`);
+  try {
+    const shows = async () => (await group(0).locator('.view-lines').innerText()).includes('TOP-OF-TASK');
+    await until('the new text', shows);
+    await group(0).locator('.view-lines').click();
+    await e.page.keyboard.press('Control+End');
+    await until('the end of the file', async () => !await shows());
+    await row('01-missing-key').click({ button: 'right' });
+    const item = e.page.locator('.monaco-menu').getByText('Open README');
+    await item.waitFor();
+    await e.page.waitForTimeout(600); // the editor ignores a click right after the menu opens
+    await item.click();
+    await until('the top of ex.py', shows);
+    expect(await tabs() === 'ex.py', await tabs());
+    await shot('no-readme');
+  } finally { writeFileSync(readme, kept[0]); writeFileSync(file, kept[1]); }
+});
 await check('the button hides on another file', async () => {
   writeFileSync(path.join(workspace, 'plain-notes.py'), 'print("not an exercise")\n');
   await openByName('plain-notes.py');

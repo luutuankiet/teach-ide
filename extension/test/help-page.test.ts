@@ -17,4 +17,10 @@ test('the commands and the button names on the page exist in the extension', () 
   assert.equal(names.length, 7);
   for (const name of names) assert.ok(commands.some((c) => c.title === name), name);
 });
+test('the page says where the task is, with and without a README', () => {
+  const again = /<li><b>Read the task again\.<\/b>(.*?)<\/li>/.exec(html)![1];
+  assert.match(again, /comment at the top of the exercise file/);
+  assert.match(again, /README/);
+  assert.match(html, /Without a README, it opens the exercise file at the top/);
+});
 test('the page allows no inline code or styles', () => assert.ok(!/unsafe-inline|style="|onclick/.test(html)));
