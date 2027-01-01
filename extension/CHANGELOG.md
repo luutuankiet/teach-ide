@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+
+- Search in the exercise home finds an exercise by its name first. Type its title, its folder name, its number and title, or paste an id such as `ex:joins/02-left-join`.
+- Each exercise in the search results shows its folder name.
+- When you search for a folder name or an id that no exercise has, the search says so and shows the closest results.
+- In a chat or terminal of the editor, Claude gives the title of an exercise as a link. Click it to open the exercise. Update the teach-ide plugin too.
+- When you ask what to do next, Claude sees the unfinished exercises of your active focus session first.
+
 ## 0.5.0
 
 - Right-click an exercise in the exercise home to open it, check it, chat about it, show it on the Map or in the side bar, pick it for a focus session, or mark it as done. This works in the list, in a focus session and in the search results. `Shift+F10` and the menu key open the menu too.

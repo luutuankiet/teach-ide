@@ -15,6 +15,8 @@ Claude can write code faster than you can understand it. When you meet something
 - **Stop pasting your edits.** In exercise chats, Claude is told what changed in your files between its steps.
 - **Keep Claude beside your code.** The chat pane on the right runs Claude Code itself. Use it for exercises or for any other work.
 - **Go straight to the code.** File names in a reply are links. A click opens the file in the editor, at the right line when there is one. This also works after you fork the chat with `/fork`.
+- **Open an exercise from the chat.** When Claude suggests an exercise, its title is a link. Click it to open the exercise.
+- **Find an exercise by name.** Type its title or its folder name in the search of the exercise home. If no exercise has that folder name, the search says so.
 - **Copy without a fight.** Highlight text in the chat and press **Copy** on the card.
 - **Read at the size you like.** Buttons beside the chat zoom the text, scroll up and down, and jump to the newest message.
 - **Close the window without losing the chat.** With tmux, chats keep running. Without it, you can resume them later.
@@ -48,7 +50,9 @@ The exercise home is a tab that shows all your exercises and what you have learn
 
 ![The Focus page: an active session with its exercises and notes](docs/images/home-focus.png)
 
-![Search results for "join", with the right-click menu open on the exercise "Inner join"](docs/images/home-search.png)
+![A search for "07-outer-join": a line says that no exercise has that name, and the closest results show their folder names](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.6.0/docs/images/home-search.png)
+
+![A chat that lists two exercises by title, and the exercise "Left join" open beside it after a click on its title](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.6.0/docs/images/exercise-link.png)
 
 The home works offline. Checks and chats need Claude. Everything is saved in files on your computer:
 
