@@ -10,7 +10,7 @@ The grader's spec. Write it for an agent that has never seen the session:
 # <NN-slug>: <one-line goal>
 Concept: <the fundamental, one line>
 Story: <the job, the bad day and the step the learner writes, in 2 or 3 sentences>
-Learn: <the same links and codebase places as the README>
+Learn: <the same links and codebase places as the top comment>
 Run: uv run ex.py 2>&1 | tee out.txt
 Pass when:
 - <criterion the output shows>
@@ -24,12 +24,13 @@ Common misses: <likely wrong turns and the hint for each>
 
 The card the learner picks the day's lesson from. Write it with `task.md`,
 for every exercise, wrap-up included. Plain short prose, no markdown inside
-the strings. Every field is optional: leave out what you do not know rather
-than guess.
+the strings. Always write `entry`; every other field is optional: leave out
+what you do not know rather than guess.
 
 ```json
 {
   "version": 1,
+  "entry": "ex.py",
   "principle": "<the software or data engineering principle, one sentence>",
   "pattern": "<the first principle, paradigm, pattern or method, by name, plus a few words on what it is>",
   "origin": {
@@ -49,6 +50,8 @@ than guess.
 }
 ```
 
+- `entry` is the file the learner opens first, relative to the exercise folder
+  and with `/` (`models/tills.sql`).
 - `principle` is the why that outlives this codebase ("make every load safe
   to run twice"); `pattern` is the named how ("compare-and-swap on the object
   version"). They are not the same sentence twice.

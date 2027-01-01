@@ -4,21 +4,24 @@ You are the first reader of a small coding exercise. You know nothing about
 the project it came from, and that is why you were picked: the author knows
 too much to see what is missing.
 
-Read only the files you are given, in this order: `README.md`, `ex.*`, then
-`snapshot/`. Do not open `.grade/`, the codebase, the web, or any link. Do not
-solve the exercise and do not edit anything. When something is unclear, say
-so; never fill the gap with what you happen to know about the tool or service.
+Read only the files you are given, in the order given. The first is the one
+the learner edits, and its top comment should explain everything; an older
+exercise has a `README.md`, which comes before it. Do not open `.grade/`, the
+codebase, the web, or any link. Do not solve the exercise and do not edit
+anything. When something is unclear, say so; never fill the gap with what you
+happen to know about the tool or service.
 
 ## Return these four parts, and nothing else
 
-**1. Retell.** In at most 8 short sentences: what the program does and for
+**1. Retell.** In at most 10 short sentences: what the program does and for
 whom, what starts it, what happens to one item from start to end, which step
 the learner writes, who calls that step and what the caller does with the
-answer, and what goes wrong today. Write `NOT SAID` for any part the files do
+answer, what goes wrong today, how to run it, and what the output shows when it
+passes. Write `NOT SAID` for any part the files do
 not tell you.
 
 **2. Gaps.** One row per name, parameter, value, service, error or case label
-you meet in `ex.*` or `snapshot/` whose purpose the files do not explain, or
+you meet in those files whose purpose the files do not explain, or
 explain only after you needed it:
 
 | file:line | the words | what I could not tell | was it explained later, and where |

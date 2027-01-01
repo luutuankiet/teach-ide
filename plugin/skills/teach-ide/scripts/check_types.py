@@ -7,6 +7,7 @@
 # Usage: uv run check_types.py <exercise folder>
 # Exit 0: clean. Exit 1: problems printed. Exit 2: something was NOT CHECKED; type-checks.md has the command.
 import ast
+import json
 import re
 import shutil
 import subprocess
@@ -59,8 +60,27 @@ def run(command: list[str], folder: Path) -> subprocess.CompletedProcess[str]:
     return subprocess.run(command, cwd=folder, capture_output=True, text=True)
 
 
+def read_lesson(folder: Path) -> dict[str, object]:
+    try:
+        lesson = json.loads((folder / ".grade" / "lesson.json").read_text())
+    except (OSError, ValueError):
+        return {}
+    return lesson if isinstance(lesson, dict) else {}
+
+
+def lesson_entry(folder: Path) -> Path | None:
+    """The card's `entry`, or None when it is missing, no file, or outside the exercise."""
+    entry = read_lesson(folder).get("entry")
+    if not isinstance(entry, str) or not entry or Path(entry).is_absolute():
+        return None
+    target = (folder / entry).resolve()
+    return Path(entry) if target.is_file() and target.is_relative_to(folder.resolve()) else None
+
+
 def entrypoint(folder: Path) -> str:
-    readme = folder / "README.md"
+    if entry := lesson_entry(folder):
+        return entry.as_posix()
+    readme = folder / "README.md"  # older exercises name the file there
     named = re.search(r"^Entrypoint:\s*(\S+)", readme.read_text(), re.MULTILINE) if readme.exists() else None
     return named.group(1) if named else "ex.py"
 
@@ -226,6 +246,14 @@ def check_folder(folder: Path) -> tuple[list[str], list[str], list[Path]]:
     return problems, seen, unchecked if files else [Path("(no code files found)")]
 
 
+# A throwaway copy of what the learner sees, plus the card, because it names the entry file.
+def copy_exercise(folder: Path, copy: Path) -> None:
+    shutil.copytree(folder, copy, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".grade", "__pycache__"))
+    if lesson_entry(folder):
+        (copy / ".grade").mkdir()
+        shutil.copy(folder / ".grade" / "lesson.json", copy / ".grade")
+
+
 # Step 7: a section that has to stay commented out, uncommented in a throwaway copy
 def check_commented_calls(folder: Path) -> tuple[list[str], list[str]] | None:
     files = [file for file in learner_files(folder) if file.suffix in PYTHON | TYPESCRIPT | JAVASCRIPT]
@@ -234,7 +262,7 @@ def check_commented_calls(folder: Path) -> tuple[list[str], list[str]] | None:
         return None
     with tempfile.TemporaryDirectory(dir=folder.parent, prefix=".calls-check-") as scratch:
         copy = Path(scratch)
-        shutil.copytree(folder, copy, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".grade", "__pycache__"))
+        copy_exercise(folder, copy)
         for file in commented:
             (copy / file).write_text(uncomment_calls((copy / file).read_text()))
         problems, seen, _ = check_types(copy, files)
@@ -248,11 +276,13 @@ def check_solution(folder: Path) -> tuple[list[str], list[str], list[Path]]:
         return [], [], [Path(".grade/solution (missing)")]
     with tempfile.TemporaryDirectory(dir=folder.parent, prefix=".solution-check-") as scratch:
         copy = Path(scratch)
-        shutil.copytree(folder, copy, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".grade", "__pycache__"))
+        copy_exercise(folder, copy)
         if solutions[0].is_dir():
             shutil.copytree(solutions[0], copy, dirs_exist_ok=True)
         else:
-            shutil.copy(solutions[0], copy / f"ex{solutions[0].suffix}")
+            entry = lesson_entry(folder)
+            solved = entry if entry and entry.suffix == solutions[0].suffix else f"ex{solutions[0].suffix}"
+            shutil.copy(solutions[0], copy / solved)
         return check_folder(copy)
 
 

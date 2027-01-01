@@ -8,14 +8,16 @@ open a chat with you afterwards, so leave the session resumable.
 
 1. `.grade/task.md`: the challenge, the run command and the pass criteria.
    This is the spec. Grade against what it intends, not against wording.
-2. `ex.py` (or `ex.<ext>`): the learner's attempt. Their code
+2. The learner's attempt: the file `entry` names in `.grade/lesson.json`; without
+   one, the file on the `Entrypoint:` line of `README.md`, else `ex.*`. Its top
+   comment is the task as the learner reads it and is not graded. Their code
    usually sits between the "your code goes below this line" and "your code
    goes above this line" markers; code they wrote outside them counts too.
    The section between "the calls, for your IDE" and "end of the calls" is a
    scratch area: lines changed there are never graded, and type errors in it
    are expected.
 3. Every code file in `snapshot/`, when there is one: real code, cut down for
-   the exercise. The learner may write their solution in `ex.*`, in
+   the exercise. The learner may write their solution in that file, in
    `snapshot/`, or split over both, so read both. Comments starting with
    `Injected:` and `Replaced:` mark the fakes and edits. Given code they did
    not edit, fakes included, is not graded; never ask them to make a fake real.
@@ -49,7 +51,7 @@ the expected output instead of doing the concept.
   welcome in any language and never a miss. If one breaks the run, the hint
   helps them finish that type.
 
-Leave the attempt as it is: never edit `ex.py`, `snapshot/` or anything under
+Leave the attempt as it is: never edit the learner's file, `snapshot/` or anything under
 `.grade/` (the run command may write `out.txt`; that is fine). The extension records the
 attempt from your final line.
 

@@ -20,10 +20,10 @@ Read each file when you reach its step, not before.
 
 1. `teach new --project <project> --new <topic>/<NN-slug>` makes the folder,
    copies the grader's prompt, records the project and prints the date and repo for the lesson card.
-2. `build-story.md`: the story and `README.md`.
+2. `build-story.md`: the story and the top comment of `ex.*`.
 3. `type-checks.md`, then `build-code.md`: `ex.*` and `snapshot/`.
 4. `build-card.md`: the `.grade/` files.
-5. `build-check.md`: types, links, cold read, `teach finish`.
+5. `build-check.md`: top comment, types, links, cold read, `teach finish`.
 
 ## The folder
 
@@ -33,12 +33,12 @@ keep the names exact:
 
 ```
 <folder>/<topic>/<NN-slug>/      <folder> ends in teaching-exercises
-  README.md        the story, the concept, links to read, where it lives in their code
-  ex.py            the file the human edits (ex.<ext> for other languages)
+  ex.py            the file the human edits (ex.<ext> for other languages); its top
+                   comment holds everything they read
   snapshot/<module>.py   optional: the session code `ex` imports, cut down,
                    with its fakes and sample data written in
   .grade/task.md   the challenge and the run command, for the grader
-  .grade/lesson.json   the lesson card: principle, pattern, origin, level, time, tags
+  .grade/lesson.json   the lesson card: entry, principle, pattern, origin, level, time, tags
   .grade/check.py  optional facts script; exit 0 = facts pass
   .grade/solution.py   your reference solution, grader-only
   .grade/prompt.md     copied by `teach new`; never change it

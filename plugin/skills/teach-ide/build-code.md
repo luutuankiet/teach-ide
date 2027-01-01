@@ -6,24 +6,8 @@ Copy the shape of `templates/ex.py`.
 
 Top to bottom, exactly five regions:
 
-1. **The task comment.** The full story first, under `The story`. Then
-   `Challenge:` plus one sentence on the goal, then 1 to 5 numbered steps,
-   each opening with a verb ("Replace", "Build", "Run"). Then, in this order:
-   - **`Run it yourself:`** the exact commands, ready to paste, so the human
-     sees the output before pressing "Check solution". Say where to run from
-     (`cd` into the exercise folder), the tool it needs and how to get it
-     (`uv`, `node`, `duckdb`), every argument or flag the run takes with one
-     line on what it does, and the output kept:
-     `uv run ex.py 2>&1 | tee out.txt`. If the harness takes arguments (a
-     case name, `--verbose`), show one example run with them.
-   - **`Pass when ...`**: what the output must show.
-   - With a snapshot, one line saying that editing `snapshot/` is fine: their
-     code counts in either place.
-   - **`Learn:`** the fundamental by name, in one line, and "links in
-     README.md". The links and codebase places live only in the README, so
-     the story has room here.
-   - a **"Don't worry about X yet"** line for every tempting side quest, and
-     "Docs and search are fine."
+1. **The top comment**: `Story`, `Goal`, `Read first`, `In your codebase`, as
+   `build-story.md` describes.
 2. **The shapes**, under a `Shapes` comment: the named type of each payload,
    with a comment on every key whose meaning is not obvious. Import the ones
    that live in `snapshot/`. They sit above the edit zone so the human meets
@@ -179,7 +163,7 @@ Never make the learner guess what a value looks like. In every language:
   rest of `ex` and `snapshot/` are clean, and so is the reference solution.
 
 When a missing type or an error *is* the lesson, leave it in, and name it in
-the task comment and `.grade/task.md`.
+the top comment and `.grade/task.md`.
 
 [type-checks.md](type-checks.md) has, per language, how to name a shape, the
 catch-all types and the check command, plus what to do when the real code

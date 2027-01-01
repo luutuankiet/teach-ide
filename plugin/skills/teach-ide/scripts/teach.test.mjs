@@ -25,22 +25,24 @@ function put(file, value) {
   writeFileSync(file, typeof value === 'string' ? value : JSON.stringify(value));
   return file;
 }
+const TOP_COMMENT = '"""\nStory\n  A friendly story about a shop.\n\nGoal\n  1. Add up the prices.\n"""\n';
 const node = (id, more = {}) => ({ id, title: id, kind: 'skill', order: 1, ...more });
 const plan = { id: 'py', title: 'Python', version: 0, nodes: [node('py.names'), node('py.loops', { prereqs: ['py.names'] })] };
 const createPlan = () => teach(['roadmap', 'create', '--file', put(path.join(home, 'new.json'), plan)]);
 const edit = (version, ops) => teach(['roadmap', 'edit', 'py', '--version', String(version), '--file', put(path.join(home, 'ops.json'), ops)]);
 const stored = () => JSON.parse(readFileSync(path.join(roadmaps, 'roadmap-py.json'), 'utf8'));
 
-function exercise(name, { card = {}, rows = [], date = '20260105' } = {}) {
+// `readme: true` makes an exercise from before the top comment held everything.
+function exercise(name, { card = {}, rows = [], date = '20260105', readme = false } = {}) {
   const dir = path.join(project, 'tmp', date, 'teaching-exercises', name);
-  put(path.join(dir, 'README.md'), 'Entrypoint: ex.py\n\nA friendly story.\n');
-  put(path.join(dir, 'ex.py'), 'def total(prices):\n    ...\n');
-  put(path.join(dir, '.grade', 'solution.py'), 'def total(prices):\n    return sum(prices.values())\n');
+  if (readme) put(path.join(dir, 'README.md'), 'Entrypoint: ex.py\n\nA friendly story.\n');
+  put(path.join(dir, 'ex.py'), `${readme ? '' : TOP_COMMENT}def total(prices):\n    ...\n`);
+  put(path.join(dir, '.grade', 'solution.py'), `${readme ? '' : TOP_COMMENT}def total(prices):\n    return sum(prices.values())\n`);
   put(path.join(dir, '.grade', 'task.md'), 'Task');
   put(path.join(dir, '.grade', 'prompt.md'), 'Prompt');
-  put(path.join(dir, '.grade', 'lesson.json'), { principle: 'One total', pattern: 'sum', difficulty: 'intro', minutes: 5, ...card });
+  put(path.join(dir, '.grade', 'lesson.json'), { principle: 'One total', pattern: 'sum', difficulty: 'intro', minutes: 5, ...(readme ? {} : { entry: 'ex.py' }), ...card });
   cpSync(path.join(dir, 'ex.py'), path.join(dir, '.grade', 'starter', 'ex.py'));
-  cpSync(path.join(dir, 'README.md'), path.join(dir, '.grade', 'starter', 'README.md'));
+  if (readme) cpSync(path.join(dir, 'README.md'), path.join(dir, '.grade', 'starter', 'README.md'));
   if (rows.length) put(path.join(dir, '.grade', 'attempts.jsonl'), rows.map((r) => JSON.stringify({ event: 'graded', ...r })).join('\n'));
   return dir;
 }
@@ -110,8 +112,48 @@ test('where names the folder, taken names and the project of an exercise', () =>
   assert.match(teach(['where', '--project', dir]).out, /project: .*\/shop\n/);
 });
 
-test('check passes a good folder and lists what is wrong in a bad one', () => {
+test('check finds a solution line in the top comment, behind the gutter or not, in each comment form', () => {
   const dir = exercise('names/01-a');
+  const lesson = { principle: 'p', pattern: 'q', difficulty: 'intro', minutes: 5 };
+  const forms = {
+    'ex.py': (text) => `# /// script\n# dependencies = []\n# ///\n"""\n${text}"""\ndef total(prices):\n    ...\n`,
+    'ex.js': (text) => `/*\n${text}*/\nconst total = 0;\n`,
+    'ex.sh': (text) => `#!/bin/sh\n: <<'TASK'\n${text}TASK\ntotal=0\n`,
+    'models/ex.sql': (text) => `{#\n${text}#}\nselect 0\n`,
+    'ex.yaml': (text) => `${text.replace(/^/gm, '# ')}\n\ntotal: 0\n`,
+  };
+  for (const [entry, form] of Object.entries(forms)) {
+    put(path.join(dir, '.grade', 'lesson.json'), { ...lesson, entry });
+    for (const [line, leaked] of [['  Add up the prices.', false], ['      │     return sum(prices.values())', true], ['  Write return sum(prices.values()) there.', true]]) {
+      for (const at of [dir, path.join(dir, '.grade', 'starter')]) put(path.join(at, entry), form(`Goal\n${line}\n`));
+      const { code, out } = teach(['check', dir]);
+      assert.equal(code, leaked ? 1 : 0, `${entry}: ${line}\n${out}`);
+      if (leaked) assert.equal(out, `- the top comment of ${entry} shows a line of the solution: return sum(prices.values())\n`);
+    }
+  }
+});
+
+test('check wants an entry inside the folder and a top comment in it', () => {
+  const dir = exercise('names/01-a');
+  const card = { principle: 'p', pattern: 'q', difficulty: 'intro', minutes: 5 };
+  const saying = (more) => { put(path.join(dir, '.grade', 'lesson.json'), { ...card, ...more }); return teach(['check', dir]).out; };
+  put(path.join(dir, '..', 'outside.py'), 'x = 1\n');
+  assert.match(saying({}), /entry must name the file to edit/);
+  for (const entry of ['../outside.py', 'gone.py', 7]) assert.match(saying({ entry }), /entry is .+, not a file inside this folder/);
+  for (const at of [dir, path.join(dir, '.grade', 'starter')]) put(path.join(at, 'ex.py'), 'def total(prices):\n    ...\n');
+  assert.match(saying({ entry: 'ex.py' }), /ex\.py has no top comment/);
+});
+
+test('finish puts the solution over the file the card names', () => {
+  const dir = exercise('names/01-a', { card: { entry: 'app/main.py' } });
+  put(path.join(dir, 'app', 'main.py'), `${TOP_COMMENT}def total(prices):\n    ...\n`);
+  put(path.join(dir, '.grade', 'check.py'), 'import sys\nsys.exit(0 if "sum(" in open("app/main.py").read() else 1)\n');
+  const { code, out, err } = teach(['finish', dir]);
+  assert.equal(code, 0, out + err);
+});
+
+test('check still reads an older exercise with a README, and lists what is wrong in a bad one', () => {
+  const dir = exercise('names/01-a', { readme: true });
   assert.deepEqual(teach(['check', dir]), { code: 0, out: 'ok\n', err: '' });
   put(path.join(dir, 'README.md'), 'Entrypoint: ex.py\n\n    return sum(prices.values())\n');
   put(path.join(dir, '.grade', 'lesson.json'), { principle: 'p', pattern: 'q', difficulty: 'easy', minutes: 5, nodes: ['py.ghost'], introduces: 'a sentence' });
@@ -141,7 +183,7 @@ test('new makes the folder with the grader prompt, and refuses a taken name', ()
 });
 
 test('finish keeps the starting files, and wants them to fail and the solution to pass', () => {
-  const dir = exercise('sql/01-sum');
+  const dir = exercise('sql/01-sum', { readme: true });
   const checker = (word) => put(path.join(dir, '.grade', 'check.py'), `import sys\nsys.exit(0 if "${word}" in open("ex.py").read() else 1)\n`);
   checker('sum(');
   put(path.join(dir, 'snapshot', 'bank.py'), 'ROWS = [1, 2]\n');
