@@ -50,9 +50,9 @@ The exercise home is a tab that shows all your exercises and what you have learn
 
 ![The Focus page: an active session with its exercises and notes](docs/images/home-focus.png)
 
-![A search for "07-outer-join": a line says that no exercise has that name, and the closest results show their folder names](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.6.0/docs/images/home-search.png)
+![A search for "07-outer-join": a line says that no exercise has that name, and the closest results show their folder names](docs/images/home-search.png)
 
-![A chat that lists two exercises by title, and the exercise "Left join" open beside it after a click on its title](https://raw.githubusercontent.com/luutuankiet/teach-ide/v0.6.0/docs/images/exercise-link.png)
+![A chat that lists two exercises by title, and the exercise "Left join" open beside it after a click on its title](docs/images/exercise-link.png)
 
 The home works offline. Checks and chats need Claude. Everything is saved in files on your computer:
 

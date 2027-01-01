@@ -7,6 +7,7 @@
 - When you search for a folder name or an id that no exercise has, the search says so and shows the closest results.
 - In a chat or terminal of the editor, Claude gives the title of an exercise as a link. Click it to open the exercise. Update the teach-ide plugin too.
 - When you ask what to do next, Claude sees the unfinished exercises of your active focus session first.
+- Claude no longer offers an exercise you marked as done by hand as the next one. Update the teach-ide plugin too.
 
 ## 0.5.0
 

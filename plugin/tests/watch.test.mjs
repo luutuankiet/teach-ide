@@ -120,10 +120,11 @@ test("the agent's own edit is absorbed, a subagent's is labelled", () => {
 
 test('ty gets settings that include the ignored folder, and errors arrive', () => {
   appendFileSync(join(ex, 'ex.py'), 'BAD\n');
-  prompt('changed');
-  let out = '';
-  for (let i = 0; i < 40 && !out; i++) { pause(100); out = prompt('wait'); }
-  assert.match(out, /\+ ex\.py:\d+:1 error bad thing/);
+  // On a busy machine the error can already be in the reply to the first prompt.
+  const arrived = /\+ ex\.py:\d+:1 error bad thing/;
+  let out = prompt('changed');
+  for (let i = 0; i < 40 && !arrived.test(out); i++) { pause(100); out += prompt('wait'); }
+  assert.match(out, arrived);
   const src = { 'respect-ignore-files': false, include: [ex.replace(/[^\p{L}\p{N}/._-]/gu, '\\$&')] };
   const log = readFileSync(join(base, 'ty.log'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   assert.deepEqual(log.find((m) => m.method === 'initialize').params.initializationOptions, { configuration: { src } });
